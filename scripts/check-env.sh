@@ -15,17 +15,23 @@ if command -v git >/dev/null; then green "git $(git --version | awk '{print $3}'
 
 if command -v node >/dev/null; then
   v=$(node --version)
-  if [ "$(major "$v")" -ge 20 ]; then green "node $v"; else red "node $v (need >= 20, see .nvmrc)"; fi
+  if [ "$(major "$v")" -ge 22 ]; then green "node $v"
+  elif [ "$(major "$v")" -ge 20 ]; then yellow "node $v (use 22, see .nvmrc: AWS SDK drops Node 20 in Jan 2027)"
+  else red "node $v (need 22, see .nvmrc)"; fi
 else red "node missing (install Node 22 LTS via nvm)"; fi
 
 if command -v npm >/dev/null; then green "npm $(npm --version)"; else red "npm missing"; fi
 
-PY=$(command -v python3 || command -v python || true)
-if [ -n "$PY" ]; then
-  v=$($PY --version 2>&1 | awk '{print $2}')
+# Optional. Skip the Windows Store "python3" stub, which prints "Python was not found".
+v=""
+for py in python3 python; do
+  out=$($py --version 2>&1) || continue
+  case "$out" in "Python 3."*) v=$(echo "$out" | awk '{print $2}'); break;; esac
+done
+if [ -n "$v" ]; then
   minor=$(echo "$v" | cut -d. -f2)
-  if [ "$(major "$v")" -eq 3 ] && [ "$minor" -ge 11 ]; then green "python $v"; else yellow "python $v (3.11+ recommended for Lambda)"; fi
-else red "python3 missing"; fi
+  if [ "$minor" -ge 11 ]; then green "python $v (optional)"; else yellow "python $v (optional; 3.11+ if used for Lambda)"; fi
+else yellow "python not found (optional; the stack is TypeScript)"; fi
 
 if command -v aws >/dev/null; then
   v=$(aws --version 2>&1 | awk '{print $1}' | cut -d/ -f2)
@@ -42,10 +48,10 @@ if command -v aws >/dev/null; then
   if ident=$(aws sts get-caller-identity --output text --query '[Account,Arn]' 2>/dev/null); then
     green "profile '$profile' -> account $(echo "$ident" | awk '{print $1}')"
     echo "    identity: $(echo "$ident" | awk '{print $2}')"
-    echo "    region:   $(aws configure get region 2>/dev/null || echo '(unset, set ap-south-1)')"
-    case "$ident" in *":root"*) red "You are signed in as ROOT. Use an IAM Identity Center or IAM user instead.";; esac
+    echo "    region:   $(aws configure get region 2>/dev/null || echo '(unset, set ap-southeast-2)')"
+    case "$ident" in *":root"*) red "You are signed in as ROOT. Sign in as a project member with: aws login --profile charted";; esac
   else
-    yellow "profile '$profile' has no valid credentials (run: aws configure sso --profile charted, then export AWS_PROFILE=charted)"
+    yellow "profile '$profile' has no valid credentials (run: aws login --profile charted, then export AWS_PROFILE=charted)"
   fi
 fi
 
