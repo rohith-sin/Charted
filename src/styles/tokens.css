@@ -1,0 +1,34 @@
+/* Design tokens. Owned by Developer 2. Use these variables; don't hard-code colours. */
+:root {
+  color-scheme: light dark;
+
+  /* Brand: passport maroon, marigold, peacock teal */
+  --brand: #5a1129;
+  --brand-ink: #fff5ef;
+  --accent: #f4a300;
+  --teal: light-dark(#0b6b7a, #4cc3d1);
+
+  --bg: light-dark(#fffaf7, #140b0e);
+  --surface: light-dark(#ffffff, #1f1317);
+  --surface-2: light-dark(#f6eeea, #2a1a1f);
+  --ink: light-dark(#22161a, #f3ebe7);
+  --ink-2: light-dark(#6d5f63, #b9aaa6);
+  --line: light-dark(#eadfdb, #3a2a2f);
+  --danger: light-dark(#b3261e, #ff8a80);
+
+  /* Rarity: also the stamp and badge colours */
+  --r-common: #8a8f98;
+  --r-uncommon: #2f9d5c;
+  --r-rare: #2f6fdb;
+  --r-epic: #8d3fd3;
+  --r-legendary: #e08600;
+
+  --font-display: 'Outfit', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+
+  --radius: 14px;
+  --radius-lg: 22px;
+  --shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  --tabbar-h: 64px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}

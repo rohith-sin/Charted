@@ -1,53 +1,167 @@
-import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
+import { type ClientSchema, a, defineData } from '@aws-amplify/backend'
+import { checkIn } from '../functions/check-in/resource'
+import { profile } from '../functions/profile/resource'
 
-/*== STEP 1 ===============================================================
-PLACEHOLDER from the Amplify template, to be replaced by Charted's real
-models (Destination, Trip, Quest, Achievement, Memory, ...). The rule below
-lets only a signed-in owner create, read, update and delete their own
-records.
-=========================================================================*/
+// Owned by Developer 1. Security model:
+// - Clients can only READ their own records (owner = Cognito sub). They cannot create,
+//   update or delete any model directly.
+// - Every write goes through a custom mutation backed by a Lambda function that validates
+//   input and writes DynamoDB itself (see amplify/backend.ts for the table grants).
+// - Other people's data is served only by getPublicProfile, which honours isPublic and
+//   never returns coordinates.
+
 const schema = a.schema({
-  Todo: a
-    .model({
-      content: a.string(),
-    })
-    .authorization((allow) => [allow.owner()]),
-});
+  Rarity: a.enum(['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY']),
+  Category: a.enum(['HERITAGE', 'MOUNTAIN', 'COAST', 'SPIRITUAL', 'WILDLIFE', 'CITY']),
+  StampSource: a.enum(['GPS', 'DEMO_SEED']),
 
-export type Schema = ClientSchema<typeof schema>;
+  /** One per user: profile, totals and the anti-cheat state the checkIn function needs. */
+  UserProfile: a
+    .model({
+      userId: a.id().required(),
+      handle: a.string().required(),
+      displayName: a.string().required(),
+      homeState: a.string(),
+      bio: a.string(),
+      isPublic: a.boolean().required(),
+      isDemo: a.boolean().required(),
+      xp: a.integer().required(),
+      level: a.integer().required(),
+      stampCount: a.integer().required(),
+      stateCount: a.integer().required(),
+      // Anti-cheat state. lastStamp* are the last destination's coordinates, not the user's.
+      lastStampLat: a.float(),
+      lastStampLng: a.float(),
+      lastStampAt: a.datetime(),
+      stampDay: a.string(),
+      stampsToday: a.integer(),
+      failedWindowStart: a.datetime(),
+      failedAttempts: a.integer(),
+    })
+    .identifier(['userId'])
+    .authorization((allow) => [allow.ownerDefinedIn('userId').identityClaim('sub').to(['read'])]),
+
+  /** One per user per destination: the key makes a second stamp impossible. */
+  Visit: a
+    .model({
+      userId: a.id().required(),
+      destinationId: a.string().required(),
+      stateCode: a.string().required(),
+      category: a.ref('Category').required(),
+      rarity: a.ref('Rarity').required(),
+      visitedAt: a.datetime().required(),
+      xpAwarded: a.integer().required(),
+      distanceM: a.integer().required(),
+      accuracyM: a.integer().required(),
+      flags: a.string().array(),
+      source: a.ref('StampSource').required(),
+    })
+    .identifier(['userId', 'destinationId'])
+    .authorization((allow) => [allow.ownerDefinedIn('userId').identityClaim('sub').to(['read'])]),
+
+  UserAchievement: a
+    .model({
+      userId: a.id().required(),
+      achievementId: a.string().required(),
+      rarity: a.ref('Rarity').required(),
+      unlockedAt: a.datetime().required(),
+      xpAwarded: a.integer().required(),
+    })
+    .identifier(['userId', 'achievementId'])
+    .authorization((allow) => [allow.ownerDefinedIn('userId').identityClaim('sub').to(['read'])]),
+
+  /** Reserves handles; written with a condition so two users can never share one. */
+  Handle: a
+    .model({
+      handle: a.string().required(),
+      userId: a.id().required(),
+    })
+    .identifier(['handle'])
+    .authorization((allow) => [allow.ownerDefinedIn('userId').identityClaim('sub').to(['read'])]),
+
+  CheckInResult: a.customType({
+    status: a.string().required(),
+    distanceM: a.integer(),
+    allowedM: a.integer(),
+    xpGained: a.integer().required(),
+    totalXp: a.integer().required(),
+    level: a.integer().required(),
+    leveledUp: a.boolean().required(),
+    unlockedAchievementIds: a.string().required().array().required(),
+  }),
+
+  SaveProfileResult: a.customType({
+    ok: a.boolean().required(),
+    /** INVALID_HANDLE, HANDLE_TAKEN, INVALID_INPUT */
+    error: a.string(),
+  }),
+
+  PublicStamp: a.customType({
+    destinationId: a.string().required(),
+    stateCode: a.string().required(),
+    category: a.string().required(),
+    rarity: a.string().required(),
+    visitedAt: a.string().required(),
+    xpAwarded: a.integer().required(),
+    source: a.string().required(),
+  }),
+
+  PublicProfile: a.customType({
+    handle: a.string().required(),
+    displayName: a.string().required(),
+    homeState: a.string(),
+    bio: a.string(),
+    isDemo: a.boolean().required(),
+    xp: a.integer().required(),
+    level: a.integer().required(),
+    stampCount: a.integer().required(),
+    stateCount: a.integer().required(),
+    joinedAt: a.string().required(),
+    stamps: a.ref('PublicStamp').required().array().required(),
+    achievementIds: a.string().required().array().required(),
+  }),
+
+  checkIn: a
+    .mutation()
+    .arguments({
+      destinationId: a.string().required(),
+      lat: a.float().required(),
+      lng: a.float().required(),
+      accuracyM: a.float().required(),
+      positionTimestamp: a.float().required(),
+    })
+    .returns(a.ref('CheckInResult'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(checkIn)),
+
+  /** Creates the profile on first call (handle required), updates it afterwards (handle ignored). */
+  saveProfile: a
+    .mutation()
+    .arguments({
+      handle: a.string(),
+      displayName: a.string().required(),
+      homeState: a.string(),
+      bio: a.string(),
+      isPublic: a.boolean().required(),
+    })
+    .returns(a.ref('SaveProfileResult'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(profile)),
+
+  /** Null when the handle doesn't exist or the profile is private (and not your own). */
+  getPublicProfile: a
+    .query()
+    .arguments({ handle: a.string().required() })
+    .returns(a.ref('PublicProfile'))
+    .authorization((allow) => [allow.authenticated(), allow.guest()])
+    .handler(a.handler.function(profile)),
+})
+
+export type Schema = ClientSchema<typeof schema>
 
 export const data = defineData({
   schema,
   authorizationModes: {
     defaultAuthorizationMode: 'userPool',
   },
-});
-
-/*== STEP 2 ===============================================================
-Go to your frontend source code. From your client-side code, generate a
-Data client to make CRUDL requests to your table. (THIS SNIPPET WILL ONLY
-WORK IN THE FRONTEND CODE FILE.)
-
-Using JavaScript or Next.js React Server Components, Middleware, Server 
-Actions or Pages Router? Review how to generate Data clients for those use
-cases: https://docs.amplify.aws/gen2/build-a-backend/data/connect-to-API/
-=========================================================================*/
-
-/*
-"use client"
-import { generateClient } from "aws-amplify/data";
-import type { Schema } from "@/amplify/data/resource";
-
-const client = generateClient<Schema>() // use this Data client for CRUDL requests
-*/
-
-/*== STEP 3 ===============================================================
-Fetch records from the database and use them in your frontend component.
-(THIS SNIPPET WILL ONLY WORK IN THE FRONTEND CODE FILE.)
-=========================================================================*/
-
-/* For example, in a React component, you can use this snippet in your
-  function's RETURN statement */
-// const { data: todos } = await client.models.Todo.list()
-
-// return <ul>{todos.map(todo => <li key={todo.id}>{todo.content}</li>)}</ul>
+})
