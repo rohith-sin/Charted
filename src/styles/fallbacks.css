@@ -1,0 +1,15 @@
+/* Splash, 404 and error screens. Owned by Developer 2 (Sachin). */
+.fallback {
+  min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 10px;
+  padding: calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom)); text-align: center;
+}
+.fallback h1 { margin: 4px 0 0; }
+.fallback-body { color: var(--ink-2); max-width: 34ch; margin: 0 0 10px; }
+.fallback-hint { color: var(--ink-2); font: var(--text-small); margin: -8px 0 8px; }
+.fallback .brand-mark { font-size: 26px; margin: 4px 0 0; }
+.fallback-compass .engraving { margin: 0 0 8px; }
+
+/* Loading: the needle settles back and forth like a real compass finding north. */
+.fallback-compass-live svg path:nth-of-type(-n + 4) { transform-origin: 48px 48px; animation: needle 2.4s ease-in-out infinite; }
+.fallback-compass-tilted svg path:nth-of-type(-n + 4) { transform-origin: 48px 48px; transform: rotate(118deg); }
+@keyframes needle { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(10deg); } }
