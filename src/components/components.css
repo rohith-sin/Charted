@@ -1,0 +1,200 @@
+/* Shared component styles. Owned by Developer 2 (Sachin). Loaded globally from global.css. */
+
+.icon { flex: none; display: block; }
+
+/* ---------- Button ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 20px;
+  border: 1px solid transparent; border-radius: 12px;
+  font: 600 16px/1 var(--font-body); text-decoration: none; white-space: nowrap;
+  cursor: pointer; user-select: none;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled, .btn[aria-disabled='true'] { opacity: 0.5; cursor: default; }
+.btn-lg { min-height: 52px; font-size: 17px; }
+.btn-block { display: flex; width: 100%; }
+/* Plain .btn (old screens) looks like primary. */
+.btn, .btn-primary { background: var(--primary); color: var(--on-primary); box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.12); }
+.btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 88%, black); }
+.btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--line); box-shadow: none; }
+.btn-secondary:hover:not(:disabled) { background: var(--surface-2); }
+.btn-ghost { background: transparent; color: var(--terracotta-ink); box-shadow: none; padding-inline: 12px; }
+.btn-ghost:hover:not(:disabled) { background: var(--terracotta-wash); }
+
+/* Round paper icon button: map controls, sheet close, settings. */
+.icon-btn {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 1px solid var(--line); border-radius: 50%;
+  background: var(--surface); color: var(--ink); cursor: pointer; box-shadow: var(--shadow);
+}
+.icon-btn:hover { background: var(--surface-2); }
+
+/* ---------- Chip ---------- */
+.chip-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; margin: -2px; }
+.chip-row::-webkit-scrollbar { display: none; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  min-height: 44px; padding: 0 16px;
+  border: 1px solid var(--line); border-radius: var(--pill);
+  background: var(--surface); color: var(--ink);
+  font: 500 15px/1 var(--font-body); cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.chip:hover { background: var(--surface-2); }
+.chip-sage[aria-pressed='true'] { background: var(--sage-ink); border-color: var(--sage-ink); color: var(--on-sage); }
+.chip-terracotta[aria-pressed='true'] { background: var(--terracotta-wash); border-color: var(--terracotta); color: var(--ink); }
+
+/* ---------- Card ---------- */
+.card {
+  position: relative;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 16px;
+}
+.card-flush { padding: 0; overflow: hidden; }
+.card > :last-child { margin-bottom: 0; }
+/* Featured: aged paper with an inset dashed stitch, like a sewn-on patch. */
+.card-featured {
+  background: var(--surface-2);
+  outline: 1.5px dashed var(--stitch); outline-offset: -9px;
+  padding: 22px;
+}
+/* Dark: forest green with faint contour lines (the Wrapped banner). */
+.card-dark {
+  --ink: var(--cream); --ink-2: color-mix(in srgb, var(--cream) 78%, var(--forest));
+  background-color: var(--forest);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='160' fill='none' stroke='%23fbf7ec' stroke-opacity='.13' stroke-width='1.2'%3E%3Cpath d='M-10 40c40-24 70 10 110-6s80-30 150 4'/%3E%3Cpath d='M-10 62c46-22 76 12 116-4s78-26 144 6'/%3E%3Cpath d='M-10 84c50-18 84 14 122 0s70-20 138 8'/%3E%3Cpath d='M-10 110c44-14 90 16 128 4s72-14 132 10'/%3E%3Cpath d='M-10 134c52-10 92 16 130 6s70-10 130 12'/%3E%3Cellipse cx='186' cy='36' rx='26' ry='14'/%3E%3Cellipse cx='186' cy='36' rx='12' ry='6'/%3E%3C/svg%3E");
+  background-size: 240px 160px;
+  color: var(--cream); border-color: color-mix(in srgb, var(--forest) 70%, black);
+  outline: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); outline-offset: -7px;
+}
+.card-dark h1, .card-dark h2, .card-dark h3 { color: var(--cream); }
+/* On forest, the secondary button is a cream paper slip with ink text. */
+.card-dark .btn-secondary { background: var(--cream); color: #2e2e25; border-color: transparent; }
+.card-dark .btn-secondary:hover:not(:disabled) { background: #f4ebda; }
+
+/* ---------- Sheet ---------- */
+dialog.sheet {
+  position: fixed; inset: 0; margin: 0; padding: 0; border: 0;
+  width: 100%; height: 100%; max-width: none; max-height: none;
+  background: transparent; color: var(--ink); overflow: hidden;
+}
+dialog.sheet::backdrop { background: rgb(29 33 27 / 0.42); }
+.sheet-body {
+  position: absolute; inset: auto 0 0 0;
+  max-height: min(88dvh, 820px); display: flex; flex-direction: column;
+  background: var(--surface); border-top: 1px solid var(--line);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-lift);
+  padding-bottom: var(--safe-bottom);
+}
+dialog.sheet[open] .sheet-body { animation: sheet-up var(--dur) var(--ease); }
+dialog.sheet[open]::backdrop { animation: fade-in var(--dur) var(--ease); }
+.sheet-grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 8px auto 0; flex: none; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px 4px 20px; flex: none; }
+.sheet-head-bare { position: absolute; top: 8px; right: 12px; padding: 0; z-index: 1; }
+.sheet-title { font: var(--text-h3); margin: 0; }
+.sheet-head .icon-btn { box-shadow: none; }
+.sheet-content { overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px 20px; }
+.sheet-foot { flex: none; padding: 12px 20px 16px; border-top: 1px solid var(--line); background: var(--surface); }
+
+@media (min-width: 900px) {
+  dialog.sheet::backdrop { background: rgb(29 33 27 / 0.2); }
+  .sheet-body {
+    inset: 16px auto 16px 16px; width: 380px; max-height: none;
+    border: 1px solid var(--line); border-radius: var(--radius-lg); padding-bottom: 0;
+  }
+  .sheet-right .sheet-body { inset: 16px 16px 16px auto; }
+  .sheet-grab { display: none; }
+  dialog.sheet[open] .sheet-body { animation-name: sheet-in-left; }
+  dialog.sheet.sheet-right[open] .sheet-body { animation-name: sheet-in-right; }
+}
+
+@keyframes sheet-up { from { transform: translateY(32px); opacity: 0; } }
+@keyframes sheet-in-left { from { transform: translateX(-24px); opacity: 0; } }
+@keyframes sheet-in-right { from { transform: translateX(24px); opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* ---------- ProgressBar ---------- */
+.progress { position: relative; height: 8px; border-radius: var(--pill); background: var(--track); overflow: hidden; }
+.progress-thin { height: 4px; }
+.progress-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--bar, var(--sage)); transition: width 600ms var(--ease); }
+.progress-terracotta { --bar: var(--terracotta); }
+.progress-gold, .progress-legendary { --bar: var(--gold); }
+.progress-common { --bar: var(--r-common); }
+.progress-uncommon { --bar: var(--r-uncommon); }
+.progress-rare { --bar: var(--r-rare); }
+.progress-epic { --bar: var(--r-epic); }
+
+/* ---------- StatBlock ---------- */
+.stat-row { display: flex; align-items: stretch; }
+.stat-row > .stat { flex: 1; padding: 4px 12px; text-align: center; }
+.stat-row > .stat + .stat { border-left: 1px solid var(--line); }
+.stat { display: grid; gap: 2px; }
+.stat-value { font: 700 40px/1 var(--font-display); color: var(--ink); }
+.stat-lg .stat-value { font-size: 56px; }
+.stat-terracotta .stat-value { color: var(--terracotta-ink); }
+.stat-label { font: 400 15px/20px var(--font-body); color: var(--ink-2); }
+
+/* ---------- XpBadge ---------- */
+.xp-badge { display: inline-flex; align-items: center; gap: 10px; }
+.xp-pill {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px 0 8px;
+  border-radius: var(--pill); background: var(--primary); color: var(--on-primary);
+  font: 700 13px/1 var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap;
+}
+.xp-meter { display: grid; gap: 4px; width: 96px; }
+.xp-total { font: 500 13px/1 var(--font-body); color: var(--ink-2); text-align: right; }
+
+/* ---------- RarityBadge ---------- */
+.rarity { display: inline-flex; align-items: center; gap: 6px; font: 600 13px/1 var(--font-body); color: var(--r-ink); white-space: nowrap; }
+.rarity-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--r); box-shadow: 0 0 0 2px color-mix(in srgb, var(--r) 25%, transparent); }
+.rarity-pill { padding: 6px 10px; border-radius: var(--pill); background: color-mix(in srgb, var(--r) 14%, var(--surface)); }
+.rarity-COMMON { --r: var(--r-common); --r-ink: var(--r-common-ink); }
+.rarity-UNCOMMON { --r: var(--r-uncommon); --r-ink: var(--r-uncommon-ink); }
+.rarity-RARE { --r: var(--r-rare); --r-ink: var(--r-rare-ink); }
+.rarity-EPIC { --r: var(--r-epic); --r-ink: var(--r-epic-ink); }
+.rarity-LEGENDARY { --r: var(--r-legendary); --r-ink: var(--r-legendary-ink); }
+
+/* ---------- DemoBanner ---------- */
+.demo-banner {
+  background: var(--forest); color: var(--cream);
+  text-align: center; font: 400 14px/20px var(--font-body);
+  padding: calc(8px + var(--safe-top)) 16px 8px;
+}
+
+/* ---------- EmptyState ---------- */
+.empty { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 32px 16px; max-width: 36ch; margin: 0 auto; }
+.engraving { color: var(--ink-2); margin-bottom: 12px; }
+.empty-title { margin: 0; }
+.empty-body { color: var(--ink-2); margin: 4px 0 0; }
+.empty-action { margin-top: 16px; }
+
+/* ---------- ExploringIndicator ---------- */
+.exploring {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 52px; padding: 6px 6px 6px 16px; max-width: min(420px, calc(100vw - 32px));
+  border-radius: var(--pill); border: 1px solid var(--line);
+  background: var(--surface); box-shadow: var(--shadow-lift);
+}
+.exploring-floating {
+  position: fixed; z-index: 30; left: 16px; right: 16px; margin-inline: auto; width: max-content;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px);
+}
+.exploring-dot { position: relative; width: 12px; height: 12px; flex: none; border-radius: 50%; background: var(--sage); }
+.exploring-dot::after {
+  content: ''; position: absolute; inset: -6px; border-radius: 50%;
+  border: 2px solid var(--sage); animation: pulse 1.8s var(--ease) infinite;
+}
+.exploring-dot-wait { background: var(--gold); }
+.exploring-dot-wait::after { border-color: var(--gold); }
+.exploring-text { display: grid; min-width: 0; font: 600 15px/20px var(--font-body); }
+.exploring-detail { font: 400 13px/18px var(--font-body); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.exploring-stop {
+  margin-left: auto; min-height: 40px; min-width: 64px; padding: 0 16px; flex: none;
+  border: 1px solid var(--line); border-radius: var(--pill);
+  background: var(--surface-2); color: var(--ink); font: 600 14px/1 var(--font-body); cursor: pointer;
+}
+.exploring-stop::before { content: ''; position: absolute; inset: -2px; } /* keeps a 44 px target */
+.exploring-stop { position: relative; }
+@keyframes pulse { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(1.5); opacity: 0; } }
