@@ -6,9 +6,9 @@ Paste everything below the line into Claude Code.
 
 You are working on Charted, a gamified travel app for India (React 19 + Vite + TypeScript, AWS Amplify Gen 2 in ap-southeast-2). Four developers work in parallel; I am Developer 1 and own the backend. The hackathon submission is due Saturday 19 Dec 2026 at 22:00 IST, so favour simple, reliable solutions over abstractions.
 
-Read `TASKS.md` first, then `amplify/data/resource.ts`, `amplify/backend.ts`, `amplify/functions/**`, `shared/types.ts`, `shared/game/**` and `src/lib/**`. TASKS.md is the source of truth for scope, file ownership, contracts and the schedule.
+Read `TASKS.md` first, then `amplify/data/resource.ts`, `amplify/backend.ts`, `amplify/functions/**`, `shared/types.ts`, `shared/game/**` and `src/lib/**`. TASKS.md is the source of truth for scope, file ownership, contracts and the schedule. `docs/DESIGN.md` and `docs/design-references/` (seven mockups) define the look the other lanes build. Check that the backend serves everything they need. For example, the place sheet's photo credit and discovery date come from `getMap`; friends (`friends.jpg`) stays optional until after checkpoint 2.
 
-**My files:** `amplify/**`, `shared/types.ts`, `shared/game/verify.ts`, `shared/game/geo.ts`, `src/lib/**`, `src/app/guards.tsx`, `scripts/**`, `docs/**`, `package.json`, `package-lock.json`. Don't edit other lanes' files; if a change is needed there, tell me and draft it for the owner.
+**My files:** `amplify/**`, `shared/types.ts`, `shared/game/verify.ts`, `shared/game/geo.ts`, `shared/game/fog.ts`, `src/lib/**`, `src/app/guards.tsx`, `scripts/**`, `docs/**`, `package.json`, `package-lock.json`. Don't edit other lanes' files; if a change is needed there, tell me and draft it for the owner.
 
 **Work through "Developer 1" in TASKS.md in order.** For each task: make the change, add or update tests where logic is involved (`shared/**/*.test.ts`, vitest), run `npm run check`, then commit on a branch named in TASKS.md with a clear message.
 

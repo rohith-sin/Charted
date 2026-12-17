@@ -1,0 +1,338 @@
+# Charted design system
+
+The visual direction for every screen. The seven mockups in [`design-references/`](design-references/) are the target look. Match their mood, layout and detail, and follow this document where they disagree with it.
+
+> **The references are illustrations, not specs.** They were drawn before the mystery-exploration loop was decided, so a few things in them must **not** be built. Read [What not to copy](#what-not-to-copy) first.
+
+| Reference | Screen | Route | Owner |
+|---|---|---|---|
+| [`explore-map.jpg`](design-references/explore-map.jpg) | Explore (map home) | `/` | Developer 3, using Developer 2's components |
+| [`destination-details.jpg`](design-references/destination-details.jpg) | Place sheet over the map | `/` (sheet) | Developer 3 |
+| [`passport.jpg`](design-references/passport.jpg) | Travel Passport / Discoveries | `/passport` | Developer 4 |
+| [`achievements.jpg`](design-references/achievements.jpg) | Achievements | `/achievements` | Developer 4 |
+| [`profile.jpg`](design-references/profile.jpg) | Profile (Me) | `/me`, and `/u/:handle` for the public version | Developer 4 |
+| [`wrapped.jpg`](design-references/wrapped.jpg) | Charted Wrapped | `/wrapped` | Developer 4 |
+| [`friends.jpg`](design-references/friends.jpg) | Friends | none yet: **optional**, only after checkpoint 2 | Developer 1 (backend), Developer 4 (screen) |
+
+Developer 2 owns the tokens (`src/styles/tokens.css`) and the shared components (`src/components/`). Everyone else uses them and never hard-codes colours or fonts.
+
+---
+
+## What not to copy
+
+These rules come from `TASKS.md` and override the mockups.
+
+1. **No manual check-in.** The "Check In with GPS" button in `destination-details.jpg` is replaced by **automatic discovery** (see [Discovery moment](#discovery-moment)). The place sheet never has a check-in button.
+2. **No names for undiscovered places, anywhere.**
+   - `destination-details.jpg` shows "Hampi Ruins · Nearby · 140 m away" with a photo before it's collected. In Charted, an undiscovered place is a **`?`** with only "Undiscovered place" and the distance.
+   - `passport.jpg` labels locked stamps "CHETTINAD" and "GOKARNA COAST". Locked stamps show **`?`** and the state name only.
+   - Search, filters and lists never surface undiscovered places by name. The app doesn't even have the names: they arrive only through `getMap` after discovery.
+3. **No boundary drawing of our own.** `explore-map.jpg`, `profile.jpg` and `friends.jpg` fill and outline Indian states, and `passport.jpg` uses state silhouettes. We **never** draw state, district or country shapes. That's a legal requirement: borders come only from Amazon Location's India political view.
+   - Show state progress as **text, numbers and bars**: "Karnataka · 2/5", progress bars, chips.
+   - Show places as **markers on the Amazon Location map**.
+   - The profile's mini map becomes a small, non-interactive Amazon Location map with discovered markers, or a stats card without a map.
+4. **Numbers in the mockups are made up**, including "180 destinations", "48 badges", "28 states", "Unlocked by 4% of explorers" and "Level 12 · Cartographer". Use our real data:
+   - 30–50 destinations, 36 states and UTs;
+   - badge names and counts from `map.achievements`;
+   - titles from `titleForLevel()`.
+
+   We have no global statistics, so drop "Unlocked by X% of explorers" or replace it with the badge's rarity.
+5. **Friends and leaderboards are optional.** Don't build `friends.jpg` before checkpoint 2. Even then, no state-filled comparison maps (rule 3); compare with bars and numbers.
+6. **The people in the mockups are fictional.** Don't reuse their faces or names. Use the user's initials in a circle; we don't store profile photos.
+7. **Category chips:** the mockup shows Heritage, Peaks, Coast and Trails. Our categories are Heritage, Mountain, Coast, Spiritual, Wildlife and City. Label Mountain as "Peaks" if you like; there's no "Trails".
+
+---
+
+## Aesthetic: a vintage explorer's atlas
+
+Charted should feel like a field atlas carried on a journey across India: **parchment pages, inked maps, embroidered patches, rubber passport stamps and hand-tinted photos**, but crisp and modern to use. It's warm, calm and tactile, never cartoonish or neon.
+
+- **Paper, not glass.** Backgrounds are warm parchment, and cards are slightly lighter paper with a hairline border. No glassmorphism, no saturated gradients.
+- **Ink and earth.** Text is dark olive-black ink. Accents are earth pigments: terracotta, sage, forest green and aged gold.
+- **Cartographic details, used sparingly:**
+  - faint latitude and longitude lines with small degree labels;
+  - a compass rose;
+  - topographic contour patterns on hero banners (`profile.jpg`'s Wrapped banner, `wrapped.jpg`'s background).
+- **Crafted objects:**
+  - badges look like **embroidered patches** (stitched rims, thread texture);
+  - stamps look like **inked rubber stamps** (scalloped or postal edges, slight misregistration, a "VISITED" cancellation mark);
+  - photos sit in **white-bordered prints**, slightly rotated and overlapping (`wrapped.jpg`, `passport.jpg`).
+- **Calm motion** that feels physical: things are stamped, flipped, unfolded and revealed, never bounced or spun.
+
+---
+
+## Colour tokens
+
+Sampled from the references. Developer 2 maps these into `src/styles/tokens.css`. The current token *names* can stay (`--bg`, `--surface`, `--ink`, ...); this table gives the new values plus a few new tokens. The old maroon, marigold and teal brand colours are replaced.
+
+### Surfaces and ink
+
+| Token | Light | Use | Sampled from |
+|---|---|---|---|
+| `--bg` (parchment) | `#F8F4E9` | Page background | every screen |
+| `--surface` (paper) | `#FBF7EC` | Cards, sheets, tab bar | cards, tab bar |
+| `--surface-2` (aged paper) | `#F4EBDA` | Featured or dashed cards, selected rows, chip fills | the "Recently unlocked" card |
+| `--line` | `#D9D0BE` | Card borders, dividers | tile edges |
+| `--stitch` | `#C0B6A3` | Dashed "stitched" borders | featured card |
+| `--ink` | `#2E2E25` | Headings, body text | titles |
+| `--ink-2` | `#6F6A5D` | Secondary text, captions | subtitles |
+| `--track` | `#E7D9C6` | Progress bar track, active tab pill | XP bar track |
+
+### Accents
+
+| Token | Value | Use | Contrast |
+|---|---|---|---|
+| `--terracotta` | `#C95C33` | Primary buttons, `?` and discovered markers, XP chips, key numbers | White text on it is 4.15:1 (large or bold text only) |
+| `--terracotta-ink` | `#A94E2C` | Terracotta **text** on parchment; button fill when text is small | 5.0:1 on parchment, 5.1:1 under cream text ✓ |
+| `--terracotta-wash` | `#F4DCCE` | Reward chip background ("+250 XP"), selected filter | |
+| `--sage` | `#7A8A67` | Progress fills, selected chips, "verified" ticks | Don't put small text on it |
+| `--sage-ink` | `#5E6E4E` | Sage text; chip fill under white text | 5.0:1 / 5.5:1 ✓ |
+| `--forest` | `#404F3D` | Hero backgrounds (Wrapped, the profile banner) | Cream text 7.8:1 ✓ |
+| `--forest-2` | `#555E43` | Banner variant, topo-line tint | |
+| `--gold` | `#BE934C` | Legendary accents, gold progress | Decorative only |
+| `--gold-ink` | `#7A6331` | Legendary **text** | 5.2:1 on parchment ✓ |
+| `--danger` | `#B3261E` | Errors | |
+
+**Rule:** accents like terracotta, sage and gold are for shapes, fills and large numbers. Small text uses the matching `-ink` token. The mockups use the lighter versions for small text, which fails WCAG AA.
+
+### Rarity (stamps, badges, marker rings)
+
+Earthy, distinguishable, and each paired with a text label (never colour alone). These are **shape colours**: stamp ink, patch fills and marker rings. Only Rare (6.7:1) is dark enough for small text. Common (3.3:1), Uncommon (4.2:1) and Epic (4.4:1) need `--ink` or a darker shade for labels under 18 px.
+
+| Rarity | Token | Value |
+|---|---|---|
+| Common | `--r-common` | `#8C8576` (pewter) |
+| Uncommon | `--r-uncommon` | `#5E7D4F` (sage-green) |
+| Rare | `--r-rare` | `#2F5D62` (deep teal-green, like the "Deccan" patch) |
+| Epic | `--r-epic` | `#B5562F` (terracotta) |
+| Legendary | `--r-legendary` | `#B08A3E` (aged gold) |
+
+### Map and fog
+
+| Token | Value | Use |
+|---|---|---|
+| `--fog` | `rgb(120 116 104 / 0.55)` | Fog over unexplored areas: warm grey, about 55% opaque |
+| `--fog-edge` | `#8C8576` | Optional thin inner glow or dashed edge of a revealed circle |
+| `--marker-mystery` | `--terracotta` | `?` marker fill |
+| `--you` | `#2F5D62` | The user's location dot and accuracy ring |
+
+### Dark mode ("night atlas")
+
+The references are light only. Dark mode keeps the same pigments on a dark map-room palette:
+- `--bg #1D211B`, `--surface #252A22`, `--surface-2 #2E3429`, `--line #3B4236`;
+- `--ink #EFE8D8`, `--ink-2 #B8B09E`;
+- the accents stay, but use `-wash` fills sparingly.
+
+The map uses Amazon Location's `color-scheme=Dark`. Check contrast again for every pair.
+
+---
+
+## Typography
+
+| Role | Font | Weight | Seen in |
+|---|---|---|---|
+| Display and headings | **Source Serif 4** (Google Fonts) | 600–700, `opsz` auto | "Travel Passport", "Achievements", place names, Wrapped titles |
+| Body and UI | **Inter** (already loaded) | 400 / 500 / 600 | Labels, buttons, chips, numbers |
+| Small caps labels | Inter 500, `letter-spacing: 0.08em`, uppercase | | "RECENTLY UNLOCKED", "CHARTED · 2026", "DESTINATIONS DISCOVERED" |
+
+The mockups use a bookish transitional serif for headings and a clean sans for UI. Source Serif 4 is a free, close match. Developer 2 may choose another open-licence serif (for example Libre Caslon Text or Lora) but must keep the pairing: serif headings, sans UI. Replace `Outfit` in `index.html` and `--font-display`.
+
+**Scale (mobile):**
+- Display 34/40 serif 700: page titles.
+- H2 26/32 serif 600: section titles ("Tamil Nadu · 8/12").
+- H3 20/26 serif 600: card titles.
+- Body 16/24 Inter.
+- Small 14/20 Inter.
+- Caption 12/16 Inter 500 caps.
+
+Big statistics ("18", "34 Places") use serif 700 at 40–56 px, with `font-variant-numeric: tabular-nums` for counters.
+
+---
+
+## Surfaces, texture and detail
+
+- **Parchment background:** a flat `--bg`, optionally with a very subtle paper-grain noise. That's an inline SVG `feTurbulence` or a tiny tiled PNG under 8 KB in `public/`, at 3–5% opacity. Never a large photo texture.
+- **Cards:** `--surface`, a 1 px `--line` border, radius 14–16 px, and a soft shadow (`0 1px 2px rgb(46 46 37 / 0.06), 0 6px 18px rgb(46 46 37 / 0.06)`).
+- **Featured card** ("Recently unlocked", the Wrapped badge card): `--surface-2` with an **inset dashed stitch border** (`outline: 1.5px dashed var(--stitch); outline-offset: -10px`).
+- **Torn-paper card** (Wrapped stats): a deckled edge via an SVG mask or `clip-path`. Optional polish.
+- **Topographic pattern** on dark hero surfaces: an inline SVG of contour lines at 10–15% opacity (`profile.jpg` banner, `wrapped.jpg`).
+- **Photo prints:** a 6–8 px white border, a small shadow, rotated −3° to +4°, overlapping.
+- **Postage-stamp detail:** a small scalloped "stamp" graphic in the corner of banners (`profile.jpg`).
+- **Graticule:** faint latitude and longitude lines with degree labels (`20° N`, `76° E`) on the map. That's an optional MapLibre line layer generated in code: lines of latitude and longitude only, never boundaries.
+
+---
+
+## Navigation and layout
+
+### Mobile (360–430 px, the primary target)
+- **Bottom tab bar:** inline SVG line icons above labels; the active tab uses an ink icon with a soft `--track` pill behind it (`passport.jpg`, `friends.jpg`). Height 64 px plus the safe area.
+- **Tabs for the MVP (4):**
+
+  | Tab | Route | Icon |
+  |---|---|---|
+  | **Explore** | `/` | compass |
+  | **Discoveries** | `/passport` | folded map |
+  | **Achievements** | `/achievements` | rosette |
+  | **Profile** | `/me` | person |
+
+  Add **Friends** (people icon) between Achievements and Profile only if friends ship. Routes stay as they are; only the labels change.
+- **Page header:** a large serif title on the left (34 px) with a subtitle line ("14 of 48 badges unlocked"); actions such as settings or "+ Invite" on the right as icons or text links.
+- **Sheets:** the map screens use a bottom sheet with a grab handle (`explore-map.jpg`, `destination-details.jpg`).
+
+### Desktop (≥ 900 px)
+- **Side navigation:** the tab bar becomes a left side rail (icons and labels, 88 px) or a 240 px sidebar with the Charted wordmark.
+- **Explore:** the map fills the remaining width. The bottom sheet becomes a **360–400 px panel** docked on the left of the map (or the right), scrolling independently.
+- **Other pages:** content is centred at most 960 px wide. Grids widen: badges go 2 → 3–4 columns, stamps 3 → 5–6.
+- **Wrapped:** a centred 9:16 card (at most about 420 px wide) on a forest background, with arrow-key and click navigation.
+
+### Shared components (Developer 2, `src/components/`)
+
+| Component | Looks like | Used in |
+|---|---|---|
+| `Button` (primary, secondary, ghost) | Primary: a `--terracotta-ink` fill, cream text, 12 px radius, 48–52 px tall. Secondary: a paper fill with a `--line` border. | Everywhere |
+| `Chip` (filter or toggle) | Pill, `--line` border; selected: a `--sage-ink` fill with white text, or `--terracotta-wash` | Achievements, Passport and Explore filters |
+| `Card` (default, featured, dark) | See Surfaces | Everywhere |
+| `Sheet` | A bottom sheet on mobile, side panel on desktop; grab handle, closes on Escape and the backdrop, focus-trapped | Map |
+| `ProgressBar` | 8 px rounded, `--track` with a `--sage` fill (or a rarity colour) | XP, states, badge progress |
+| `StatBlock` | A big serif number with a small label underneath; dividers between blocks | Profile, Explore sheet, Wrapped |
+| `XpBadge` | Terracotta pill "LVL 12" with a rosette icon, plus a thin XP bar | Explore search row, Profile |
+| `RarityBadge` | A rarity-coloured dot or text label | Badges, stamps, sheets |
+| `Icon` | Inline SVG line icons, 1.75 px stroke, 24 px | Tabs, chips, actions |
+| `EmptyState` | A small engraved-style illustration (compass or open map), a serif line and a button | Every list at 0 |
+| `DemoBanner` | A slim forest-green strip: "Demo account: simulated discoveries" | Whenever `isDemo` |
+| `ExploringIndicator` | A floating pill: pulsing sage dot, "Exploring", Stop | Map and all tabs while tracking |
+| `DiscoveryOverlay` | See [Discovery moment](#discovery-moment) | Mounted once in `AppShell` |
+
+---
+
+## The map (Explore)
+
+Reference: `explore-map.jpg`, `destination-details.jpg`.
+
+- **Base map:** Amazon Location `Standard` with `political-view=IND`, through `mapStyleUrl()`.
+  - For the atlas look, try `terrain=Hillshade` and `contour-density=Low` (both supported by the Standard style) and a light parchment colour adjustment in code.
+  - Each option fetches extra tiles, so **check tile counts in DevTools first and ask Developer 1 before enabling**; tiles are billed.
+  - Never replace the base map's borders or draw our own.
+- **Top bar:** a search field ("Search your discoveries") that searches **discovered places only**, plus the `XpBadge`. Category chips underneath filter **discovered** markers; mysteries have no category.
+- **Controls:** a round paper button for **north / compass** and one for **locate me** (bottom right), and a decorative compass rose (bottom left) at low zoom.
+- **Bottom sheet:**
+  - **Collapsed:** "**8 States Charted**" with "N of M places discovered", and two cards for the most recent discoveries (photo thumbnail, name, state, verified tick or "+XP" chip).
+  - **Expanded:** the list view.
+- **The user's location:** a `--you` dot with a translucent accuracy circle, shown only while exploring.
+
+### Grey unexplored areas (the fog)
+- **Source:** `fogOfWar(map.discovered, map.revealRadiusM)` from `shared/game/fog.ts`, one GeoJSON polygon. It's grey everywhere, with a clear 3 km circle around each discovered place.
+- **Style:** a `fill` layer in `--fog` (warm grey, about 55% opacity). Insert it **before the style's first `symbol` layer**, so road names, place names and labels stay **readable on top of the fog**. Navigation must always work.
+- **Edge (optional):** a `line` layer on the same source in `--fog-edge` at 1 px, 40% opacity, which gives revealed areas a crisp "cut out of the fog" edge.
+- **Colour:** discovered areas show the base map in full colour, so the contrast between grey and colour is the reward.
+
+### Mystery `?` markers
+- **Shape:** a terracotta map pin (`--marker-mystery`) with a **cream serif "?"**, a thin cream ring and a soft shadow. It's the same silhouette as a discovered pin, so the flip reads clearly.
+- **Idle:** a subtle "breathing" scale (1 → 1.06 → 1, 3 s), disabled under reduced motion.
+- **Nearby:** when `nearestMysteryM` is under about 1 km for that marker, show a faint pulsing ring.
+- **Tap:** a small sheet saying "**Undiscovered place**", the state name ("somewhere in Karnataka") and "**~420 m away**" (while exploring). Optionally a hint: "Explore within 300 m to discover it". **No name, photo, rarity, category or XP.**
+
+### Discovered markers
+- **Shape:** a terracotta pin with a white category glyph (temple, peak, wave, ...) and a **rarity-coloured ring**. A tiny ✓ is optional.
+- **Tap:** opens the **place sheet** (`destination-details.jpg`, adapted):
+  - a large photo with a credit line under it ("Photo: Author · CC BY-SA 4.0", linked to `sourceUrl`);
+  - the serif name, then "Locality, State";
+  - a stamp roundel on the right;
+  - chips: rarity, category, "+XP earned";
+  - "Discovered 12 Dec 2026";
+  - the blurb;
+  - **no buttons except Close and Share.**
+
+---
+
+## Discovery moment
+
+This replaces the check-in flow and is the heart of the game. `useExploration().discoveries[0]` triggers it, the overlay is mounted once in `AppShell`, and Developer 2 owns the choreography.
+
+**Sequence:** about 3 s total, skippable by tapping, then waits for Continue.
+
+| Step | Time | What happens |
+|---|---|---|
+| 1. Map moment | 0–1.2 s | If the map is visible, the map eases to the place. The fog **dissolves outward** from the place (the new hole's radius animates from 0 to 3 km with fading opacity), and the `?` **flips** (3D Y-rotation) into the discovered pin. A haptic tap where supported (`navigator.vibrate?.(30)`). |
+| 2. Banner | 0.6 s | A small-caps ribbon drops in: "**NEW DISCOVERY UNLOCKED**", in `--ink` on `--terracotta-wash` or cream on `--terracotta-ink`. Terracotta text on the wash is only 4.2:1. |
+| 3. Card | 0.9–1.8 s | A paper card rises from the bottom: the photo print slides in at a slight tilt, then the serif name types or fades in, then the rarity chip. |
+| 4. Stamp | 1.8–2.4 s | The passport stamp **thumps** onto the card: scale 1.4 → 1 with a slight rotation and an ink-bleed fade-in. |
+| 5. Rewards | 2.4–3.0 s | The XP counts up (`+250 XP`), the level bar fills, a level-up line appears if `leveledUp`, and each unlocked badge drops in as a patch. This is Developer 4's `CheckInReward` content. |
+| 6. Actions | | **Continue**, and **View in passport**. |
+
+- **Reduced motion:** no flip, thump or count-up. The card simply fades in with everything visible, and the fog hole appears without animation.
+- **Several discoveries at once:** they queue; Continue shows the next.
+- **Off the map tab:** steps 2–6 only; the map catches up when opened.
+- **Accessibility:** the overlay is a focus-trapped dialog, announced as "New discovery unlocked: Taj Mahal, Uncommon, plus 250 XP".
+
+---
+
+## Passport stamps
+
+Reference: `passport.jpg`. Route `/passport`, titled "Travel Passport". It's the "Discoveries" tab.
+
+- **Page:** a parchment page with a stitched **binding edge** down the left (a dashed vertical line), and the title "Travel Passport" with "N of M stamps collected" and a progress bar.
+- **Filters:** a search field over **discovered** places, and chips **All · Discovered · Undiscovered**.
+- **Layout:**
+  - grouped by state as "**Tamil Nadu · 2/5**" (serif H2), with real counts from `map.discovered` and `map.mysteries`;
+  - a grid of 3 columns on mobile, 5–6 on desktop.
+- **Discovered stamp:**
+  - an inked rubber stamp in its **rarity colour**;
+  - shape varies: round with a scalloped postal edge, rectangular with wavy cancellation lines, or square with a corner frame;
+  - text set in caps around or inside it: name, state, month and year ("OCT 2026");
+  - a small engraved line drawing of the category glyph in the middle;
+  - a small tilted **photo print** overlapping its corner, plus an optional "VISITED" cancellation mark.
+- **Undiscovered stamp:** a **dashed outline** box in `--stitch` with a lock icon, a big serif "**?**", and "Undiscovered" or "Explore to unlock". **No name and no state silhouette.**
+- **Tap a stamp:** opens the same place sheet as the map.
+
+Stamp art is built by us: SVG or CSS with the category glyphs. No copied stamp images.
+
+---
+
+## Achievement badges
+
+Reference: `achievements.jpg`. Route `/achievements`.
+
+- **Header:** "Achievements" with "N of M badges unlocked"; rarity filter chips **All · Common · Uncommon · Rare · Epic · Legendary**.
+- **Featured card:** the most recently unlocked badge, as a featured dashed card. A large patch on the left, then "RECENTLY UNLOCKED", the serif name, a "+XP" chip and "Unlocked 3 days ago · Rarity".
+- **Grid:** 2 columns on mobile, 3–4 on desktop. Each tile shows the patch, serif name, rarity label (in `-ink` colours) and either a ✓ "Unlocked" or a progress bar with "2 / 3 states".
+- **Patch art:** embroidered **patches**, made by us as inline SVG:
+  - a stitched rim (dashed stroke), a twill fill in the rarity colour and a simple emblem;
+  - shapes vary by rarity: round for common and uncommon, shield for rare and epic, crest with laurels for legendary.
+- **Locked badge:** a desaturated grey patch with a small lock, and the description from `map.achievements`.
+- **Secret badge:** shows the generic description until unlocked (the server already redacts it). Don't add hints that name places.
+
+---
+
+## Other screens
+
+- **Profile `/me`** (`profile.jpg`):
+  - **Header:** an initials avatar in a ring, the serif name, then "Title · Level N" via `titleForLevel()`, and settings.
+  - **Progress:** an XP bar showing "4,850 / 5,200 XP · 350 to Level 13".
+  - **Wrapped banner:** a forest-green topo banner, "Charted Wrapped 2026", with a **View Recap** button.
+  - **Stats card:** Places · States · Badges, without a state-filled map (see What not to copy).
+  - **Achievement Showcase:** up to 3 patches.
+  - **Rows:** Digital Travel Passport · N stamps; Share Explorer Profile; privacy; sign out.
+  - **Public `/u/:handle`:** the same look, read-only, with `DemoBanner` when `isDemo`.
+- **Wrapped `/wrapped`** (`wrapped.jpg`):
+  - a forest-green, topo-patterned background with segmented progress bars at the top and "CHARTED · 2026" in small caps;
+  - **cards:** destinations discovered, states explored, favourite category, rarest discovery, rarest badge, XP milestone, and a final share card;
+  - the share button is a cream full-width "Share Summary Card" (`html-to-image` plus Web Share).
+- **Friends** (`friends.jpg`, optional): compare with bars and numbers, recent discoveries of friends, and a friends-only leaderboard (This Month / All Time). Build it only if it's approved after checkpoint 2.
+
+---
+
+## Accessibility and quality bar
+
+- WCAG AA contrast (use the `-ink` tokens for small text), visible focus rings (2 px `--terracotta-ink` with a 2 px offset), and touch targets of at least 44 px.
+- Never rely on colour alone: rarity always has a text label, and locked versus unlocked has an icon plus text.
+- `prefers-reduced-motion` turns off flips, count-ups, breathing markers and parallax.
+- Layout works at 360 px with no sideways scroll, and from 900 px with the side rail.
+- Images are lazy-loaded with an `alt` (the place name), and Commons credit lines are always visible under the photo.
+
+## Assets and licensing
+
+- The seven reference images are **internal design references only**. Never ship them in the app, use them as app images, or copy their artwork.
+- **Destination photos:** only from Wikimedia Commons with a compatible licence and visible credit (see `TASKS.md`, Developer 3).
+- **Badges, stamps, icons, compass and topo patterns:** drawn by us as SVG or CSS. No icon library and no new dependency without Developer 1.
+- **Fonts:** Google Fonts with open licences (Source Serif 4 and Inter are both OFL).

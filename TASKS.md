@@ -4,6 +4,13 @@
 
 Four lanes work in parallel. Each lane owns its folders, so pull requests rarely touch the same file. The approved plan: https://claude.ai/artifact/4BrkrTf93z6qPRCgtsVpeF (scope changes are listed below and take precedence).
 
+**Design:** [`docs/DESIGN.md`](docs/DESIGN.md) is the official look: a vintage explorer's atlas with parchment, ink, terracotta and sage. It comes with seven reference mockups in [`docs/design-references/`](docs/design-references/):
+- `explore-map.jpg`, `destination-details.jpg`
+- `passport.jpg`, `achievements.jpg`, `profile.jpg`, `wrapped.jpg`
+- `friends.jpg` (optional)
+
+Read its **"What not to copy"** section first. The mockups predate automatic discovery: no check-in button, no names for undiscovered places, and no state shapes or borders drawn by us.
+
 ## Scope change (17 Dec): mystery exploration
 
 The core loop is now **exploring, not checking in**. The map starts grey. Undiscovered destinations are `?` markers with no name, photo, rarity or description. During a consent-based exploration session the app watches GPS. When the user walks into a place's discovery radius, the server verifies the position and the place is discovered automatically: there's no check-in button. The fog clears in a 3 km circle around the place, the `?` flips into the real marker, and the name, photo, information, rarity, stamp, XP and badges unlock with a "New Discovery Unlocked" animation. Discoveries are the existing `Visit` rows, so they persist across devices.
@@ -43,6 +50,7 @@ It reuses the existing verification, database, achievement engine and map plan. 
 8. **AWS:** always `--profile charted`, region `ap-southeast-2`. Ask Rohith before creating any AWS resource other than your own sandbox. No Bedrock.
 9. **Maps:** only Amazon Location's base map with `political-view=IND`. **Never add our own state or district boundary shapes or GeoJSON**, and never draw a political boundary.
 10. **Demo:** the seeded demo account is the only simulated data. It is labelled on screen. There is no GPS or sign-in bypass anywhere in the code.
+11. **Design:** build to `docs/DESIGN.md` and its reference images. Where a mockup conflicts with these rules (manual check-in, undiscovered names, state fills or silhouettes, made-up numbers), the rules win.
 
 ## File ownership
 
@@ -141,8 +149,17 @@ Then run `npm run dev` and open http://localhost:5173.
 
 **Branches:** `feat/<name>-design-system`, `feat/<name>-shell`, `feat/<name>-onboarding`, `feat/<name>-welcome`.
 
+**Design references:** all of `docs/DESIGN.md`. Every image shows the tab bar, chips, cards and type scale; the discovery overlay is specified in DESIGN.md's "Discovery moment".
+
 ### Tasks
-1. **By Friday 10:00 (others depend on it):** design tokens, type scale and a small set of components in `src/components/`: `Button`, `Card`, `Sheet` (bottom sheet: draggable or fixed, closes on Escape and backdrop, focus-trapped), `Icon` (inline SVG, no icon library), `ProgressBar`, `EmptyState`. Keep `RarityBadge` and `DemoBanner`.
+1. **By Friday 10:00 (others depend on it):**
+   - **Tokens and fonts** from `docs/DESIGN.md`: the parchment, ink, terracotta, sage, forest and gold palette with `-ink` text variants, earthy rarity colours, fog tokens, and Source Serif 4 with Inter. They replace the current maroon, marigold and teal.
+   - **The component set** listed in DESIGN.md, in `src/components/`:
+     - `Button`, `Chip`, `Card` (default, featured-stitched, dark);
+     - `Sheet` (a bottom sheet on mobile, side panel on desktop; closes on Escape and the backdrop; focus-trapped);
+     - `ProgressBar`, `StatBlock`, `XpBadge`;
+     - `Icon` (inline SVG, no icon library), `EmptyState`, `ExploringIndicator`.
+   - Keep `RarityBadge` and `DemoBanner`, restyled.
 2. **App shell:** bottom tab bar with icons and active state, safe-area insets, a side rail from 900 px wide, page transitions that respect reduced motion.
 3. **Welcome page:** a premium first impression that explains the loop in one screen.
 4. **Sign in:** theme the Amplify `Authenticator` to match (colours, fonts, radius); keep the component.
@@ -166,6 +183,8 @@ Then run `npm run dev` and open http://localhost:5173.
 ## Developer 3: maps and destination catalogue
 
 **Branches:** `feat/<name>-catalogue`, `feat/<name>-map`, `feat/<name>-destination-sheet`.
+
+**Design references:** `explore-map.jpg` and `destination-details.jpg`, plus DESIGN.md's "The map", "Grey unexplored areas", "Mystery `?` markers" and "Discovered markers". Don't build the mockup's check-in button or its state fills.
 
 ### Tasks
 1. **Catalogue (first, by Friday 13:00):** grow `shared/catalogue/destinations.ts` to **30–50 destinations across at least 15 states and UTs**.
@@ -202,6 +221,8 @@ Then run `npm run dev` and open http://localhost:5173.
 ## Developer 4: achievements, passport, XP, profiles, Wrapped
 
 **Branches:** `feat/<name>-passport`, `feat/<name>-badges`, `feat/<name>-reward`, `feat/<name>-profiles`, `feat/<name>-wrapped`.
+
+**Design references:** `passport.jpg`, `achievements.jpg`, `profile.jpg` and `wrapped.jpg` (and `friends.jpg` only if friends are approved), plus DESIGN.md's "Passport stamps", "Achievement badges" and "Other screens". Undiscovered stamps show `?`, never a name or a state silhouette.
 
 ### Tasks
 1. **Passport** (`/passport`): stamps from `map.discovered` as designed stamps (name, date, rarity colour, photo), a "states and UTs visited out of 36" headline, a progress bar for each state that has destinations (`map.discovered` plus `map.mysteries` by state), and a breakdown by category and rarity.

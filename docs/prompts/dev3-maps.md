@@ -11,7 +11,10 @@ Read `TASKS.md` first (the source of truth for scope, ownership, contracts and s
 - `shared/catalogue/**`;
 - `shared/game/fog.ts`;
 - `src/lib/config.ts`, `src/lib/useExploration.ts`, `src/lib/usePlayer.ts`;
-- `src/features/map/**` and `src/features/rewards/CheckInReward.tsx`.
+- `src/features/map/**` and `src/features/rewards/CheckInReward.tsx`;
+- **`docs/DESIGN.md`** ("What not to copy", "The map", the fog, the markers, "Discovery moment") and the images `docs/design-references/explore-map.jpg` and `destination-details.jpg`.
+
+**Design:** read `docs/DESIGN.md` before building any screen, starting with its "What not to copy" section. It defines the vintage-atlas look, tokens, fonts and components, and the seven mockups in `docs/design-references/` show the target. The mockups predate automatic discovery, so never build a manual check-in button, never show an undiscovered place's name, and never draw state shapes or borders. In particular, the mockup's "Check In with GPS" button, its pre-discovery name and photo, and its state colouring are not to be built.
 
 **My files:** `shared/catalogue/destinations.ts` and `src/features/map/**` (including any `map.css` there). Do not edit anything else. If I need a change elsewhere (for example a new field in `shared/types.ts`), write it up for the owner.
 
@@ -33,6 +36,7 @@ Read `TASKS.md` first (the source of truth for scope, ownership, contracts and s
 **Hard rules:**
 - **Never add state, district or country boundary data (GeoJSON, shapefiles, images) and never draw borders.** Borders come only from Amazon Location's India political view. This is a legal requirement.
 - Don't fetch places, routes or geocoding from Amazon Location; only map tiles (they cost money; everything else comes from our catalogue).
+- **Atlas styling** stays within Amazon Location's options: `terrain=Hillshade` and `contour-density` add tiles that cost money. Measure tile requests, then ask Developer 1 before enabling them. A graticule (latitude and longitude lines) and a compass rose are fine; boundaries are not.
 - **The catalogue is server-only.** Never import `shared/catalogue/destinations` (or `shared/game/achievements`) from `src/`: lint blocks it and `npm run check` fails if a place's name reaches the bundle. The map gets everything from `useReadyPlayer().map`. After changing the catalogue, redeploy your sandbox so your backend knows the new places.
 - No new dependencies without asking Developer 1.
 - Test discovery with Start exploring plus Chrome DevTools → Sensors → Location set next to a `?`. Never add a bypass.
