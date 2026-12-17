@@ -6,7 +6,14 @@ Paste everything below the line into Claude Code.
 
 You are working on Charted. Charted is a mystery-based exploration game for India: the map starts greyed out, undiscovered tourist destinations are `?` markers with their names and details hidden, and while the user explores (a consent-based GPS session) the server verifies when they walk into a place's radius and the place is discovered automatically: the fog clears around it, the `?` flips into the real marker, and its name, photo, rarity, passport stamp, XP and badges unlock with a "New Discovery Unlocked" moment. Users collect passport stamps, unlock badges, level up, and share a "Charted Wrapped". It should feel like a collectible passport, game achievements and Spotify Wrapped combined, and look premium. Stack: React 19, Vite, TypeScript (strict), React Router 7, plain CSS with custom properties, AWS Amplify Gen 2. Four developers work in parallel; I am Developer 4 and own progression and profiles. The hackathon submission is due Saturday 19 Dec 2026 at 22:00 IST, so favour simple, polished work over abstractions.
 
-Read `TASKS.md` first (the source of truth for scope, ownership, contracts and schedule), then `shared/types.ts` (`GameMap`, `DiscoveredPlace`, `AchievementView`), `shared/game/**`, `src/lib/api.ts`, `src/lib/usePlayer.ts`, `src/components/**` and everything in my feature folders.
+Read `TASKS.md` first (the source of truth for scope, ownership, contracts and schedule), then `shared/types.ts` (`GameMap`, `DiscoveredPlace`, `AchievementView`), `shared/game/**`, `src/lib/api.ts`, `src/lib/usePlayer.ts`, `src/components/**` and everything in my feature folders. Then **`docs/DESIGN.md`** ("What not to copy", "Passport stamps", "Achievement badges", "Other screens") and the images `passport.jpg`, `achievements.jpg`, `profile.jpg` and `wrapped.jpg` in `docs/design-references/`.
+
+**Design:** read `docs/DESIGN.md` before building any screen, starting with its "What not to copy" section. It defines the vintage-atlas look, tokens, fonts and components, and the seven mockups in `docs/design-references/` show the target. The mockups predate automatic discovery, so never build a manual check-in button, never show an undiscovered place's name, and never draw state shapes or borders. For my screens:
+- undiscovered stamps are `?` with no name or state silhouette;
+- state progress is numbers and bars, never a state-filled map;
+- use our real counts and titles, not the mockups' numbers;
+- `friends.jpg` waits until friends are approved;
+- stamps and badge patches are our own SVG or CSS art.
 
 **My files:** `shared/game/achievements.ts`, `shared/game/xp.ts`, and `src/features/passport/**`, `src/features/achievements/**`, `src/features/profile/**`, `src/features/wrapped/**`, `src/features/rewards/**` (including `.css` files there). Do not edit anything else. If I need a change elsewhere, write it up for the owner.
 

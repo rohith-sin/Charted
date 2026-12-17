@@ -10,3 +10,5 @@ One prompt per developer. Start Claude Code in your clone of the repo (on an up-
 | 4: achievements, passport, XP, profiles, Wrapped | [dev4-progression.md](dev4-progression.md) |
 
 Every prompt carries the same ground rules: stay in your own folders, don't deploy, push or create AWS resources without asking, use the `charted` profile in `ap-southeast-2`, and run `npm run check` before each PR.
+
+**Design:** every prompt points to [`docs/DESIGN.md`](../DESIGN.md) and the seven mockups in [`docs/design-references/`](../design-references/). Read DESIGN.md's "What not to copy" first: the mockups predate automatic discovery.
