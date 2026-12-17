@@ -79,7 +79,7 @@
 
   /* Layout */
   --tabbar-h: 64px;
-  --rail-w: 88px;
+  --rail-w: 96px;
   --content-max: 960px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
