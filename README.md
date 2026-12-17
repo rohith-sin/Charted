@@ -38,8 +38,8 @@ docs/        setup and team docs
 
    ```bash
    npm install
-   npm run sandbox   # terminal 1: deploys YOUR personal backend, writes amplify_outputs.json
-   npm run dev       # terminal 2: frontend at http://localhost:5173
+   npm run sandbox -- --identifier <yourname>   # terminal 1: your personal backend
+   npm run dev                                  # terminal 2: frontend at http://localhost:5173
    ```
 
 | Script | What it does |
@@ -48,9 +48,9 @@ docs/        setup and team docs
 | `npm run build` | Type-check and production build |
 | `npm run typecheck` | Type-check the frontend and `amplify/` |
 | `npm run lint` | oxlint |
-| `npm run sandbox` | Deploy a personal backend sandbox for the current `AWS_PROFILE` |
+| `npm run sandbox` | Deploy your personal backend sandbox (pass `-- --identifier <yourname>`) |
 | `npm run sandbox:delete` | Delete your sandbox (do this at the end of each day) |
 
 ## Team
 
-4 developers · 4 days · $100 AWS credits each.
+4 developers · 4 days · one shared AWS account with $100 in credits.

@@ -45,7 +45,7 @@ if command -v aws >/dev/null; then
     echo "    region:   $(aws configure get region 2>/dev/null || echo '(unset, set ap-south-1)')"
     case "$ident" in *":root"*) red "You are signed in as ROOT. Use an IAM Identity Center or IAM user instead.";; esac
   else
-    yellow "profile '$profile' has no valid credentials (run: aws configure sso   or   aws configure --profile charted-<you>)"
+    yellow "profile '$profile' has no valid credentials (run: aws configure sso --profile charted, then export AWS_PROFILE=charted)"
   fi
 fi
 

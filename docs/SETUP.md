@@ -13,63 +13,62 @@
 
 Then run `./scripts/check-env.sh`.
 
-## 2. AWS accounts: four accounts, $100 each
+## 2. AWS account: one shared account
 
-Each developer has their own AWS account with $100 in credits. **Credits belong to the account they were redeemed in**, so we spread the load deliberately:
+The team uses **one AWS account** with **$100 in credits** for everything: four personal sandboxes plus the shared demo. The account owner is the team lead.
 
-| Account | Purpose |
-|---------|---------|
-| Account 1 (team lead) | **Shared** `dev` + final demo (`prod`) stack. Hosts the live hackathon demo. |
-| Accounts 2–4 | Personal sandboxes (`dev-<name>`) for each developer's experiments. |
-| Any spare account | **Fallback**: if Account 1's credits run low, redeploy the stack there. Everything is infrastructure as code, so this is a single `deploy` command. |
+### Logins (account owner, once)
 
-### Profiles: switching between accounts
+Give each teammate their own login. Never share the root login or root access keys.
 
-Never hard-code keys or account IDs. Every account gets a **named AWS CLI profile**, and you choose one with `AWS_PROFILE`.
+1. Enable **IAM Identity Center** in `ap-south-1`.
+2. Create a user for each developer and add them to a group `charted-devs`.
+3. Assign the group to the account with the **AdministratorAccess** permission set. It's a short hackathon, and Amplify needs broad permissions.
+4. Turn on **MFA on the root user** and lock its credentials away.
 
-```bash
-# One-time, per account (IAM Identity Center / SSO, preferred):
-aws configure sso --profile charted-shared
-aws configure sso --profile charted-<yourname>
-
-# Or with an IAM user's access keys (NOT root keys):
-aws configure --profile charted-<yourname>
-#   region: ap-south-1   output: json
-```
-
-Switching accounts:
+### Your profile (each developer, once)
 
 ```bash
-export AWS_PROFILE=charted-<yourname>   # your sandbox
-export AWS_PROFILE=charted-shared       # team account
-aws sts get-caller-identity             # ALWAYS check before deploying
+aws configure sso --profile charted
+#   SSO start URL: (from the account owner)   region: ap-south-1   output: json
+export AWS_PROFILE=charted
+aws sts get-caller-identity      # check that you're the right user before deploying
 ```
 
-To work in the shared account, the owner creates an IAM user (or Identity Center user) for each teammate. Do not share the owner's login or root credentials.
+When the SSO session expires, run `aws sso login --profile charted`.
 
 ### Region
 
 Use **`ap-south-1` (Mumbai)** for everything. It is closest to Indian users and keeps every resource in one place for cleanup.
 
-### First deploy in each account
+### Bootstrap (account owner, once)
 
-Amplify Gen 2 deploys through CDK, so each account and region must be **bootstrapped once**:
+Amplify Gen 2 deploys through CDK, so the account must be bootstrapped once:
 
 ```bash
-export AWS_PROFILE=charted-<yourname>
 npx cdk bootstrap aws://$(aws sts get-caller-identity --query Account --output text)/ap-south-1
-npm run sandbox
 ```
 
-`npm run sandbox` gives each developer an isolated backend in their own account and writes `amplify_outputs.json`, which is git-ignored. The shared `dev`/`prod` environment is deployed by connecting the GitHub repo to **Amplify Hosting** in the shared account.
+### Personal sandboxes (each developer)
 
-## 3. Cost guardrails (do this on day 1, in EVERY account)
+All sandboxes live in the same account, so **always pass your own name** as the identifier. Otherwise two sandboxes can collide and overwrite each other.
+
+```bash
+npm run sandbox -- --identifier <yourname>          # deploy, and watch for changes
+npm run sandbox:delete -- --identifier <yourname>   # tear down at the end of each day
+```
+
+This writes `amplify_outputs.json`, which is git-ignored. The shared `main` environment is deployed by connecting the GitHub repo to **Amplify Hosting** in the same account.
+
+## 3. Cost guardrails (owner, day 1)
+
+All four developers share one $100 budget, which works out to about $25 each for the hackathon.
 
 1. **Billing → Credits**: confirm the $100 credit is applied and check which services it covers.
-2. **AWS Budgets**: create a monthly cost budget of $100 with email alerts at 25%, 50%, and 80% (actual) and 100% (forecasted).
+2. **AWS Budgets**: create a monthly cost budget of $100 with email alerts to the whole team at 25%, 50%, and 80% (actual) and 100% (forecasted).
 3. Turn on **Free Tier usage alerts** in Billing preferences.
 4. Avoid always-on resources unless needed: NAT Gateways, RDS, OpenSearch clusters, EC2, ECS/Fargate, Elastic IPs, and large SageMaker/Bedrock usage. Prefer serverless: Lambda, API Gateway, DynamoDB on-demand, S3, CloudFront, Cognito, and Amplify Hosting.
-5. Tag every resource with `project=charted` and `stage=<stage>`. Run `npm run sandbox:delete` at the end of each day.
+5. Tag every resource with `project=charted`. **Delete your sandbox at the end of each day.** Check **Billing → Bills** daily, filtered by service.
 
 ## 4. Git workflow
 
