@@ -198,3 +198,81 @@ dialog.sheet[open]::backdrop { animation: fade-in var(--dur) var(--ease); }
 .exploring-stop::before { content: ''; position: absolute; inset: -2px; } /* keeps a 44 px target */
 .exploring-stop { position: relative; }
 @keyframes pulse { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(1.5); opacity: 0; } }
+
+/* ---------- DiscoveryOverlay ---------- */
+dialog.discovery {
+  position: fixed; inset: 0; margin: 0; padding: 0; border: 0;
+  width: 100%; height: 100%; max-width: none; max-height: none;
+  background: transparent; color: var(--ink); overflow-y: auto; overscroll-behavior: contain;
+}
+dialog.discovery::backdrop {
+  background: radial-gradient(ellipse at 50% 30%, rgb(64 79 61 / 0.9), rgb(29 33 27 / 0.97) 70%);
+  animation: fade-in 400ms var(--ease);
+}
+.discovery-inner {
+  min-height: 100%; max-width: 420px; margin: 0 auto;
+  display: grid; align-content: center; justify-items: center; gap: 14px;
+  padding: calc(20px + var(--safe-top)) 16px calc(20px + var(--safe-bottom));
+}
+.discovery-ribbon {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0;
+  padding: 8px 18px; border-radius: 4px;
+  background: var(--terracotta-wash); color: #2e2e25;
+  font: 600 13px/1 var(--font-body); letter-spacing: 0.1em; text-transform: uppercase;
+  box-shadow: var(--shadow-lift);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%, 10px 50%);
+  padding-inline: 26px;
+  animation: ribbon-drop 450ms var(--ease) 150ms both;
+}
+.discovery-ribbon .icon { color: var(--terracotta-ink); }
+.discovery-card {
+  width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lift); padding: 18px 18px 20px; text-align: center;
+  outline: 1.5px dashed var(--stitch); outline-offset: -8px;
+  animation: card-rise 600ms var(--ease) 500ms both;
+}
+.discovery-print {
+  margin: 0 auto 6px; padding: 7px 7px 7px; background: #fff; width: 86%;
+  box-shadow: 0 2px 6px rgb(46 46 37 / 0.18); transform: rotate(-2.5deg);
+  animation: print-in 650ms var(--ease) 800ms both;
+}
+.discovery-print img, .discovery-print-blank { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.discovery-print-blank { display: grid; place-items: center; background: var(--surface-2); color: var(--terracotta); }
+.discovery-credit { font: 400 12px/16px var(--font-body); color: var(--ink-2); margin: 8px 0 10px; }
+.discovery-credit a { color: inherit; }
+.discovery-name { font: 700 30px/34px var(--font-display); margin: 6px 0 2px; animation: fade-up 450ms var(--ease) 1150ms both; }
+.discovery-where { color: var(--ink-2); margin: 0 0 10px; animation: fade-up 450ms var(--ease) 1250ms both; }
+.discovery-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; animation: fade-up 450ms var(--ease) 1400ms both; }
+.discovery-unesco { display: inline-flex; align-items: center; padding: 6px 10px; border-radius: var(--pill); background: var(--surface-2); font: 600 13px/1 var(--font-body); color: var(--gold-ink); }
+.discovery-reward { margin-top: 14px; animation: fade-up 450ms var(--ease) 1700ms both; }
+.discovery-reward:empty { display: none; }
+.discovery-actions { width: 100%; display: grid; gap: 4px; animation: fade-up 400ms var(--ease) 2000ms both; }
+.discovery-actions .btn-ghost { color: var(--cream); }
+.discovery-actions .btn-ghost:hover:not(:disabled) { background: rgb(251 247 236 / 0.1); }
+
+/* Tap to skip: jump every step to its end state. */
+.discovery-skipped *, .discovery-skipped::backdrop { animation-delay: 0s !important; animation-duration: 1ms !important; }
+
+/* Temporary: Devesh's placeholder CheckInReward still renders its own dialog, title, photo and
+   Continue. Until it becomes content only, flatten that wrapper so it sits inside the card. */
+.discovery-reward > [role='dialog'] { position: static !important; inset: auto !important; display: block !important; background: none !important; z-index: auto !important; }
+.discovery-reward > [role='dialog'] > .page { padding: 0 !important; background: none !important; }
+.discovery-reward > [role='dialog'] > .page > :is(h2, img, button, p:first-child) { display: none !important; }
+
+@keyframes ribbon-drop { from { transform: translateY(-24px); opacity: 0; } }
+@keyframes card-rise { from { transform: translateY(48px); opacity: 0; } }
+@keyframes print-in { from { transform: rotate(4deg) translateY(12px) scale(0.96); opacity: 0; } }
+@keyframes fade-up { from { transform: translateY(8px); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.discovery *, dialog.discovery::backdrop { animation: fade-in 1ms both !important; }
+}
+
+/* ---------- ConsentSheet ---------- */
+.consent-lede { font-size: 17px; line-height: 26px; }
+.consent-list { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 14px; }
+.consent-list li { display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start; font: var(--text-small); }
+.consent-list .icon { color: var(--sage-ink); margin-top: 1px; }
+.consent-list strong { font-weight: 600; }
+.consent-small { color: var(--ink-2); font: var(--text-small); margin: 0; }
+.consent-actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }

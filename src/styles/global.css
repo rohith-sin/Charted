@@ -5,6 +5,7 @@
 /* Loaded globally so screens using the plain classes (.btn, .card, ...) stay styled. */
 @import '../components/components.css';
 @import './shell.css';
+@import './fallbacks.css';
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { min-height: 100%; }
