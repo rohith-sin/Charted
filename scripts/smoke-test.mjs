@@ -39,7 +39,7 @@ const GATEWAY = { id: 'gateway-of-india', lat: 18.922, lng: 72.8347 }
 
 /** SIMULATED GPS: a fixed position near a destination, as a phone would report it. */
 const simulated = (dest, at = dest, extra = {}) => ({
-  destinationId: dest.id, lat: at.lat, lng: at.lng, accuracyM: 15, positionTimestamp: Date.now(), ...extra,
+  ...(dest.id ? { destinationId: dest.id } : {}), lat: at.lat, lng: at.lng, accuracyM: 15, positionTimestamp: Date.now(), ...extra,
 })
 const checkIn = async (input) => {
   const r = await client.mutations.checkIn(input)
@@ -69,7 +69,7 @@ try {
   // 1. Registration and login
   const a = await makeUser('a')
   ok(!!a.sub, 'registration: signUp returns a user id (confirmed by admin, no inbox)')
-  for (const t of ['b', 'c', 'd', 'e']) await makeUser(t)
+  for (const t of ['b', 'c', 'd', 'e', 'f']) await makeUser(t)
   await signIn({ username: a.email, password: a.password })
   const session = await fetchAuthSession()
   ok(session.userSub === a.sub, 'login: signed in as user A')
@@ -148,6 +148,7 @@ try {
   await signOut().catch(() => {})
   const guestA = (await client.queries.getPublicProfile({ handle: handleA }, { authMode: 'identityPool' })).data
   ok(guestA?.handle === handleA && guestA.stampCount === 2 && guestA.stamps.length === 2 && guestA.achievementIds.length === 2, 'signed out: public profile A visible', guestA)
+  ok(guestA?.stamps.some((s) => s.name === 'India Gate' && s.locality), 'public stamps carry the discovered place name', guestA?.stamps)
   ok(guestA && !JSON.stringify(guestA).match(/lastStamp|failedAttempts|distanceM|accuracyM|userId/), 'public profile leaks no anti-cheat state, distances or ids')
   ok((await client.queries.getPublicProfile({ handle: `smoke_b_${run}` }, { authMode: 'identityPool' })).data === null, 'signed out: private profile B hidden')
   await as('a', async () => {
@@ -177,7 +178,37 @@ try {
     ok(p?.xp === awarded && p.stampCount === v.length, `2 parallel different check-ins → stored XP equals awards (${results.map((r) => r?.status ?? 'retry').join(', ')})`, { xp: p?.xp, awarded, stamps: p?.stampCount, visits: v.length })
   })
 
-  // 8. Rate limiting after repeated failures
+  // 8. Mystery map and automatic discovery (the exploration session's path)
+  await as('f', async () => {
+    await save({ handle: `smoke_f_${run}`, displayName: 'Smoke F', isPublic: true })
+    const before = (await client.queries.getMap()).data
+    ok(before?.discovered.length === 0 && before.mysteries.length >= 10 && before.revealRadiusM > 0, 'getMap: everything starts as a mystery', before && { m: before.mysteries.length, d: before.discovered.length })
+    ok(before && !/India Gate|Taj Mahal|india-gate|blurb|rarity/.test(JSON.stringify(before.mysteries)), 'mysteries carry no names, ids, rarity or text')
+    const gt = before?.achievements.find((a) => a.id === 'golden-triangle')
+    ok(gt && gt.secret && !gt.unlocked && !/Taj|Hawa|Qutub/.test(gt.description), 'secret badge description hidden until unlocked', gt)
+
+    ok((await client.mutations.discover(simulated({}, { lat: 20.5, lng: 78.9 }))).data?.status === 'NOTHING_NEARBY', 'discover in an empty field: nothing nearby')
+    const far = (await client.mutations.discover(simulated({}, { lat: 28.6129, lng: 77.2295 }, { accuracyM: 500 }))).data
+    ok(far?.status === 'LOW_ACCURACY', 'discover with a weak fix is rejected', far)
+
+    const found = (await client.mutations.discover(simulated({}, { lat: 28.6133, lng: 77.2298 }))).data
+    ok(found?.status === 'VERIFIED' && found.xpGained === 250 && found.place?.name === 'India Gate', 'SIMULATED GPS discover at India Gate: verified, place unlocked', found)
+    ok(found?.place && before?.mysteries.some((m) => m.markerId === found.place.markerId), 'the "?" marker id matches the unlocked place')
+    ok(JSON.stringify(found?.unlockedAchievementIds) === '["first-stamp"]', 'discovery awards badges automatically')
+
+    const after = (await client.queries.getMap()).data
+    ok(after?.discovered.length === 1 && after.mysteries.length === before.mysteries.length - 1 && after.discovered[0].blurb, 'getMap after: one place unlocked with details')
+    const again = (await client.mutations.discover(simulated({}, { lat: 28.6129, lng: 77.2295 }))).data
+    ok(again?.status === 'ALREADY_COLLECTED' && again.xpGained === 0, 'discovering it again awards nothing', again)
+
+    const race = await Promise.all(Array.from({ length: 4 }, () => client.mutations.discover(simulated({}, { lat: 28.5245, lng: 77.1855 }))))
+    const statuses = race.map((r) => r.data?.status ?? r.errors?.[0]?.message)
+    ok(statuses.filter((x) => x === 'VERIFIED').length === 1, '4 parallel discoveries of one place → exactly 1 verified', statuses)
+    const p = (await client.models.UserProfile.get({ userId: users.f.sub })).data
+    ok(p?.stampCount === 2 && p.xp === 400, 'after the race: 2 stamps, 400 XP', p && { xp: p.xp, stamps: p.stampCount })
+  })
+
+  // 9. Rate limiting after repeated failures
   await as('e', async () => {
     await save({ handle: `smoke_e_${run}`, displayName: 'Smoke E', isPublic: true })
     for (let i = 0; i < 10; i++) await checkIn(simulated(QUTUB, INDIA_GATE))

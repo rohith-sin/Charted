@@ -1,24 +1,20 @@
-import { ACHIEVEMENTS, achievementProgress } from '../../../shared/game/achievements'
 import { RarityBadge } from '../../components/RarityBadge'
 import { useReadyPlayer } from '../../lib/usePlayer'
 
 // Owned by Developer 4. Placeholder: replace with the badge grid.
+// Badges, progress and (for secret badges) redacted descriptions come from the server's getMap.
 
 export default function AchievementsPage() {
-  const { stamps, achievementIds } = useReadyPlayer()
-  const unlocked = new Set(achievementIds)
+  const { map } = useReadyPlayer()
   return (
     <main className="page">
       <h1>Badges</h1>
       <ul>
-        {ACHIEVEMENTS.map((a) => {
-          const p = achievementProgress(a, stamps)
-          return (
-            <li key={a.id}>
-              {unlocked.has(a.id) ? '★' : '☆'} {a.name} <RarityBadge rarity={a.rarity} /> {Math.min(p.current, p.target)}/{p.target}
-            </li>
-          )
-        })}
+        {map.achievements.map((a) => (
+          <li key={a.id}>
+            {a.unlocked ? '★' : '☆'} {a.name} <RarityBadge rarity={a.rarity} /> {a.current}/{a.target} · {a.description}
+          </li>
+        ))}
       </ul>
     </main>
   )

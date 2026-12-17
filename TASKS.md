@@ -4,6 +4,14 @@
 
 Four lanes work in parallel. Each lane owns its folders, so pull requests rarely touch the same file. The approved plan: https://claude.ai/artifact/4BrkrTf93z6qPRCgtsVpeF (scope changes are listed below and take precedence).
 
+## Scope change (17 Dec): mystery exploration
+
+The core loop is now **exploring, not checking in**. The map starts grey. Undiscovered destinations are `?` markers with no name, photo, rarity or description. During a consent-based exploration session the app watches GPS. When the user walks into a place's discovery radius, the server verifies the position and the place is discovered automatically: there's no check-in button. The fog clears in a 3 km circle around the place, the `?` flips into the real marker, and the name, photo, information, rarity, stamp, XP and badges unlock with a "New Discovery Unlocked" animation. Discoveries are the existing `Visit` rows, so they persist across devices.
+
+It reuses the existing verification, database, achievement engine and map plan. There is no nationwide grid; reveals are per destination.
+
+**The catalogue and badge rules never ship to the app.** The app learns about places only through `getMap`. `npm run check` fails if any destination name, id or blurb reaches `dist/`, and lint blocks importing `shared/catalogue/destinations` or `shared/game/achievements` from `src/`.
+
 ## Schedule (IST)
 
 | When | Checkpoint |
@@ -41,16 +49,16 @@ Four lanes work in parallel. Each lane owns its folders, so pull requests rarely
 | Path | Owner |
 |------|-------|
 | `amplify/**` (schema, auth, functions, `backend.ts`) | Developer 1 (Rohith) |
-| `shared/types.ts`, `shared/game/verify.ts`, `shared/game/geo.ts` | Developer 1 |
-| `src/lib/**` (API wrappers, player data, GPS, config, check-in messages) | Developer 1 |
+| `shared/types.ts`, `shared/game/verify.ts`, `shared/game/geo.ts`, `shared/game/fog.ts` | Developer 1 |
+| `src/lib/**` (API wrappers, player data, exploration session, GPS, config, messages) | Developer 1 |
 | `src/app/guards.tsx`, `scripts/**`, `docs/**` | Developer 1 |
 | `package.json`, `package-lock.json` | Developer 1 (merges dependency PRs) |
 | `src/app/AppShell.tsx`, `src/app/router.tsx`, `src/app/fallbacks.tsx` | Developer 2 |
 | `src/styles/**`, `src/components/**`, `index.html`, `public/**` | Developer 2 |
 | `src/features/welcome/**`, `src/features/onboarding/**` | Developer 2 |
-| `shared/catalogue/destinations.ts` | Developer 3 |
+| `shared/catalogue/destinations.ts` (server-only) | Developer 3 |
 | `src/features/map/**` | Developer 3 |
-| `shared/game/achievements.ts`, `shared/game/xp.ts` | Developer 4 |
+| `shared/game/achievements.ts` (server-only), `shared/game/xp.ts` | Developer 4 |
 | `src/features/passport/**`, `achievements/**`, `profile/**`, `wrapped/**`, `rewards/**` | Developer 4 |
 | `shared/catalogue/states.ts` | Frozen (all 36 states and UTs) |
 
@@ -58,11 +66,20 @@ Feature styles live next to the feature (for example `src/features/map/map.css`,
 
 ## Contracts everyone codes against
 
-- **Types:** `shared/types.ts`: `Destination`, `Stamp`, `CheckInInput`, `CheckInResult`, `CheckInStatus`, `PublicProfile`, `Rarity`, `Category`.
-- **Backend calls:** only through `src/lib/api.ts`: `loadPlayer`, `checkIn`, `saveProfile`, `getPublicProfile`. Screens never call `generateClient`.
-- **Signed-in data:** `useReadyPlayer()` from `src/lib/usePlayer.ts` gives `{ profile, stamps, achievementIds, refresh }` on any page behind `RequireProfile`. Call `refresh()` after anything that changes them.
-- **Check-in flow:** `bestPosition()` → `checkIn(toCheckInInput(id, pos))` → if `VERIFIED`, `refresh()` then render `<CheckInReward destination result onClose />`; otherwise show `checkInMessage(result)`.
-- **Game rules:** `shared/game/xp.ts` (XP, levels, titles), `shared/game/achievements.ts` (`ACHIEVEMENTS`, `achievementProgress`, `evaluateAchievements`). The server awards with the same functions.
+- **Types:** `shared/types.ts`:
+  - places: `MysteryMarker` (a `?`: `markerId`, position, radius, state) and `DiscoveredPlace` (everything, including `image` and the same `markerId`);
+  - `GameMap` (`mysteries`, `discovered`, `achievements`, `revealRadiusM`) and `AchievementView` (badge with progress; secret ones have a generic description until unlocked);
+  - `CheckInResult` (now includes `place` when `VERIFIED`), `CheckInStatus`, `PublicProfile` (`PublicStamp` has `name`), `Rarity`, `Category`.
+- **Backend calls:** only through `src/lib/api.ts`: `loadPlayer`, `discover`, `saveProfile`, `getPublicProfile` (`checkIn` remains for tests). Screens never call `generateClient`.
+- **Signed-in data:** `useReadyPlayer()` from `src/lib/usePlayer.ts` gives `{ profile, map, stamps, achievementIds, refresh }` on any page behind `RequireProfile`. **`map` is the only source of place and badge details in the app.**
+- **Exploration:** `useExploration()` from `src/lib/useExploration.ts`:
+  - consent: `consented`, `giveConsent()`, `withdrawConsent()`;
+  - session: `start()`, `stop()`, `status` (`idle` | `starting` | `tracking`), `position` (the user's dot, memory only), `nearestMysteryM`, `verifying`, `notice`, `error`;
+  - discoveries: `discoveries[0]` plus `dismissDiscovery()` drive the "New Discovery Unlocked" overlay.
+
+  It handles GPS, the pre-check and calling `discover`; screens never call `watchPosition` themselves.
+- **Fog:** `fogOfWar(map.discovered, map.revealRadiusM)` in `shared/game/fog.ts` returns one GeoJSON polygon: grey everywhere, with holes around discovered places.
+- **Game rules:** `shared/game/xp.ts` (XP, levels, titles) is shared. Badge rules (`shared/game/achievements.ts`) are server-only; the app reads badges and progress from `map.achievements`.
 - **Map:** `mapStyleUrl()`, `INDIA_BOUNDS`, `MAP_MIN_ZOOM` and `MAP_MAX_ZOOM` in `src/lib/config.ts`.
 - **Routes** (in `src/app/router.tsx`): `/welcome`, `/signin`, `/u/:handle` (public); `/onboarding`; `/` map, `/passport`, `/achievements`, `/me` (tab bar); `/wrapped` (full screen).
 
@@ -84,23 +101,33 @@ Then run `npm run dev` and open http://localhost:5173.
 
 **Testing check-ins without travelling:** in Chrome DevTools, open *More tools → Sensors* and set *Location* to a destination's coordinates (for example India Gate: 28.6129, 77.2295). This exercises the real verification, exactly as the demo will. GPS only works on `https` or `localhost`, so real-phone testing happens on the demo environment on Saturday.
 
-**Redeploy your sandbox** only when `amplify/` changes on `main` (same command). Delete it after the hackathon with `npm run sandbox:delete -- --identifier <yourname> --profile charted`.
+**Redeploy your sandbox** whenever `amplify/` **or `shared/`** changes on `main` (same command). The backend bundles the catalogue and game rules from `shared/`: without a redeploy, new destinations are unknown to your backend and won't appear on your map. Delete it after the hackathon with `npm run sandbox:delete -- --identifier <yourname> --profile charted`.
 
 ---
 
 ## Developer 1 (Rohith): AWS, schema, backend, GPS verification
 
-**Branches:** `feat/foundation` (this one), then `feat/rohith-demo-seed`, `feat/rohith-hardening`, `feat/rohith-hosting`.
+**Branches:** `feat/foundation`, `feat/rohith-demo-seed` (both merged), `feat/rohith-discovery`, then `feat/rohith-hosting`.
 
 **Already done in the foundation:** schema and authorization rules; `checkIn` and `profile` functions; shared types; verification, XP and achievement logic with tests; API wrappers; player data provider; GPS helper.
 
 ### Tasks
 1. ~~Deploy the foundation to the `rohith` sandbox~~ **Done 17 Dec.** `node scripts/smoke-test.mjs --confirm` runs 45 end-to-end checks (all pass); rerun it after every backend change.
 2. ~~Create the shared map API key~~ **Done 17 Dec:** `charted-maps`, `geo-maps:GetTile` only, referers `localhost:5173`, `127.0.0.1:5173` and `*.amplifyapp.com`, expires 31 Jan 2027.
-3. **Security check** (the smoke test covers most of this; review the rest by hand): signed in as user A, try to read user B's `Visit`, `UserProfile` and `UserAchievement` rows, and to call create, update or delete on any model. All must be denied. A private profile must return `null` from `getPublicProfile` to everyone except its owner.
-4. **Demo seed script** `scripts/seed-demo.ts`: creates one demo Cognito user, a profile with `isDemo: true`, and about 12 visits with `source: 'DEMO_SEED'` spread over 2026 and several states. XP, level and achievements are computed with `shared/game`. It runs only against the environment named on the command line and refuses to run without `--confirm`.
-5. **Hardening:** check-in error states end to end (too far, low accuracy, stale, rate-limited, already collected); CloudWatch log retention script after each deploy.
-6. **Demo environment** (Saturday morning, approval needed): Amplify Hosting connected to `main`, environment variable `VITE_LOCATION_API_KEY` set, seed the demo account there.
+3. ~~Security check~~ **Done 17 Dec** (smoke test, plus the guest role allows only `getPublicProfile`).
+4. ~~Demo seed script~~ **Done 17 Dec** (PR #4, seeded into `rohith`).
+5. ~~Hardening~~ **Done 17 Dec** (all error states in the smoke test; log retention script).
+6. **Mystery exploration contract** (`feat/rohith-discovery`, by Fri 09:00):
+   - **Backend:** `getMap` and `discover`; `checkIn` kept.
+   - **Shared code:** `fog.ts`, the discovery pre-check and nearest-place lookup.
+   - **App:** `useExploration` and the exploration provider.
+   - **Leak guards:** a server-only catalogue, a bundle-leak check and a lint import ban.
+   - **Migration:** the placeholder screens.
+   - Then a sandbox deploy (approval) and the smoke test, extended to discovery.
+7. **Demo environment** (**moved to Friday evening**, approval needed): phone GPS needs HTTPS.
+   - Commit `amplify.yml` (with `npm install`, not `npm ci`) and add an SPA rewrite rule.
+   - Amplify Hosting connected to `main`, with `VITE_LOCATION_API_KEY` set.
+   - Seed the demo account there, and narrow the map key's allowed origins to the app's URL.
 7. **Optional, only after checkpoint 2:** friends (`Friendship` model plus `sendFriendRequest` and `respondFriendRequest`).
 
 ### Done when
@@ -121,6 +148,13 @@ Then run `npm run dev` and open http://localhost:5173.
 4. **Sign in:** theme the Amplify `Authenticator` to match (colours, fonts, radius); keep the component.
 5. **Onboarding:** two steps (handle and name → home state, privacy and a short location explainer). Keep the `saveProfile` call and the error messages.
 6. **Fallbacks:** splash, 404 and error screens in the brand style.
+7. **Exploration UI (by Friday 18:00):**
+   - **"New Discovery Unlocked" overlay**, driven by `useExploration().discoveries[0]`, mounted once in `AppShell` so it shows on any tab:
+     - the `?` flips into the real marker, then a card reveals the photo, name and rarity;
+     - it hosts Developer 4's `CheckInReward` content (stamp, XP, level, badges);
+     - `dismissDiscovery()` on close; respects reduced motion.
+   - **Tokens** for the fog colour (grey, about 55% opacity), the `?` marker and the "Exploring" indicator.
+   - **Consent sheet** content (what's checked, that positions are never stored, that it runs only while the app is open), plus an always-visible tracking indicator with Stop.
 
 ### Done when
 - Works at 360 px wide with no sideways scroll, and at desktop width; light and dark mode both look intentional.
@@ -140,18 +174,28 @@ Then run `npm run dev` and open http://localhost:5173.
    - Rarity mix of about 40% common, 25% uncommon, 20% rare, 10% epic and 5% legendary (at least one legendary).
    - Include at least 2 coast, 2 mountain and some Northeast destinations so badges like *Coast Chaser* and *Peak Seeker* are achievable.
    - Keep ids stable. `npm test` must pass (it validates every entry).
-2. **Map:** replace the temporary list in `MapPage.tsx` with MapLibre GL:
-   - style from `mapStyleUrl()`, which uses the India political view; light or dark following the system;
-   - `maxBounds: INDIA_BOUNDS`, zoom limits from config, keep the attribution visible;
-   - destinations as a GeoJSON layer coloured by rarity, with collected pins filled and uncollected pins outlined;
-   - a friendly message if `VITE_LOCATION_API_KEY` is missing.
-3. **Destination sheet:** tap a pin to open Developer 2's `Sheet` with name, state, rarity, XP and blurb, plus the check-in button. Keep the existing flow (`bestPosition` → `checkIn` → `refresh` → `CheckInReward`) and its error messages.
-4. **Near me and list view:** a "near me" button that centres on the user (only after they tap it), plus a list toggle for accessibility.
+2. **Photos:** add `image` to each destination from **Wikimedia Commons**: the Wikidata item's P18 image.
+   - Fields: `url` (an upload.wikimedia.org thumbnail around 800 px), `sourceUrl` (its Commons page), `credit` and `license`.
+   - Only CC0, public-domain, CC BY or CC BY-SA files. Check each file page and copy the author exactly.
+   - Leave `image` out rather than use anything unclear. The catalogue is **server-only**: never import it from `src/`.
+3. **Map:** replace the temporary list in `MapPage.tsx` with MapLibre GL:
+   - **Base map:** the style from `mapStyleUrl()`, which uses the India political view; light or dark following the system. `maxBounds: INDIA_BOUNDS`, zoom limits from config, keep the attribution visible.
+   - **Fog:** `fogOfWar(map.discovered, map.revealRadiusM)` as a grey `fill` layer **inserted before the style's first `symbol` layer**, so road and place labels stay readable over the fog. Update its source when `map` changes.
+   - **Markers:** `?` markers from `map.mysteries` and real rarity-coloured markers from `map.discovered`. On discovery, animate the marker with the same `markerId` from `?` to real.
+   - **User dot:** `useExploration().position`, with an accuracy circle.
+   - **Missing key:** a friendly message if `VITE_LOCATION_API_KEY` is missing.
+4. **Exploration controls:**
+   - **Start/Stop:** a Start exploring / Stop button, the consent sheet before the first start (Developer 2's content), and `notice` / `error` messages.
+   - **Remove the check-in button.** Discovery is automatic.
+   - **Tapping a `?`:** a sheet with "Undiscovered place, get within about X m" and the distance from `position`, and nothing else.
+   - **Tapping a discovered marker:** Developer 2's `Sheet` with the photo and credit, name, state, rarity, XP, blurb and discovery date.
+5. **List view:** a list toggle for accessibility, showing discovered places and `?` entries (state only).
 
 ### Done when
 - The map opens on India within about 3 seconds on a normal 4G phone and can't be panned far outside India.
 - No boundary GeoJSON or drawn borders anywhere: the base map provides them.
-- A check-in works end to end from the map using a DevTools location override.
+- Discovery works end to end: Start exploring, set a DevTools location (Sensors) next to a `?`, and the fog clears, the marker flips and the overlay appears.
+- Road and place labels stay readable under the fog.
 
 ---
 
@@ -160,14 +204,14 @@ Then run `npm run dev` and open http://localhost:5173.
 **Branches:** `feat/<name>-passport`, `feat/<name>-badges`, `feat/<name>-reward`, `feat/<name>-profiles`, `feat/<name>-wrapped`.
 
 ### Tasks
-1. **Passport** (`/passport`): collected stamps as designed stamps (name, date, rarity colour), a "states and UTs visited out of 36" headline, a progress bar for each state that has destinations, and a breakdown by category and rarity.
-2. **Badges** (`/achievements`): grid grouped by rarity, unlocked versus locked, progress from `achievementProgress()`.
+1. **Passport** (`/passport`): stamps from `map.discovered` as designed stamps (name, date, rarity colour, photo), a "states and UTs visited out of 36" headline, a progress bar for each state that has destinations (`map.discovered` plus `map.mysteries` by state), and a breakdown by category and rarity.
+2. **Badges** (`/achievements`): grid grouped by rarity from `map.achievements`, unlocked versus locked, with `current` and `target` progress. Secret badges show their generic description until unlocked.
 3. **XP and levels:** a level badge and XP bar component (in your folders) used on Me, Passport and the reward screen; titles from `titleForLevel()`.
-4. **Check-in reward** (`CheckInReward.tsx`, props fixed): stamp animation, XP count-up, level-up moment and unlocked badges. Respect reduced motion.
+4. **Discovery reward** (`CheckInReward.tsx`, props `{ place, result, onClose }`): stamp animation, XP count-up, level-up moment and unlocked badges, with badge names from `map.achievements`. Developer 2's overlay hosts it. Respect reduced motion.
 5. **Me** (`/me`): header with level and XP, stats, edit profile and privacy (via `saveProfile`), copy my public link, sign out.
 6. **Public profile** (`/u/:handle`, works signed out): public passport with stamps, badges and states; a "Start your own passport" call to action; the demo banner when `isDemo`.
 7. **Charted Wrapped** (`/wrapped`): 4–5 swipeable cards (stamps, states, top category, rarest stamp, badges) and a final share card. Share as an image with `html-to-image` and the Web Share API, falling back to download; plus copy the `/u/<handle>` link.
-8. You may tune the numbers in `xp.ts` and `achievements.ts` (keep ids stable; tests must pass). Tell Rohith: the server uses them too, so his sandbox needs a redeploy.
+8. You may tune the numbers in `xp.ts` and `achievements.ts` (keep ids stable; tests must pass). Mark a badge `secret: true` if its description names places. `achievements.ts` is server-only: don't import it from `src/`. Tell everyone to redeploy their sandbox afterwards.
 
 ### Done when
 - With 0 stamps every screen shows a designed empty state, not a blank page.
@@ -177,7 +221,9 @@ Then run `npm run dev` and open http://localhost:5173.
 ---
 
 ## Integration checklist (Saturday 14:00)
-- [ ] New user: sign up → onboarding → map → check in (DevTools location) → reward → passport, badges and Me all updated
+- [ ] New user: sign up → onboarding → consent → Start exploring → DevTools location next to a `?` → fog clears, marker flips, discovery overlay → passport, badges and Me all updated
+- [ ] Refresh and sign in on another device: discoveries and revealed areas are still there
+- [ ] `npm run check:bundle` passes: no destination names in the app bundle
 - [ ] Public profile opens signed out; a private profile shows "No public passport here"
 - [ ] Wrapped shares an image and a link
 - [ ] Demo account seeded on the demo environment and labelled on every screen

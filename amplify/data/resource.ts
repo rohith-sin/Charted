@@ -9,6 +9,8 @@ import { profile } from '../functions/profile/resource'
 //   input and writes DynamoDB itself (see amplify/backend.ts for the table grants).
 // - Other people's data is served only by getPublicProfile, which honours isPublic and
 //   never returns coordinates.
+// - The destination catalogue never ships to the app: getMap returns undiscovered places as
+//   "?" markers (position and radius only) and unlocks a place's details once discovered.
 
 const schema = a.schema({
   Rarity: a.enum(['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY']),
@@ -88,6 +90,62 @@ const schema = a.schema({
     level: a.integer().required(),
     leveledUp: a.boolean().required(),
     unlockedAchievementIds: a.string().required().array().required(),
+    /** The discovered place, fully unlocked. Set when status is VERIFIED. */
+    place: a.ref('DiscoveredPlace'),
+  }),
+
+  DestinationImage: a.customType({
+    url: a.string().required(),
+    sourceUrl: a.string().required(),
+    credit: a.string().required(),
+    license: a.string().required(),
+  }),
+
+  /** An undiscovered place: deliberately nothing that names it. */
+  MysteryMarker: a.customType({
+    markerId: a.string().required(),
+    lat: a.float().required(),
+    lng: a.float().required(),
+    radiusM: a.integer().required(),
+    stateCode: a.string().required(),
+  }),
+
+  DiscoveredPlace: a.customType({
+    markerId: a.string().required(),
+    id: a.string().required(),
+    name: a.string().required(),
+    stateCode: a.string().required(),
+    locality: a.string().required(),
+    lat: a.float().required(),
+    lng: a.float().required(),
+    radiusM: a.integer().required(),
+    category: a.string().required(),
+    rarity: a.string().required(),
+    blurb: a.string().required(),
+    unesco: a.boolean().required(),
+    image: a.ref('DestinationImage'),
+    visitedAt: a.string().required(),
+    xpAwarded: a.integer().required(),
+    source: a.string().required(),
+  }),
+
+  AchievementView: a.customType({
+    id: a.string().required(),
+    name: a.string().required(),
+    description: a.string().required(),
+    rarity: a.string().required(),
+    secret: a.boolean().required(),
+    unlocked: a.boolean().required(),
+    unlockedAt: a.string(),
+    current: a.integer().required(),
+    target: a.integer().required(),
+  }),
+
+  GameMap: a.customType({
+    mysteries: a.ref('MysteryMarker').required().array().required(),
+    discovered: a.ref('DiscoveredPlace').required().array().required(),
+    achievements: a.ref('AchievementView').required().array().required(),
+    revealRadiusM: a.integer().required(),
   }),
 
   SaveProfileResult: a.customType({
@@ -104,6 +162,8 @@ const schema = a.schema({
     visitedAt: a.string().required(),
     xpAwarded: a.integer().required(),
     source: a.string().required(),
+    name: a.string().required(),
+    locality: a.string().required(),
   }),
 
   PublicProfile: a.customType({
@@ -131,6 +191,26 @@ const schema = a.schema({
       positionTimestamp: a.float().required(),
     })
     .returns(a.ref('CheckInResult'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(checkIn)),
+
+  /** Automatic discovery during an exploration session: a position only. Same rules as checkIn. */
+  discover: a
+    .mutation()
+    .arguments({
+      lat: a.float().required(),
+      lng: a.float().required(),
+      accuracyM: a.float().required(),
+      positionTimestamp: a.float().required(),
+    })
+    .returns(a.ref('CheckInResult'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(checkIn)),
+
+  /** The caller's map: "?" markers, discovered places and badge progress. */
+  getMap: a
+    .query()
+    .returns(a.ref('GameMap'))
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(checkIn)),
 

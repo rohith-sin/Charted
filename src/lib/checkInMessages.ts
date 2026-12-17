@@ -5,7 +5,7 @@ import type { GeoErrorCode } from './geolocation'
 
 export function checkInMessage(r: CheckInResult): string {
   switch (r.status) {
-    case 'VERIFIED': return 'Stamp collected!'
+    case 'VERIFIED': return 'New discovery unlocked!'
     case 'ALREADY_COLLECTED': return 'You already have this stamp.'
     case 'TOO_FAR':
       return r.distanceM != null && r.allowedM != null
@@ -17,6 +17,7 @@ export function checkInMessage(r: CheckInResult): string {
     case 'RATE_LIMITED': return "You've hit the check-in limit for now. Try again later."
     case 'UNKNOWN_DESTINATION': return "This place isn't in the catalogue."
     case 'NO_PROFILE': return 'Finish setting up your profile first.'
+    case 'NOTHING_NEARBY': return "There's nothing to discover right here. Keep exploring."
   }
 }
 

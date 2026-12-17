@@ -1,5 +1,9 @@
 // Shared contracts used by the web app (src/) and the backend functions (amplify/).
 // Change these only in a small PR that every lane reviews: see TASKS.md.
+//
+// Mystery rule: the app never bundles the destination catalogue or the badge rules. It learns
+// about a place only through getMap: a "?" (MysteryMarker) until discovered, then everything
+// (DiscoveredPlace). `npm run check` fails if a destination's name or blurb reaches dist/.
 
 export const RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY'] as const
 export type Rarity = (typeof RARITIES)[number]
@@ -28,17 +32,95 @@ export interface Destination {
   /** Wikidata item id (for example "Q9141") the coordinates were checked against. */
   wikidataId: string
   unesco?: boolean
+  /** Shown only after discovery. Leave out rather than use an image we can't license. */
+  image?: DestinationImage
 }
 
-/** What the checkIn mutation sends. Coordinates are used for verification only and never stored. */
-export interface CheckInInput {
-  destinationId: string
+/**
+ * A photo linked from Wikimedia Commons (no copies on our servers). Only CC0, public domain,
+ * CC BY or CC BY-SA files; the credit and licence are shown next to the photo.
+ */
+export interface DestinationImage {
+  /** upload.wikimedia.org URL, ideally a ~800 px thumbnail. */
+  url: string
+  /** The file's Commons page, linked from the credit. */
+  sourceUrl: string
+  /** Author as Commons states it, e.g. "Photo: Jane Doe". */
+  credit: string
+  /** e.g. "CC BY-SA 4.0" */
+  license: string
+}
+
+/** Fields of a place that verification needs. Both markers and destinations have them. */
+export interface PlaceGeometry {
+  lat: number
+  lng: number
+  radiusM: number
+}
+
+/** An undiscovered place: a "?" on the map. Deliberately nothing that names it. */
+export interface MysteryMarker extends PlaceGeometry {
+  /** Opaque and stable. Not the destination id. */
+  markerId: string
+  /** Lets the passport show "1 of 4 discovered in Delhi". */
+  stateCode: StateCode
+}
+
+/** A discovered place: everything unlocked, plus when and how it was discovered. */
+export interface DiscoveredPlace extends PlaceGeometry {
+  /** Same markerId the place had as a mystery, so the "?" can flip in place. */
+  markerId: string
+  id: string
+  name: string
+  stateCode: StateCode
+  locality: string
+  category: Category
+  rarity: Rarity
+  blurb: string
+  unesco: boolean
+  image: DestinationImage | null
+  visitedAt: string
+  xpAwarded: number
+  source: 'GPS' | 'DEMO_SEED'
+}
+
+/** A badge as the app sees it. Secret badges keep their description hidden until unlocked. */
+export interface AchievementView {
+  id: string
+  name: string
+  description: string
+  rarity: Rarity
+  secret: boolean
+  unlocked: boolean
+  unlockedAt: string | null
+  /** Progress towards the target; equals target once unlocked. */
+  current: number
+  target: number
+}
+
+/** Everything the map, passport and badge screens draw. Returned by getMap. */
+export interface GameMap {
+  mysteries: MysteryMarker[]
+  /** Oldest first. */
+  discovered: DiscoveredPlace[]
+  achievements: AchievementView[]
+  /** Radius of the full-colour area revealed around each discovered place. */
+  revealRadiusM: number
+}
+
+/** What the discover mutation sends: a position only. The server works out which place it is. */
+export interface PositionInput {
   lat: number
   lng: number
   /** GeolocationCoordinates.accuracy, metres. */
   accuracyM: number
   /** GeolocationPosition.timestamp, epoch milliseconds. */
   positionTimestamp: number
+}
+
+/** What the checkIn mutation sends. Coordinates are used for verification only and never stored. */
+export interface CheckInInput extends PositionInput {
+  destinationId: string
 }
 
 export const CHECK_IN_STATUSES = [
@@ -51,10 +133,12 @@ export const CHECK_IN_STATUSES = [
   'RATE_LIMITED',
   'UNKNOWN_DESTINATION',
   'NO_PROFILE',
+  /** discover only: no place's discovery radius contains the position. */
+  'NOTHING_NEARBY',
 ] as const
 export type CheckInStatus = (typeof CHECK_IN_STATUSES)[number]
 
-/** What the checkIn mutation returns. Only VERIFIED awards anything. */
+/** What the checkIn and discover mutations return. Only VERIFIED awards anything. */
 export interface CheckInResult {
   status: CheckInStatus
   /** Distance from the destination in metres, when it was computed. */
@@ -67,6 +151,8 @@ export interface CheckInResult {
   leveledUp: boolean
   /** Achievement ids unlocked by this check-in. */
   unlockedAchievementIds: string[]
+  /** The place, fully unlocked. Set when VERIFIED. */
+  place?: DiscoveredPlace | null
 }
 
 /** A collected stamp as the app sees it. Mirrors the Visit model. */
@@ -81,6 +167,12 @@ export interface Stamp {
   source: 'GPS' | 'DEMO_SEED'
 }
 
+/** A stamp on a public passport: the place's name is public once its owner discovered it. */
+export interface PublicStamp extends Stamp {
+  name: string
+  locality: string
+}
+
 /** Returned by getPublicProfile: everything a stranger may see. Never includes coordinates. */
 export interface PublicProfile {
   handle: string
@@ -92,7 +184,7 @@ export interface PublicProfile {
   level: number
   stampCount: number
   stateCount: number
-  stamps: Stamp[]
+  stamps: PublicStamp[]
   achievementIds: string[]
   joinedAt: string
 }
