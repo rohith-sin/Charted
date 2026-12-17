@@ -133,7 +133,7 @@ Then run `npm run dev` and open http://localhost:5173.
    - **Migration:** the placeholder screens.
    - Then a sandbox deploy (approval) and the smoke test, extended to discovery.
 7. **Demo environment** (**moved to Friday evening**, approval needed): phone GPS needs HTTPS.
-   - Commit `amplify.yml` (with `npm install`, not `npm ci`) and add an SPA rewrite rule.
+   - **Prepared** (hosting PR): `amplify.yml` (Node 22, `npm install` not `npm ci`), `customHttp.yml`, the SPA rewrite in `scripts/hosting/custom-rules.json`, and the step-by-step guide in [`docs/HOSTING.md`](docs/HOSTING.md).
    - Amplify Hosting connected to `main`, with `VITE_LOCATION_API_KEY` set.
    - Seed the demo account there, and narrow the map key's allowed origins to the app's URL.
 7. **Optional, only after checkpoint 2:** friends (`Friendship` model plus `sendFriendRequest` and `respondFriendRequest`).

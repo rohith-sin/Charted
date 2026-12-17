@@ -1,23 +1,34 @@
 #!/usr/bin/env bash
-# Set a retention period on the CloudWatch log groups of one Amplify sandbox.
+# Set a retention period on the CloudWatch log groups of one Amplify sandbox or hosted branch.
 # Amplify's helper Lambdas create their log groups at runtime with "never expire",
-# so CloudFormation cannot manage them. Run this after each sandbox deploy.
+# so CloudFormation cannot manage them. Run this after each deploy.
 #
 # Usage (Git Bash, from the repo root):
-#   ./scripts/set-log-retention.sh <sandbox-identifier> [days]   # days defaults to 7
+#   ./scripts/set-log-retention.sh <sandbox-identifier> [days]            # a sandbox
+#   ./scripts/set-log-retention.sh --branch <app-id> <branch> [days]      # an Amplify Hosting branch
+# days defaults to 7.
 set -euo pipefail
 # Stop Git Bash on Windows from rewriting "/aws/lambda/..." into a Windows path.
 export MSYS_NO_PATHCONV=1
 
-id="${1:?usage: $0 <sandbox-identifier> [days]}"
-days="${2:-7}"
+usage="usage: $0 <sandbox-identifier> [days]  |  $0 --branch <app-id> <branch> [days]"
+if [ "${1:-}" = "--branch" ]; then
+  app_id="${2:?$usage}"
+  branch="${3:?$usage}"
+  days="${4:-7}"
+  # Hosted branch stacks are "amplify-<app-id>-<branch>-branch-<hash>".
+  stack="amplify-${app_id}-${branch}-branch"
+else
+  id="${1:?$usage}"
+  days="${2:-7}"
+  # Sandbox stacks are "amplify-charted-<id>-sandbox-<hash>".
+  stack="amplify-charted-${id}-sandbox"
+fi
 profile="${AWS_PROFILE:-charted}"
 region="ap-southeast-2"
 
-# Helper Lambda names start with the sandbox stack name ("amplify-charted-<id>-sandbox-...")
-# cut to 25 or more characters. Build the same 25-character prefix so that, for example,
-# "rohi" does not also match "rohith".
-stack="amplify-charted-${id}-sandbox"
+# Helper Lambda names start with the stack name cut to 25 or more characters. Build the same
+# 25-character prefix so that, for example, sandbox "rohi" does not also match "rohith".
 prefix="/aws/lambda/${stack:0:25}"
 
 groups=$(aws logs describe-log-groups --profile "$profile" --region "$region" \
