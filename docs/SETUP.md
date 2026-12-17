@@ -117,6 +117,16 @@ After your first deploy, cap the log retention of your sandbox's helper Lambdas 
 
 Use `--once` (for example `npm run sandbox -- --identifier <yourname> --profile charted --once`) to deploy without leaving a file watcher running. The shared `main` environment is deployed by connecting the GitHub repo to **Amplify Hosting** in the same account (Region `ap-southeast-2`).
 
+### Map API key
+
+The map uses one shared Amazon Location API key (map tiles only). Put it in a git-ignored `.env.local` file in the repo root:
+
+```
+VITE_LOCATION_API_KEY=<key from the team chat>
+```
+
+See [TASKS.md](../TASKS.md) for who owns what during the hackathon.
+
 ## 3. Cost guardrails (owner, day 1)
 
 All four developers share $100, about $25 each. On the Free plan, overspending does not create a bill: it **closes the account** when the credits run out. Treat the credit balance as a hard limit.
