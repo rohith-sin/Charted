@@ -1,0 +1,17 @@
+// Shared UI barrel. Owned by Developer 2 (Sachin). Import from here:
+// import { Button, Card, Sheet } from '../../components'
+export { Button, LinkButton, type ButtonProps, type LinkButtonProps } from './Button'
+export { Card, type CardProps, type CardVariant } from './Card'
+export { Chip, type ChipProps } from './Chip'
+export { EmptyState, CompassArt } from './EmptyState'
+export { ExploringIndicator } from './ExploringIndicator'
+export { Icon, type IconName } from './Icon'
+export { ProgressBar } from './ProgressBar'
+export { RarityBadge, DemoBanner } from './RarityBadge'
+export { Sheet, type SheetProps } from './Sheet'
+export { StatBlock, StatRow } from './StatBlock'
+export { XpBadge } from './XpBadge'
+export { RARITY_LABEL, CATEGORY_LABEL, categoryIcon, buttonClass, type ButtonVariant } from './helpers'
+export { ConsentSheet } from './ConsentSheet'
+export { ExploreButton } from './ExploreButton'
+// DiscoveryOverlay is mounted once by AppShell and imported from its own file, not from here.

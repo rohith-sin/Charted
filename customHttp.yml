@@ -1,0 +1,24 @@
+# Response headers for Amplify Hosting (read from the repo root on each deploy). See docs/HOSTING.md.
+#
+# Referrer-Policy MUST keep sending our origin to other sites: the Amazon Location map key only
+# accepts tile requests whose Referer is one of our origins. "no-referrer" would break the map.
+# No Content-Security-Policy yet: the app talks to Cognito, AppSync, Amazon Location, Google
+# Fonts and Wikimedia Commons, and a wrong CSP breaks sign-in or the map silently.
+customHeaders:
+  - pattern: '**/*'
+    headers:
+      - key: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - key: X-Content-Type-Options
+        value: nosniff
+      - key: X-Frame-Options
+        value: DENY
+      - key: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - key: Permissions-Policy
+        value: geolocation=(self), camera=(), microphone=(), payment=()
+  # Vite fingerprints everything in assets/, so it can be cached for a year.
+  - pattern: '/assets/**'
+    headers:
+      - key: Cache-Control
+        value: public, max-age=31536000, immutable

@@ -80,6 +80,47 @@ export function updatePosition(map: Map, position: LivePosition | null) {
   })
 }
 
+// MapLibre needs a concrete colour with the token's alpha applied once.
+function fogColor() {
+  const pen = document.createElement('canvas').getContext('2d')!
+  pen.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--fog').trim()
+  return pen.fillStyle
+}
+
+// The refreshed map already has the full hole. Fade a temporary ring over it.
+export function dissolveFog(map: Map, place: Place, radius: number) {
+  const id = 'discovery-fog'
+  function ring(r: number) {
+    const points = circlePoints(place.lat, place.lng, r)
+    return [...points, points[0]]
+  }
+  const outer = ring(radius)
+  const data = (progress: number) => ({
+    type: 'Polygon' as const,
+    coordinates: [outer, ring(Math.max(1, radius * progress)).reverse()],
+  })
+  map.addSource(id, { type: 'geojson', data: data(0) })
+  map.addLayer({
+    id, source: id, type: 'fill',
+    paint: { 'fill-color': fogColor(), 'fill-opacity-transition': { duration: 0, delay: 0 } },
+  }, 'fog')
+  const source = map.getSource<GeoJSONSource>(id)!
+  const start = performance.now()
+  const timer = setInterval(() => {
+    const progress = (performance.now() - start) / 1100
+    if (progress >= 1 || !map.style || map.getSource(id) !== source) return stop()
+    source.setData(data(progress))
+    map.setPaintProperty(id, 'fill-opacity', 1 - progress)
+  }, 40)
+  function stop() {
+    clearInterval(timer)
+    if (!map.style || map.getSource(id) !== source) return
+    map.removeLayer(id)
+    map.removeSource(id)
+  }
+  return stop
+}
+
 export function updateLayers(map: Map, places: Place[], game: GameMap, selected?: string) {
   const fog = fogOfWar(game.discovered, game.revealRadiusM)
   const existing = map.getSource<GeoJSONSource>('fog')
@@ -92,8 +133,7 @@ export function updateLayers(map: Map, places: Place[], game: GameMap, selected?
         type: 'fill',
         source: 'fog',
         paint: {
-          'fill-color': getComputedStyle(map.getContainer()).getPropertyValue('--fog').trim() || '#888681',
-          'fill-opacity': 0.55,
+          'fill-color': fogColor(),
         },
       },
       map.getStyle().layers.find((l) => l.type === 'symbol')?.id,
