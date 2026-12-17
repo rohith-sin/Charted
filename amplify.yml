@@ -1,0 +1,41 @@
+# Amplify Hosting build for Charted (Amplify Gen 2 fullstack). See docs/HOSTING.md.
+#
+# Differences from Amplify's default Gen 2 build spec, on purpose:
+# - Node.js 22 is selected explicitly in every phase (`nvm use 22`), matching .nvmrc.
+# - `npm install`, never `npm ci`: an Amplify packaging bug makes `npm ci` fail on our lockfile
+#   ("Missing: @opentelemetry/core@2.0.0 from lock file"). npm install still honours the lockfile.
+# - The frontend refuses to build without VITE_LOCATION_API_KEY, runs the unit tests and the
+#   bundle leak check (no undiscovered destination names in dist/) before deploying.
+version: 1
+backend:
+  phases:
+    build:
+      commands:
+        - nvm install 22 >/dev/null && nvm use 22
+        - node --version && npm --version
+        - npm install --no-audit --no-fund
+        # Deploys this branch's own backend (Cognito, AppSync, DynamoDB, Lambda) and writes
+        # amplify_outputs.json for the frontend. Needs the app's IAM service role.
+        - npx ampx pipeline-deploy --branch $AWS_BRANCH --app-id $AWS_APP_ID
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - nvm use 22
+        # Browser key for Amazon Location map tiles, set in Amplify > Environment variables.
+        # Checked without printing it.
+        - '[ -n "$VITE_LOCATION_API_KEY" ] || { echo "VITE_LOCATION_API_KEY is not set for this branch"; exit 1; }'
+    build:
+      commands:
+        - nvm use 22
+        - npm test
+        - npm run build
+        - npm run check:bundle
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - node_modules/**/*
+      - .npm/**/*

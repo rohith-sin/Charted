@@ -7,7 +7,7 @@ import { formatDistance } from '../../lib/checkInMessages'
 import { useExploration } from '../../lib/useExploration'
 import { LOCATION_API_KEY } from '../../lib/config'
 import { useReadyPlayer } from '../../lib/usePlayer'
-import { CheckInReward } from '../rewards/CheckInReward'
+import { ExploreButton } from '../../components'
 import { matches, progress, stateName, type Filter, type Place } from './progress'
 import { DestinationSheet } from './DestinationSheet'
 import type { Camera } from './MapCanvas'
@@ -42,6 +42,7 @@ export default function MapPage() {
   const [list, setList] = useState(false)
   const [failed, setFailed] = useState(false)
   const [selected, setSelected] = useState<string>()
+  if (discovery && selected) setSelected(undefined)
   const place = places.find((d) => d.markerId === selected)
   const canMap = Boolean(LOCATION_API_KEY) && !failed
   const showList = list || !canMap
@@ -136,27 +137,14 @@ export default function MapPage() {
         </div>
       )}
       <section className="atlas-session">
-        {!ex.consented ? (
-          <details>
-            <summary>Explore with your location</summary>
-            <p>
-              While exploring, Charted checks your location for nearby places, including while you switch tabs
-              in the app. Only discoveries are saved. You can stop at any time.
-            </p>
-            <button onClick={ex.giveConsent}>I agree</button>
-          </details>
-        ) : ex.status === 'idle' ? (
-          <button onClick={ex.start}>Start exploring</button>
-        ) : (
-          <>
-            <span role="status">
-              {ex.status === 'starting' ? 'Locating…' : 'Exploring'}
-              {ex.nearestMysteryM != null && ' · nearest mystery ' + formatDistance(ex.nearestMysteryM)}
-              {ex.verifying && ' · verifying…'}
-            </span>{' '}
-            <button onClick={ex.stop}>Stop</button>
-          </>
+        {ex.status !== 'idle' && (
+          <span role="status">
+            {ex.status === 'starting' ? 'Locating…' : 'Exploring'}
+            {ex.nearestMysteryM != null && ' · nearest mystery ' + formatDistance(ex.nearestMysteryM)}
+            {ex.verifying && ' · verifying…'}
+          </span>
         )}
+        <ExploreButton />
         {(ex.error ?? ex.notice) && <p role="status">{ex.error ?? ex.notice}</p>}
       </section>
       {!showList && (
@@ -165,6 +153,7 @@ export default function MapPage() {
             <MapCanvas
               places={pins}
               game={map}
+              unlocked={discovery?.place}
               position={position}
               selected={selected}
               camera={camera}
@@ -223,15 +212,6 @@ export default function MapPage() {
           place={place}
           close={() => setSelected(undefined)}
           distance={position ? distanceM(position.lat, position.lng, place.lat, place.lng) : undefined}
-        />
-      )}
-      {discovery && (
-        <CheckInReward
-          {...discovery}
-          onClose={() => {
-            setSelected(undefined)
-            ex.dismissDiscovery()
-          }}
         />
       )}
     </main>

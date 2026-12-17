@@ -2,7 +2,21 @@
 
 **Deadline:** submission closes Sunday 20 Dec 2026, 00:00 IST (Saturday midnight). We submit by **Saturday 19 Dec, 22:00 IST**.
 
-Four lanes work in parallel. Each lane owns its folders, so pull requests rarely touch the same file. The approved plan: https://claude.ai/artifact/4BrkrTf93z6qPRCgtsVpeF (scope changes are listed below and take precedence).
+Four lanes work in parallel. Each lane owns its folders, so pull requests rarely touch the same file.
+
+## Team
+
+| Developer | Lane | Claude Code prompt |
+|---|---|---|
+| **1. Rohith Singothu** (team lead) | AWS infrastructure and deployment, backend architecture and database, authentication and authorization, GPS discovery verification, security and integration testing | [`rohith-backend.md`](docs/prompts/rohith-backend.md) |
+| **2. Sachin** | Frontend and UI/UX, shared design system and components, layout and navigation, auth and onboarding screens, GPS consent and tracking controls, discovery celebration animations | [`sachin-design.md`](docs/prompts/sachin-design.md) |
+| **3. Jeevan** | Interactive MapLibre map, Amazon Location integration, mystery `?` markers, Fog of War and colour reveal, live GPS visualization, destination catalogue and photographs, destination details | [`jeevan-maps.md`](docs/prompts/jeevan-maps.md) |
+| **4. Devesh** | Digital travel passport, collectible stamps, achievements and badges, XP and level visualization, explorer profiles, state-wise statistics, Charted Wrapped, friends and comparisons (if time permits) | [`devesh-progression.md`](docs/prompts/devesh-progression.md) |
+
+**Shared boundaries:**
+- **GPS consent and tracking controls:** Sachin builds the consent sheet content and the "Exploring" indicator; Jeevan places the Start/Stop control on the map using them; Rohith owns the `useExploration` session logic behind both.
+- **Discovery celebration:** Sachin's overlay hosts Devesh's reward content (`CheckInReward`). Jeevan's map plays the fog reveal and marker flip.
+- **Friends:** Rohith builds the backend and Devesh the screen, only if approved after checkpoint 2. The approved plan: https://claude.ai/artifact/4BrkrTf93z6qPRCgtsVpeF (scope changes are listed below and take precedence).
 
 **Design:** [`docs/DESIGN.md`](docs/DESIGN.md) is the official look: a vintage explorer's atlas with parchment, ink, terracotta and sage. It comes with seven reference mockups in [`docs/design-references/`](docs/design-references/):
 - `explore-map.jpg`, `destination-details.jpg`
@@ -34,16 +48,16 @@ It reuses the existing verification, database, achievement engine and map plan. 
 
 **MVP (all of it ships):** onboarding and profiles; India map (Amazon Location + MapLibre); 30–50 curated destinations; server-verified GPS check-ins; digital passport with stamps; badges with rarity; XP and levels; state-wise statistics; public profiles; a simple shareable Charted Wrapped.
 
-**Optional, only once the MVP is done:** friends.
+**Optional, only once the MVP is done:** friends and comparisons (Rohith: backend, Devesh: screen).
 
 **Not in this hackathon:** district statistics, trip planning, Bedrock or any AI, our own boundary shapes.
 
 ## Rules that keep us out of each other's way
 
 1. **Stay in your folders** (table below). To change a file you don't own, ask its owner, or open a tiny PR they review.
-2. **Shared contracts** (`shared/types.ts`, `src/lib/api.ts`, the Amplify schema) change only through a small PR from Developer 1. Merge it first, then everyone rebases.
-3. **No new dependencies without asking Developer 1.** Everything we need is installed. A new package means a one-line PR so `package-lock.json` changes once.
-4. **Branches:** `feat/<name>-<topic>`, one feature each, merged within a day. Rebase on `main` every morning and before opening a PR. Squash-merge. Nobody pushes to `main` directly.
+2. **Shared contracts** (`shared/types.ts`, `src/lib/api.ts`, the Amplify schema) change only through a small PR from Rohith. Merge it first, then everyone rebases.
+3. **No new dependencies without asking Rohith.** Everything we need is installed. A new package means a one-line PR so `package-lock.json` changes once.
+4. **Branches:** `feat/<name>-<topic>` (for example `feat/sachin-shell`, `feat/jeevan-map`, `feat/devesh-passport`), one feature each, merged within a day. Rebase on `main` every morning and before opening a PR. Squash-merge. Nobody pushes to `main` directly.
 5. **Before every PR:** `npm run check` (typecheck, lint, tests, build) must pass.
 6. **Use `npm install`, never `npm ci`** (an Amplify packaging bug breaks `npm ci`).
 7. **Never commit** `.env`, `.env.local`, `amplify_outputs.json` or anything with keys.
@@ -56,21 +70,21 @@ It reuses the existing verification, database, achievement engine and map plan. 
 
 | Path | Owner |
 |------|-------|
-| `amplify/**` (schema, auth, functions, `backend.ts`) | Developer 1 (Rohith) |
-| `shared/types.ts`, `shared/game/verify.ts`, `shared/game/geo.ts`, `shared/game/fog.ts` | Developer 1 |
-| `src/lib/**` (API wrappers, player data, exploration session, GPS, config, messages) | Developer 1 |
-| `src/app/guards.tsx`, `scripts/**`, `docs/**` | Developer 1 |
-| `package.json`, `package-lock.json` | Developer 1 (merges dependency PRs) |
-| `src/app/AppShell.tsx`, `src/app/router.tsx`, `src/app/fallbacks.tsx` | Developer 2 |
-| `src/styles/**`, `src/components/**`, `index.html`, `public/**` | Developer 2 |
-| `src/features/welcome/**`, `src/features/onboarding/**` | Developer 2 |
-| `shared/catalogue/destinations.ts` (server-only) | Developer 3 |
-| `src/features/map/**` | Developer 3 |
-| `shared/game/achievements.ts` (server-only), `shared/game/xp.ts` | Developer 4 |
-| `src/features/passport/**`, `achievements/**`, `profile/**`, `wrapped/**`, `rewards/**` | Developer 4 |
+| `amplify/**` (schema, auth, functions, `backend.ts`) | Developer 1: Rohith |
+| `shared/types.ts`, `shared/game/verify.ts`, `shared/game/geo.ts`, `shared/game/fog.ts` | Developer 1: Rohith |
+| `src/lib/**` (API wrappers, player data, exploration session, GPS, config, messages) | Developer 1: Rohith |
+| `src/app/guards.tsx`, `scripts/**`, `docs/**`, `README.md`, `TASKS.md`, `amplify.yml`, `customHttp.yml` | Developer 1: Rohith |
+| `package.json`, `package-lock.json` | Developer 1: Rohith (merges dependency PRs) |
+| `src/app/AppShell.tsx`, `src/app/router.tsx`, `src/app/fallbacks.tsx` | Developer 2: Sachin |
+| `src/styles/**`, `src/components/**`, `index.html`, `public/**` | Developer 2: Sachin |
+| `src/features/welcome/**`, `src/features/onboarding/**` | Developer 2: Sachin |
+| `shared/catalogue/destinations.ts` (server-only) | Developer 3: Jeevan |
+| `src/features/map/**` | Developer 3: Jeevan |
+| `shared/game/achievements.ts` (server-only), `shared/game/xp.ts` | Developer 4: Devesh |
+| `src/features/passport/**`, `achievements/**`, `profile/**`, `wrapped/**`, `rewards/**` | Developer 4: Devesh |
 | `shared/catalogue/states.ts` | Frozen (all 36 states and UTs) |
 
-Feature styles live next to the feature (for example `src/features/map/map.css`, imported by `MapPage.tsx`). Only Developer 2 edits `src/styles/`.
+Feature styles live next to the feature (for example `src/features/map/map.css`, imported by `MapPage.tsx`). Only Sachin edits `src/styles/`.
 
 ## Contracts everyone codes against
 
@@ -113,14 +127,16 @@ Then run `npm run dev` and open http://localhost:5173.
 
 ---
 
-## Developer 1 (Rohith): AWS, schema, backend, GPS verification
+## Rohith Singothu (Developer 1, team lead): AWS, backend, auth, GPS verification, security
+
+**Prompt:** [`docs/prompts/rohith-backend.md`](docs/prompts/rohith-backend.md)
 
 **Branches:** `feat/foundation`, `feat/rohith-demo-seed` (both merged), `feat/rohith-discovery`, then `feat/rohith-hosting`.
 
 **Already done in the foundation:** schema and authorization rules; `checkIn` and `profile` functions; shared types; verification, XP and achievement logic with tests; API wrappers; player data provider; GPS helper.
 
 ### Tasks
-1. ~~Deploy the foundation to the `rohith` sandbox~~ **Done 17 Dec.** `node scripts/smoke-test.mjs --confirm` runs 45 end-to-end checks (all pass); rerun it after every backend change.
+1. ~~Deploy the foundation to the `rohith` sandbox~~ **Done 17 Dec.** `node scripts/smoke-test.mjs --confirm` runs the end-to-end checks (58 since the discovery contract; all pass); rerun it after every backend change.
 2. ~~Create the shared map API key~~ **Done 17 Dec:** `charted-maps`, `geo-maps:GetTile` only, referers `localhost:5173`, `127.0.0.1:5173` and `*.amplifyapp.com`, expires 31 Jan 2027.
 3. ~~Security check~~ **Done 17 Dec** (smoke test, plus the guest role allows only `getPublicProfile`).
 4. ~~Demo seed script~~ **Done 17 Dec** (PR #4, seeded into `rohith`).
@@ -133,10 +149,11 @@ Then run `npm run dev` and open http://localhost:5173.
    - **Migration:** the placeholder screens.
    - Then a sandbox deploy (approval) and the smoke test, extended to discovery.
 7. **Demo environment** (**moved to Friday evening**, approval needed): phone GPS needs HTTPS.
-   - Commit `amplify.yml` (with `npm install`, not `npm ci`) and add an SPA rewrite rule.
+   - **Prepared** (hosting PR): `amplify.yml` (Node 22, `npm install` not `npm ci`), `customHttp.yml`, the SPA rewrite in `scripts/hosting/custom-rules.json`, and the step-by-step guide in [`docs/HOSTING.md`](docs/HOSTING.md).
    - Amplify Hosting connected to `main`, with `VITE_LOCATION_API_KEY` set.
    - Seed the demo account there, and narrow the map key's allowed origins to the app's URL.
-7. **Optional, only after checkpoint 2:** friends (`Friendship` model plus `sendFriendRequest` and `respondFriendRequest`).
+8. **Integration and security testing (Saturday 14:00):** run the integration checklist below on real phones over HTTPS, and triage bugs to their owners.
+9. **Optional, only after checkpoint 2:** friends (`Friendship` model plus `sendFriendRequest` and `respondFriendRequest`).
 
 ### Done when
 - Every rule in `shared/game/verify.ts` is enforced on the server, and a client can't write any model directly.
@@ -145,9 +162,11 @@ Then run `npm run dev` and open http://localhost:5173.
 
 ---
 
-## Developer 2: design, layout, navigation
+## Sachin (Developer 2): frontend, design system, layout, navigation, exploration UI
 
-**Branches:** `feat/<name>-design-system`, `feat/<name>-shell`, `feat/<name>-onboarding`, `feat/<name>-welcome`.
+**Prompt:** [`docs/prompts/sachin-design.md`](docs/prompts/sachin-design.md)
+
+**Branches:** `feat/sachin-design-system`, `feat/sachin-shell`, `feat/sachin-onboarding`, `feat/sachin-welcome`.
 
 **Design references:** all of `docs/DESIGN.md`. Every image shows the tab bar, chips, cards and type scale; the discovery overlay is specified in DESIGN.md's "Discovery moment".
 
@@ -168,7 +187,7 @@ Then run `npm run dev` and open http://localhost:5173.
 7. **Exploration UI (by Friday 18:00):**
    - **"New Discovery Unlocked" overlay**, driven by `useExploration().discoveries[0]`, mounted once in `AppShell` so it shows on any tab:
      - the `?` flips into the real marker, then a card reveals the photo, name and rarity;
-     - it hosts Developer 4's `CheckInReward` content (stamp, XP, level, badges);
+     - it hosts Devesh's `CheckInReward` content (stamp, XP, level, badges);
      - `dismissDiscovery()` on close; respects reduced motion.
    - **Tokens** for the fog colour (grey, about 55% opacity), the `?` marker and the "Exploring" indicator.
    - **Consent sheet** content (what's checked, that positions are never stored, that it runs only while the app is open), plus an always-visible tracking indicator with Stop.
@@ -180,9 +199,11 @@ Then run `npm run dev` and open http://localhost:5173.
 
 ---
 
-## Developer 3: maps and destination catalogue
+## Jeevan (Developer 3): map, Amazon Location, fog of war, destinations
 
-**Branches:** `feat/<name>-catalogue`, `feat/<name>-map`, `feat/<name>-destination-sheet`.
+**Prompt:** [`docs/prompts/jeevan-maps.md`](docs/prompts/jeevan-maps.md)
+
+**Branches:** `feat/jeevan-catalogue` (PR #8), `feat/jeevan-map`, `feat/jeevan-destination-sheet`.
 
 **Design references:** `explore-map.jpg` and `destination-details.jpg`, plus DESIGN.md's "The map", "Grey unexplored areas", "Mystery `?` markers" and "Discovered markers". Don't build the mockup's check-in button or its state fills.
 
@@ -204,10 +225,10 @@ Then run `npm run dev` and open http://localhost:5173.
    - **User dot:** `useExploration().position`, with an accuracy circle.
    - **Missing key:** a friendly message if `VITE_LOCATION_API_KEY` is missing.
 4. **Exploration controls:**
-   - **Start/Stop:** a Start exploring / Stop button, the consent sheet before the first start (Developer 2's content), and `notice` / `error` messages.
+   - **Start/Stop:** a Start exploring / Stop button, the consent sheet before the first start (Sachin's content), and `notice` / `error` messages.
    - **Remove the check-in button.** Discovery is automatic.
    - **Tapping a `?`:** a sheet with "Undiscovered place, get within about X m" and the distance from `position`, and nothing else.
-   - **Tapping a discovered marker:** Developer 2's `Sheet` with the photo and credit, name, state, rarity, XP, blurb and discovery date.
+   - **Tapping a discovered marker:** Sachin's `Sheet` with the photo and credit, name, state, rarity, XP, blurb and discovery date.
 5. **List view:** a list toggle for accessibility, showing discovered places and `?` entries (state only).
 
 ### Done when
@@ -218,9 +239,11 @@ Then run `npm run dev` and open http://localhost:5173.
 
 ---
 
-## Developer 4: achievements, passport, XP, profiles, Wrapped
+## Devesh (Developer 4): passport, stamps, achievements, XP, profiles, statistics, Wrapped
 
-**Branches:** `feat/<name>-passport`, `feat/<name>-badges`, `feat/<name>-reward`, `feat/<name>-profiles`, `feat/<name>-wrapped`.
+**Prompt:** [`docs/prompts/devesh-progression.md`](docs/prompts/devesh-progression.md)
+
+**Branches:** `feat/devesh-passport`, `feat/devesh-badges`, `feat/devesh-reward`, `feat/devesh-profiles`, `feat/devesh-wrapped` (an existing `feat/Devesh-Progression` branch is fine too).
 
 **Design references:** `passport.jpg`, `achievements.jpg`, `profile.jpg` and `wrapped.jpg` (and `friends.jpg` only if friends are approved), plus DESIGN.md's "Passport stamps", "Achievement badges" and "Other screens". Undiscovered stamps show `?`, never a name or a state silhouette.
 
@@ -228,7 +251,7 @@ Then run `npm run dev` and open http://localhost:5173.
 1. **Passport** (`/passport`): stamps from `map.discovered` as designed stamps (name, date, rarity colour, photo), a "states and UTs visited out of 36" headline, a progress bar for each state that has destinations (`map.discovered` plus `map.mysteries` by state), and a breakdown by category and rarity.
 2. **Badges** (`/achievements`): grid grouped by rarity from `map.achievements`, unlocked versus locked, with `current` and `target` progress. Secret badges show their generic description until unlocked.
 3. **XP and levels:** a level badge and XP bar component (in your folders) used on Me, Passport and the reward screen; titles from `titleForLevel()`.
-4. **Discovery reward** (`CheckInReward.tsx`, props `{ place, result, onClose }`): stamp animation, XP count-up, level-up moment and unlocked badges, with badge names from `map.achievements`. Developer 2's overlay hosts it. Respect reduced motion.
+4. **Discovery reward** (`CheckInReward.tsx`, props `{ place, result, onClose }`): stamp animation, XP count-up, level-up moment and unlocked badges, with badge names from `map.achievements`. Sachin's overlay hosts it. Respect reduced motion.
 5. **Me** (`/me`): header with level and XP, stats, edit profile and privacy (via `saveProfile`), copy my public link, sign out.
 6. **Public profile** (`/u/:handle`, works signed out): public passport with stamps, badges and states; a "Start your own passport" call to action; the demo banner when `isDemo`.
 7. **Charted Wrapped** (`/wrapped`): 4–5 swipeable cards (stamps, states, top category, rarest stamp, badges) and a final share card. Share as an image with `html-to-image` and the Web Share API, falling back to download; plus copy the `/u/<handle>` link.

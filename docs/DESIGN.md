@@ -6,15 +6,15 @@ The visual direction for every screen. The seven mockups in [`design-references/
 
 | Reference | Screen | Route | Owner |
 |---|---|---|---|
-| [`explore-map.jpg`](design-references/explore-map.jpg) | Explore (map home) | `/` | Developer 3, using Developer 2's components |
-| [`destination-details.jpg`](design-references/destination-details.jpg) | Place sheet over the map | `/` (sheet) | Developer 3 |
-| [`passport.jpg`](design-references/passport.jpg) | Travel Passport / Discoveries | `/passport` | Developer 4 |
-| [`achievements.jpg`](design-references/achievements.jpg) | Achievements | `/achievements` | Developer 4 |
-| [`profile.jpg`](design-references/profile.jpg) | Profile (Me) | `/me`, and `/u/:handle` for the public version | Developer 4 |
-| [`wrapped.jpg`](design-references/wrapped.jpg) | Charted Wrapped | `/wrapped` | Developer 4 |
-| [`friends.jpg`](design-references/friends.jpg) | Friends | none yet: **optional**, only after checkpoint 2 | Developer 1 (backend), Developer 4 (screen) |
+| [`explore-map.jpg`](design-references/explore-map.jpg) | Explore (map home) | `/` | Jeevan, using Sachin's components |
+| [`destination-details.jpg`](design-references/destination-details.jpg) | Place sheet over the map | `/` (sheet) | Jeevan |
+| [`passport.jpg`](design-references/passport.jpg) | Travel Passport / Discoveries | `/passport` | Devesh |
+| [`achievements.jpg`](design-references/achievements.jpg) | Achievements | `/achievements` | Devesh |
+| [`profile.jpg`](design-references/profile.jpg) | Profile (Me) | `/me`, and `/u/:handle` for the public version | Devesh |
+| [`wrapped.jpg`](design-references/wrapped.jpg) | Charted Wrapped | `/wrapped` | Devesh |
+| [`friends.jpg`](design-references/friends.jpg) | Friends | none yet: **optional**, only after checkpoint 2 | Rohith (backend), Devesh (screen) |
 
-Developer 2 owns the tokens (`src/styles/tokens.css`) and the shared components (`src/components/`). Everyone else uses them and never hard-codes colours or fonts.
+Sachin (Developer 2) owns the tokens (`src/styles/tokens.css`) and the shared components (`src/components/`). Everyone else uses them and never hard-codes colours or fonts.
 
 ---
 
@@ -63,7 +63,7 @@ Charted should feel like a field atlas carried on a journey across India: **parc
 
 ## Colour tokens
 
-Sampled from the references. Developer 2 maps these into `src/styles/tokens.css`. The current token *names* can stay (`--bg`, `--surface`, `--ink`, ...); this table gives the new values plus a few new tokens. The old maroon, marigold and teal brand colours are replaced.
+Sampled from the references. Sachin maps these into `src/styles/tokens.css`. The current token *names* can stay (`--bg`, `--surface`, `--ink`, ...); this table gives the new values plus a few new tokens. The old maroon, marigold and teal brand colours are replaced.
 
 ### Surfaces and ink
 
@@ -135,7 +135,7 @@ The map uses Amazon Location's `color-scheme=Dark`. Check contrast again for eve
 | Body and UI | **Inter** (already loaded) | 400 / 500 / 600 | Labels, buttons, chips, numbers |
 | Small caps labels | Inter 500, `letter-spacing: 0.08em`, uppercase | | "RECENTLY UNLOCKED", "CHARTED · 2026", "DESTINATIONS DISCOVERED" |
 
-The mockups use a bookish transitional serif for headings and a clean sans for UI. Source Serif 4 is a free, close match. Developer 2 may choose another open-licence serif (for example Libre Caslon Text or Lora) but must keep the pairing: serif headings, sans UI. Replace `Outfit` in `index.html` and `--font-display`.
+The mockups use a bookish transitional serif for headings and a clean sans for UI. Source Serif 4 is a free, close match. Sachin may choose another open-licence serif (for example Libre Caslon Text or Lora) but must keep the pairing: serif headings, sans UI. Replace `Outfit` in `index.html` and `--font-display`.
 
 **Scale (mobile):**
 - Display 34/40 serif 700: page titles.
@@ -185,7 +185,7 @@ Big statistics ("18", "34 Places") use serif 700 at 40–56 px, with `font-varia
 - **Other pages:** content is centred at most 960 px wide. Grids widen: badges go 2 → 3–4 columns, stamps 3 → 5–6.
 - **Wrapped:** a centred 9:16 card (at most about 420 px wide) on a forest background, with arrow-key and click navigation.
 
-### Shared components (Developer 2, `src/components/`)
+### Shared components (Sachin, `src/components/`)
 
 | Component | Looks like | Used in |
 |---|---|---|
@@ -211,7 +211,7 @@ Reference: `explore-map.jpg`, `destination-details.jpg`.
 
 - **Base map:** Amazon Location `Standard` with `political-view=IND`, through `mapStyleUrl()`.
   - For the atlas look, try `terrain=Hillshade` and `contour-density=Low` (both supported by the Standard style) and a light parchment colour adjustment in code.
-  - Each option fetches extra tiles, so **check tile counts in DevTools first and ask Developer 1 before enabling**; tiles are billed.
+  - Each option fetches extra tiles, so **check tile counts in DevTools first and ask Rohith before enabling**; tiles are billed.
   - Never replace the base map's borders or draw our own.
 - **Top bar:** a search field ("Search your discoveries") that searches **discovered places only**, plus the `XpBadge`. Category chips underneath filter **discovered** markers; mysteries have no category.
 - **Controls:** a round paper button for **north / compass** and one for **locate me** (bottom right), and a decorative compass rose (bottom left) at low zoom.
@@ -247,7 +247,7 @@ Reference: `explore-map.jpg`, `destination-details.jpg`.
 
 ## Discovery moment
 
-This replaces the check-in flow and is the heart of the game. `useExploration().discoveries[0]` triggers it, the overlay is mounted once in `AppShell`, and Developer 2 owns the choreography.
+This replaces the check-in flow and is the heart of the game. `useExploration().discoveries[0]` triggers it, the overlay is mounted once in `AppShell`, and Sachin owns the choreography.
 
 **Sequence:** about 3 s total, skippable by tapping, then waits for Continue.
 
@@ -257,7 +257,7 @@ This replaces the check-in flow and is the heart of the game. `useExploration().
 | 2. Banner | 0.6 s | A small-caps ribbon drops in: "**NEW DISCOVERY UNLOCKED**", in `--ink` on `--terracotta-wash` or cream on `--terracotta-ink`. Terracotta text on the wash is only 4.2:1. |
 | 3. Card | 0.9–1.8 s | A paper card rises from the bottom: the photo print slides in at a slight tilt, then the serif name types or fades in, then the rarity chip. |
 | 4. Stamp | 1.8–2.4 s | The passport stamp **thumps** onto the card: scale 1.4 → 1 with a slight rotation and an ink-bleed fade-in. |
-| 5. Rewards | 2.4–3.0 s | The XP counts up (`+250 XP`), the level bar fills, a level-up line appears if `leveledUp`, and each unlocked badge drops in as a patch. This is Developer 4's `CheckInReward` content. |
+| 5. Rewards | 2.4–3.0 s | The XP counts up (`+250 XP`), the level bar fills, a level-up line appears if `leveledUp`, and each unlocked badge drops in as a patch. This is Devesh's `CheckInReward` content. |
 | 6. Actions | | **Continue**, and **View in passport**. |
 
 - **Reduced motion:** no flip, thump or count-up. The card simply fades in with everything visible, and the fog hole appears without animation.
@@ -333,6 +333,6 @@ Reference: `achievements.jpg`. Route `/achievements`.
 ## Assets and licensing
 
 - The seven reference images are **internal design references only**. Never ship them in the app, use them as app images, or copy their artwork.
-- **Destination photos:** only from Wikimedia Commons with a compatible licence and visible credit (see `TASKS.md`, Developer 3).
-- **Badges, stamps, icons, compass and topo patterns:** drawn by us as SVG or CSS. No icon library and no new dependency without Developer 1.
+- **Destination photos:** only from Wikimedia Commons with a compatible licence and visible credit (see `TASKS.md`, Jeevan's lane).
+- **Badges, stamps, icons, compass and topo patterns:** drawn by us as SVG or CSS. No icon library and no new dependency without Rohith.
 - **Fonts:** Google Fonts with open licences (Source Serif 4 and Inter are both OFL).

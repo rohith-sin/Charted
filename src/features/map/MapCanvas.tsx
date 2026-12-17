@@ -1,10 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Map, Marker, NavigationControl, LngLatBounds, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import type { GameMap, MysteryMarker } from '../../../shared/types'
+import type { DiscoveredPlace, GameMap, MysteryMarker } from '../../../shared/types'
 import type { LivePosition } from '../../lib/useExploration'
 import { INDIA_BOUNDS, MAP_MIN_ZOOM, MAP_MAX_ZOOM, mapStyleUrl } from '../../lib/config'
-import { updateLayers, updatePosition } from './layers'
+import { dissolveFog, updateLayers, updatePosition } from './layers'
 import { visibleState, type Place } from './progress'
 
 export type Camera = { state: string } | { place: MysteryMarker } | { position: [number, number] }
@@ -12,6 +12,7 @@ export type Camera = { state: string } | { place: MysteryMarker } | { position: 
 interface Props {
   places: Place[]
   game: GameMap
+  unlocked?: DiscoveredPlace
   position: LivePosition | null
   selected?: string
   camera: Camera
@@ -23,6 +24,7 @@ interface Props {
 export default function MapCanvas({
   places,
   game,
+  unlocked,
   position,
   selected,
   camera,
@@ -117,30 +119,6 @@ export default function MapCanvas({
   useEffect(() => {
     if (ready) updatePosition(ready, position)
   }, [ready, position])
-  const previous = useRef(game)
-  useEffect(() => {
-    const unlocked = game.discovered.find((p) =>
-      previous.current.mysteries.some((m) => m.markerId === p.markerId),
-    )
-    previous.current = game
-    if (!ready || !unlocked) return
-    const center: [number, number] = [unlocked.lng, unlocked.lat]
-    ready.easeTo({ center, zoom: 12 })
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const element = document.createElement('div')
-    const face = document.createElement('div')
-    face.className = 'atlas-flip'
-    face.textContent = '?'
-    element.append(face)
-    const marker = new Marker({ element, anchor: 'bottom' }).setLngLat(center).addTo(ready)
-    const flip = setTimeout(() => (face.textContent = '✓'), 300)
-    const finish = setTimeout(() => marker.remove(), 750)
-    return () => {
-      clearTimeout(flip)
-      clearTimeout(finish)
-      marker.remove()
-    }
-  }, [ready, game])
 
   useEffect(() => {
     if (!ready) return
@@ -164,6 +142,28 @@ export default function MapCanvas({
       ready.fitBounds(INDIA_BOUNDS, { duration: 0 })
     }
   }, [ready, camera])
+
+  useEffect(() => {
+    if (!ready || !unlocked) return
+    const center: [number, number] = [unlocked.lng, unlocked.lat]
+    ready.easeTo({ center, zoom: 12 })
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const stopFog = dissolveFog(ready, unlocked, game.revealRadiusM)
+    const element = document.createElement('div')
+    const face = document.createElement('div')
+    face.className = 'atlas-flip'
+    face.textContent = '?'
+    element.append(face)
+    const marker = new Marker({ element, anchor: 'bottom' }).setLngLat(center).addTo(ready)
+    const flip = setTimeout(() => (face.textContent = '✓'), 300)
+    const finish = setTimeout(() => marker.remove(), 750)
+    return () => {
+      stopFog()
+      clearTimeout(flip)
+      clearTimeout(finish)
+      marker.remove()
+    }
+  }, [ready, unlocked, game.revealRadiusM])
 
   return <div className="atlas-map" ref={root} aria-label="India destination map" />
 }

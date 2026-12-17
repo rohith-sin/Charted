@@ -1,0 +1,114 @@
+/* Welcome and sign-in. Owned by Developer 2 (Sachin). */
+
+/* ---------- Welcome ---------- */
+.welcome {
+  min-height: 100dvh; max-width: 1100px; margin: 0 auto;
+  padding: calc(20px + var(--safe-top)) 20px calc(28px + var(--safe-bottom));
+  display: grid; gap: 20px; align-content: start;
+}
+.welcome-brand { font-size: 24px; }
+
+.welcome-art {
+  border-radius: var(--radius-lg); overflow: hidden;
+  border: 1px solid var(--line); box-shadow: var(--shadow-lift);
+  outline: 1.5px dashed var(--stitch); outline-offset: 6px; margin: 6px;
+  background: var(--surface-2);
+}
+.atlas-art { display: block; width: 100%; height: auto; color: var(--ink); }
+
+.welcome-title {
+  font: 700 clamp(40px, 11vw, 64px)/0.98 var(--font-display);
+  letter-spacing: -0.02em; margin: 4px 0 14px; max-width: 12ch;
+}
+.welcome-lede { font-size: 17px; line-height: 26px; color: var(--ink-2); max-width: 44ch; margin-bottom: 24px; }
+
+.welcome-steps { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 16px; max-width: 46ch; }
+.welcome-steps li { display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: start; }
+.welcome-step-num {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  border: 1.5px dashed var(--terracotta); color: var(--terracotta-ink);
+  font: 700 17px/1 var(--font-display);
+}
+.welcome-steps strong { display: block; font: var(--text-h3); font-size: 18px; margin-bottom: 2px; }
+.welcome-step-body { display: block; color: var(--ink-2); font: var(--text-small); }
+
+.welcome-actions { display: grid; gap: 10px; max-width: 420px; }
+
+@media (min-width: 900px) {
+  .welcome {
+    grid-template-columns: 1.1fr 1fr; grid-template-rows: auto 1fr;
+    column-gap: 56px; align-items: center; padding-top: 32px;
+  }
+  .welcome-brand { grid-column: 1 / -1; }
+  .welcome-art { grid-column: 1; grid-row: 2; }
+  .welcome-copy { grid-column: 2; grid-row: 2; }
+}
+
+/* The one orchestrated moment: the fog parts, then the "?" turns into a pin. */
+.atlas-art-hole { transform-box: fill-box; transform-origin: center; animation: fog-part 1.4s var(--ease) 0.4s both; }
+.atlas-art-rim { transform-box: fill-box; transform-origin: center; animation: fog-part 1.4s var(--ease) 0.4s both; }
+.atlas-art-flip-out { transform-box: fill-box; transform-origin: 50% 100%; animation: flip-out 0.35s ease-in 1.2s both; }
+.atlas-art-flip-in { transform-box: fill-box; transform-origin: 50% 100%; animation: flip-in 0.45s var(--ease) 1.55s both; }
+@keyframes fog-part { from { transform: scale(0); } }
+@keyframes flip-out { to { transform: scaleX(0); } }
+@keyframes flip-in { from { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-art-hole, .atlas-art-rim, .atlas-art-flip-in { animation: none; }
+  .atlas-art-flip-out { animation: none; display: none; }
+}
+
+/* ---------- Sign in ---------- */
+.signin {
+  min-height: 100dvh; display: grid; justify-items: center; align-content: start;
+  padding: calc(28px + var(--safe-top)) 16px calc(28px + var(--safe-bottom)); text-align: center;
+}
+.signin-brand { text-decoration: none; font-size: 24px; margin-bottom: 28px; }
+.signin-title { margin: 0; }
+.signin-lede { color: var(--ink-2); margin: 4px 0 20px; }
+.signin .auth-theme { width: 100%; max-width: 440px; text-align: left; }
+
+/* Amplify declares its theme on [data-amplify-theme]; these win on our wrapper, and its
+   component variables are recomputed from them there. */
+.auth-theme[data-amplify-theme] {
+  --amplify-fonts-default-variable: var(--font-body);
+  --amplify-fonts-default-static: var(--font-body);
+  --amplify-colors-primary-10: var(--terracotta-wash);
+  --amplify-colors-primary-20: var(--terracotta-wash);
+  --amplify-colors-primary-40: var(--terracotta);
+  --amplify-colors-primary-60: var(--terracotta-ink);
+  --amplify-colors-primary-80: var(--primary);
+  --amplify-colors-primary-90: #8f4024;
+  --amplify-colors-primary-100: #7a361e;
+  --amplify-colors-font-primary: var(--ink);
+  --amplify-colors-font-secondary: var(--ink-2);
+  --amplify-colors-font-tertiary: var(--ink-2);
+  --amplify-colors-font-interactive: var(--terracotta-ink);
+  --amplify-colors-font-hover: var(--terracotta-ink);
+  --amplify-colors-font-focus: var(--terracotta-ink);
+  --amplify-colors-font-active: var(--terracotta-ink);
+  --amplify-colors-background-primary: var(--surface);
+  --amplify-colors-background-secondary: var(--surface-2);
+  --amplify-colors-border-primary: var(--line);
+  --amplify-colors-border-secondary: var(--line);
+  --amplify-colors-border-tertiary: var(--stitch);
+  --amplify-colors-border-focus: var(--terracotta-ink);
+  --amplify-radii-small: var(--radius-sm);
+  --amplify-radii-medium: 12px;
+  --amplify-components-authenticator-router-border-color: var(--line);
+  --amplify-components-authenticator-router-border-width: 1px;
+  --amplify-components-authenticator-router-box-shadow: var(--shadow);
+  --amplify-components-authenticator-router-background-color: var(--surface);
+  --amplify-components-authenticator-state-inactive-background-color: var(--surface-2);
+  --amplify-components-tabs-item-active-border-color: var(--terracotta-ink);
+  --amplify-components-tabs-item-active-color: var(--ink);
+  --amplify-components-tabs-item-color: var(--ink-2);
+  --amplify-components-tabs-item-hover-color: var(--ink);
+  --amplify-components-button-primary-color: var(--on-primary);
+  --amplify-components-fieldcontrol-color: var(--ink);
+  --amplify-components-fieldcontrol-border-color: var(--line);
+}
+.auth-theme [data-amplify-router] { border-radius: var(--radius); overflow: hidden; }
+.auth-theme .amplify-tabs__item { font-family: var(--font-display); font-size: 18px; font-weight: 600; }
+.auth-theme .amplify-button--primary { min-height: 48px; font-weight: 600; box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.12); }
+.auth-theme .amplify-input, .auth-theme .amplify-field-group__outer-end .amplify-button { min-height: 48px; background: var(--surface); }

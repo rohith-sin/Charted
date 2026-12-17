@@ -25,7 +25,7 @@
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
 }
-.atlas :is(button, select, input):not(.maplibregl-map *),
+.atlas :is(button, select, input):not(.maplibregl-map *, .atlas-session *),
 .atlas-sheet button {
   border: 1px solid var(--edge);
   border-radius: 12px;
@@ -252,9 +252,8 @@
   text-align: center;
   background: var(--wash);
 }
-.atlas-session summary {
-  cursor: pointer;
-  line-height: 44px;
+.atlas-session span[role="status"] {
+  display: block;
 }
 .atlas-flip {
   background: var(--terracotta-ink, #a34120);

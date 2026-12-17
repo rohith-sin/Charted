@@ -1,34 +1,92 @@
-/* Design tokens. Owned by Developer 2. Use these variables; don't hard-code colours. */
+/* Design tokens: "a vintage explorer's atlas" (docs/DESIGN.md). Owned by Developer 2 (Sachin).
+   Use these variables everywhere; never hard-code colours or fonts in a feature.
+   Text rule: accents (terracotta, sage, gold) are for shapes, fills and big numbers.
+   Small text uses the matching -ink token, which passes WCAG AA on parchment. */
 :root {
   color-scheme: light dark;
 
-  /* Brand: passport maroon, marigold, peacock teal */
-  --brand: #5a1129;
-  --brand-ink: #fff5ef;
-  --accent: #f4a300;
-  --teal: light-dark(#0b6b7a, #4cc3d1);
+  /* Surfaces and ink. Light = atlas, dark = night atlas. */
+  --bg: light-dark(#f8f4e9, #1d211b);          /* parchment */
+  --surface: light-dark(#fbf7ec, #252a22);     /* paper: cards, sheets, tab bar */
+  --surface-2: light-dark(#f4ebda, #2e3429);   /* aged paper: featured cards, selected rows */
+  --line: light-dark(#d9d0be, #3b4236);        /* card borders, dividers */
+  --stitch: light-dark(#c0b6a3, #59614f);      /* dashed "stitched" borders */
+  --ink: light-dark(#2e2e25, #efe8d8);         /* headings, body */
+  --ink-2: light-dark(#6f6a5d, #b8b09e);       /* secondary text */
+  --track: light-dark(#e7d9c6, #3a4134);       /* progress track, active tab pill */
 
-  --bg: light-dark(#fffaf7, #140b0e);
-  --surface: light-dark(#ffffff, #1f1317);
-  --surface-2: light-dark(#f6eeea, #2a1a1f);
-  --ink: light-dark(#22161a, #f3ebe7);
-  --ink-2: light-dark(#6d5f63, #b9aaa6);
-  --line: light-dark(#eadfdb, #3a2a2f);
+  /* Accents (earth pigments) */
+  --terracotta: #c95c33;
+  --terracotta-ink: light-dark(#a94e2c, #e98a63);
+  --terracotta-wash: light-dark(#f4dcce, #4a2e22);
+  --sage: #7a8a67;
+  --sage-ink: light-dark(#5e6e4e, #a9b996);
+  --sage-wash: light-dark(#e3e7d6, #333b2d);
+  --on-sage: light-dark(#ffffff, #1d211b);     /* text on a --sage-ink fill */
+  --forest: #404f3d;
+  --forest-2: #555e43;
+  --gold: #be934c;
+  --gold-ink: light-dark(#7a6331, #d9b878);
+  --cream: #fbf7ec;                            /* text on forest and terracotta-ink fills */
   --danger: light-dark(#b3261e, #ff8a80);
 
-  /* Rarity: also the stamp and badge colours */
-  --r-common: #8a8f98;
-  --r-uncommon: #2f9d5c;
-  --r-rare: #2f6fdb;
-  --r-epic: #8d3fd3;
-  --r-legendary: #e08600;
+  /* Primary button fill: dark enough for small cream text in both themes */
+  --primary: #a94e2c;
+  --on-primary: #fbf7ec;
 
-  --font-display: 'Outfit', system-ui, sans-serif;
+  /* Rarity: stamp ink, patch fills, marker rings. Shape colours; pair with a text label. */
+  --r-common: #8c8576;
+  --r-uncommon: #5e7d4f;
+  --r-rare: #2f5d62;
+  --r-epic: #b5562f;
+  --r-legendary: #b08a3e;
+  /* Rarity text on parchment (AA for small text) */
+  --r-common-ink: light-dark(#5f5a4f, #c4bdae);
+  --r-uncommon-ink: light-dark(#46613b, #a7c497);
+  --r-rare-ink: light-dark(#2f5d62, #8cc0c5);
+  --r-epic-ink: light-dark(#9a4626, #ec9a76);
+  --r-legendary-ink: light-dark(#7a6331, #d9b878);
+
+  /* Map and fog */
+  --fog: rgb(120 116 104 / 0.55);
+  --fog-edge: #8c8576;
+  --marker-mystery: var(--terracotta);
+  --you: #2f5d62;
+
+  /* Type: serif headings, sans UI */
+  --font-display: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
   --font-body: 'Inter', system-ui, sans-serif;
+  --text-display: 700 34px/40px var(--font-display);
+  --text-h2: 600 26px/32px var(--font-display);
+  --text-h3: 600 20px/26px var(--font-display);
+  --text-body: 400 16px/24px var(--font-body);
+  --text-small: 400 14px/20px var(--font-body);
+  --text-caption: 500 12px/16px var(--font-body);
 
+  /* Shape and depth */
+  --radius-sm: 10px;
   --radius: 14px;
-  --radius-lg: 22px;
-  --shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  --radius-lg: 20px;
+  --pill: 999px;
+  --shadow: 0 1px 2px rgb(46 46 37 / 0.06), 0 6px 18px rgb(46 46 37 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(46 46 37 / 0.08), 0 14px 36px rgb(46 46 37 / 0.14);
+  --focus: 2px solid var(--terracotta-ink);
+
+  /* Motion: physical, never bouncy */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 140ms;
+  --dur: 260ms;
+
+  /* Layout */
   --tabbar-h: 64px;
+  --rail-w: 96px;
+  --content-max: 960px;
+  --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* Deprecated aliases for screens not yet restyled. Remove once no feature uses them. */
+  --brand: var(--primary);
+  --brand-ink: var(--on-primary);
+  --accent: var(--gold);
+  --teal: var(--sage-ink);
 }
