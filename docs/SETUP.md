@@ -109,6 +109,12 @@ This writes `amplify_outputs.json`, which is git-ignored. The frontend imports i
 npm run dev        # http://localhost:5173: create an account, confirm the emailed code, add a todo
 ```
 
+After your first deploy, cap the log retention of your sandbox's helper Lambdas at 7 days. Their log groups are created outside CloudFormation and otherwise never expire. Run this in Git Bash, again after any redeploy that adds functions:
+
+```bash
+./scripts/set-log-retention.sh <yourname>
+```
+
 Use `--once` (for example `npm run sandbox -- --identifier <yourname> --profile charted --once`) to deploy without leaving a file watcher running. The shared `main` environment is deployed by connecting the GitHub repo to **Amplify Hosting** in the same account (Region `ap-southeast-2`).
 
 ## 3. Cost guardrails (owner, day 1)
