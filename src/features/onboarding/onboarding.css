@@ -1,0 +1,31 @@
+/* Onboarding. Owned by Developer 2 (Sachin). */
+.onboard {
+  min-height: 100dvh; max-width: 480px; margin: 0 auto;
+  padding: calc(24px + var(--safe-top)) 20px calc(32px + var(--safe-bottom));
+}
+.onboard-progress { margin: 0 0 28px; }
+.onboard-dots { display: flex; gap: 8px; }
+.onboard-dots span { width: 28px; height: 4px; border-radius: var(--pill); background: var(--track); }
+.onboard-dots span.on { background: var(--terracotta); }
+
+.onboard-form { display: grid; gap: 20px; animation: page-in var(--dur) var(--ease); }
+.onboard-form h1 { margin: 0; outline: none; }
+.onboard-lede { color: var(--ink-2); margin: -12px 0 4px; }
+
+.onboard-handle { position: relative; display: block; }
+.onboard-handle > span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--ink-2); pointer-events: none; }
+.field .onboard-handle input { padding-left: 30px; }
+
+.onboard-toggle {
+  display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; cursor: pointer;
+  padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
+}
+.onboard-toggle input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--sage-ink); }
+.onboard-toggle strong { display: block; font-weight: 600; }
+.onboard-toggle small { display: block; color: var(--ink-2); font: var(--text-small); }
+
+.onboard-location h2 { display: flex; align-items: center; gap: 8px; font: var(--text-h3); font-size: 18px; margin: 0 0 8px; }
+.onboard-location h2 .icon { color: var(--sage-ink); }
+.onboard-location ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font: var(--text-small); color: var(--ink); }
+
+.onboard-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
