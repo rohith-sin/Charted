@@ -25,7 +25,7 @@ Then run the environment check in **Git Bash** (it is a bash script):
 
 ## 2. AWS account: one shared project
 
-The team uses **one AWS account**, created with the *new AWS experience* (AWS Settings at https://settings.aws.com). It is on the **Free plan** with **$100 in credits**, shared by four personal sandboxes and the shared demo. The account owner is the team lead.
+The team uses **one AWS account**, created with the *new AWS experience* (AWS Settings at https://settings.aws.com). It is on the **Free plan** with **$100 in credits**, shared by four personal sandboxes and the shared demo. The account owner is the team lead, Rohith Singothu.
 
 What the new AWS experience means for us:
 
@@ -106,7 +106,7 @@ npm run sandbox:delete -- --identifier <yourname> --profile charted   # tear dow
 This writes `amplify_outputs.json`, which is git-ignored. The frontend imports it, so **`npm run dev`, `npm run build` and `npm run typecheck` fail on a fresh clone until you have deployed your sandbox once**. Then run the app locally:
 
 ```powershell
-npm run dev        # http://localhost:5173: create an account, confirm the emailed code, add a todo
+npm run dev        # http://localhost:5173: create an account, confirm the emailed code, finish onboarding
 ```
 
 After your first deploy, cap the log retention of your sandbox's helper Lambdas at 7 days. Their log groups are created outside CloudFormation and otherwise never expire. Run this in Git Bash, again after any redeploy that adds functions:
@@ -115,7 +115,7 @@ After your first deploy, cap the log retention of your sandbox's helper Lambdas 
 ./scripts/set-log-retention.sh <yourname>
 ```
 
-Use `--once` (for example `npm run sandbox -- --identifier <yourname> --profile charted --once`) to deploy without leaving a file watcher running. The shared `main` environment is deployed by connecting the GitHub repo to **Amplify Hosting** in the same account (Region `ap-southeast-2`).
+Use your first name in lowercase as the identifier (`rohith`, `sachin`, `jeevan`, `devesh`). Use `--once` (for example `npm run sandbox -- --identifier <yourname> --profile charted --once`) to deploy without leaving a file watcher running. The shared `main` environment is deployed by connecting the GitHub repo to **Amplify Hosting** in the same account (Region `ap-southeast-2`).
 
 ### Map API key
 
@@ -125,7 +125,7 @@ The map uses one shared Amazon Location API key (map tiles only). Put it in a gi
 VITE_LOCATION_API_KEY=<key from the team chat>
 ```
 
-See [TASKS.md](../TASKS.md) for who owns what during the hackathon.
+See [TASKS.md](../TASKS.md) for who owns what during the hackathon, and [`docs/prompts/`](prompts/README.md) for each developer's Claude Code prompt.
 
 ## 3. Cost guardrails (owner, day 1)
 

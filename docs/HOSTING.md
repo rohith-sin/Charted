@@ -116,7 +116,7 @@ Then check that tiles still load on the site and locally.
   npx ampx generate outputs --app-id "$APP_ID" --branch main --profile charted   # local outputs now point at production
   npx tsx scripts/seed-demo.ts --env main                                         # dry run: check the target
   ```
-  Then Rohith runs the write in his own terminal with `DEMO_PASSWORD` set, as for the sandbox, adding `--confirm`.
+  Then Rohith runs the write in their own terminal with `DEMO_PASSWORD` set, as for the sandbox, adding `--confirm`.
 - **Smoke test against production:** `node scripts/smoke-test.mjs --confirm`. It creates and then deletes throwaway users.
 - **Point local outputs back at the sandbox:** `npx ampx generate outputs --stack amplify-charted-rohith-sandbox-03f7e75bab --profile charted`.
 - **On a phone:** open the site over HTTPS, then sign up, consent, Start exploring and discover a place. Also check that `/u/charted_demo` opens signed out and survives a refresh.
@@ -130,7 +130,7 @@ Then check that tiles still load on the site and locally.
   - result: `npm test`, `npm run build` and `npm run check:bundle` all pass. Without the variable, the guard stops the build.
 - **Notes from that run:**
   - Without `amplify_outputs.json` the frontend fails with `TS2307: Cannot find module '../amplify_outputs.json'`, so the backend phase must run first; `amplify.yml` handles that.
-  - The map key is read in `src/lib/config.ts`, but today's placeholder map screen doesn't use it yet, so it only reaches the bundle once Developer 3's map lands. Check the map on the live site after that merge.
+  - The map key is read in `src/lib/config.ts`, but today's placeholder map screen doesn't use it yet, so it only reaches the bundle once Jeevan's map lands. Check the map on the live site after that merge.
 - The lockfile contains the Linux build binaries the hosted build needs (Rolldown, esbuild, lightningcss). oxlint's Linux x64 binary isn't in the lockfile, which is one reason the hosted build doesn't run lint: lint runs locally in `npm run check`.
 
 ## Likely errors and fixes
