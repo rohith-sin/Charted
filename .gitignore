@@ -34,3 +34,6 @@ amplify_outputs*
 amplifyconfiguration*
 
 # amplify
+
+# Personal Claude Code settings
+.claude/settings.local.json

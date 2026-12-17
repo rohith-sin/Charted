@@ -85,15 +85,10 @@ For users in India, the static frontend is served by Amplify Hosting through Clo
 
 Amplify Gen 2 deploys through CDK, so the account must be bootstrapped once in Sydney. This creates a `CDKToolkit` CloudFormation stack (an S3 bucket, an ECR repository and IAM roles) that costs cents per month.
 
-```powershell
-# PowerShell
-$acct = aws sts get-caller-identity --profile charted --query Account --output text
-npx cdk bootstrap "aws://$acct/ap-southeast-2" --profile charted --tags project=charted
-```
+Replace `<account-id>` with the Charted account ID (pinned in the team chat). The command is the same in PowerShell and Bash:
 
-```bash
-# Git Bash / macOS / Linux
-npx cdk bootstrap "aws://$(aws sts get-caller-identity --profile charted --query Account --output text)/ap-southeast-2" --profile charted --tags project=charted
+```
+npx cdk bootstrap aws://<account-id>/ap-southeast-2 --profile charted --tags project=charted
 ```
 
 If you skip this, the first `npm run sandbox` reports that the Region has not been bootstrapped and links to the console to do it.
@@ -108,7 +103,13 @@ npm run sandbox -- --identifier <yourname> --profile charted          # deploy, 
 npm run sandbox:delete -- --identifier <yourname> --profile charted   # tear down when you are done
 ```
 
-This writes `amplify_outputs.json`, which is git-ignored. The shared `main` environment is deployed by connecting the GitHub repo to **Amplify Hosting** in the same account (Region `ap-southeast-2`).
+This writes `amplify_outputs.json`, which is git-ignored. The frontend imports it, so **`npm run dev`, `npm run build` and `npm run typecheck` fail on a fresh clone until you have deployed your sandbox once**. Then run the app locally:
+
+```powershell
+npm run dev        # http://localhost:5173: create an account, confirm the emailed code, add a todo
+```
+
+Use `--once` (for example `npm run sandbox -- --identifier <yourname> --profile charted --once`) to deploy without leaving a file watcher running. The shared `main` environment is deployed by connecting the GitHub repo to **Amplify Hosting** in the same account (Region `ap-southeast-2`).
 
 ## 3. Cost guardrails (owner, day 1)
 
