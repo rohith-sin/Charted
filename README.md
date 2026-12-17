@@ -13,7 +13,7 @@ Built for **WeMakeDevs AWS Winter Hacks 2026**.
 | Language | TypeScript everywhere |
 | Maps & geofences | Amazon Location Service |
 | Hosting | Amplify Hosting |
-| Region | `ap-south-1` (Mumbai) |
+| Region | `ap-southeast-2` (Sydney), the only Region our account allows ([why](docs/SETUP.md#region)) |
 
 ## Project layout
 

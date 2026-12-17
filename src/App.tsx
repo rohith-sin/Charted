@@ -1,122 +1,81 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Authenticator, useAuthenticator } from '@aws-amplify/ui-react'
+import { generateClient } from 'aws-amplify/data'
+import type { Schema } from '../amplify/data/resource'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+const client = generateClient<Schema>()
+
+type Todo = Schema['Todo']['type']
+
+// Temporary smoke test for auth + data. Replace with Charted's real screens.
+function Todos() {
+  const { user, signOut } = useAuthenticator((ctx) => [ctx.user])
+  const [todos, setTodos] = useState<Todo[]>([])
+  const [content, setContent] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    // observeQuery returns the owner's items and stays in sync with creates and deletes.
+    const sub = client.models.Todo.observeQuery().subscribe({
+      next: ({ items }) => setTodos([...items]),
+      error: (e: unknown) => setError(String(e)),
+    })
+    return () => sub.unsubscribe()
+  }, [])
+
+  async function add(e: FormEvent) {
+    e.preventDefault()
+    const text = content.trim()
+    if (!text) return
+    const { errors } = await client.models.Todo.create({ content: text })
+    if (errors?.length) setError(errors.map((x) => x.message).join('; '))
+    else setContent('')
+  }
+
+  async function remove(id: string) {
+    const { errors } = await client.models.Todo.delete({ id })
+    if (errors?.length) setError(errors.map((x) => x.message).join('; '))
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
+    <main style={{ maxWidth: 480, margin: '2rem auto', padding: '0 1rem' }}>
+      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <h1>Charted</h1>
+        <button type="button" onClick={signOut}>
+          Sign out
         </button>
-      </section>
+      </header>
+      <p>Signed in as {user?.signInDetails?.loginId ?? user?.username}</p>
 
-      <div className="ticks"></div>
+      <form onSubmit={add} style={{ display: 'flex', gap: 8 }}>
+        <input
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          placeholder="New todo"
+          aria-label="New todo"
+          style={{ flex: 1 }}
+        />
+        <button type="submit">Add</button>
+      </form>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      {error && <p role="alert">{error}</p>}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      <ul>
+        {todos.map((t) => (
+          <li key={t.id}>
+            {t.content}{' '}
+            <button type="button" onClick={() => remove(t.id)} aria-label={`Delete ${t.content}`}>
+              ✕
+            </button>
+          </li>
+        ))}
+      </ul>
+      {todos.length === 0 && <p>No todos yet.</p>}
+    </main>
   )
 }
 
-export default App
+export default function App() {
+  return <Authenticator>{() => <Todos />}</Authenticator>
+}
