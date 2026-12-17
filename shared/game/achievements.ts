@@ -1,9 +1,12 @@
 import { DESTINATION_BY_ID } from '../catalogue/destinations'
 import type { Category, Rarity, Stamp, StateCode } from '../types'
 
-// Owned by Developer 4. Achievements are data: the checkIn function awards them with
-// evaluateAchievements(), and the app draws progress bars with achievementProgress(),
-// so the two can never disagree. Never rename an id after launch.
+// Owned by Developer 4. Achievements are data: the backend awards them with
+// evaluateAchievements() and sends the app each badge's progress through getMap, so the two can
+// never disagree. SERVER-ONLY: rules name destinations, so never import this file from src/
+// (npm run check fails if a destination name reaches the app bundle). Never rename an id.
+// Mark a badge `secret` when its description gives away undiscovered places: the app shows a
+// generic description until it is unlocked.
 
 export type AchievementRule =
   | { kind: 'stamps'; min: number }
@@ -22,6 +25,7 @@ export interface Achievement {
   description: string
   rarity: Rarity
   rule: AchievementRule
+  secret?: boolean
 }
 
 export const ACHIEVEMENTS: readonly Achievement[] = [
@@ -29,10 +33,10 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'five-stamps', name: 'Stamp Collector', description: 'Collect 5 stamps.', rarity: 'UNCOMMON', rule: { kind: 'stamps', min: 5 } },
   { id: 'state-hopper', name: 'State Hopper', description: 'Collect stamps in 3 states or union territories.', rarity: 'UNCOMMON', rule: { kind: 'states', min: 3 } },
   { id: 'coast-chaser', name: 'Coast Chaser', description: 'Collect 2 coast stamps.', rarity: 'UNCOMMON', rule: { kind: 'category', category: 'COAST', min: 2 } },
-  { id: 'dilli-darshan', name: 'Dilli Darshan', description: 'India Gate and Qutub Minar.', rarity: 'UNCOMMON', rule: { kind: 'allOf', destinationIds: ['india-gate', 'qutub-minar'] } },
+  { id: 'dilli-darshan', name: 'Dilli Darshan', description: 'India Gate and Qutub Minar.', rarity: 'UNCOMMON', secret: true, rule: { kind: 'allOf', destinationIds: ['india-gate', 'qutub-minar'] } },
   { id: 'heritage-hunter', name: 'Heritage Hunter', description: 'Collect 3 UNESCO World Heritage stamps.', rarity: 'RARE', rule: { kind: 'unesco', min: 3 } },
   { id: 'peak-seeker', name: 'Peak Seeker', description: 'Collect 2 mountain stamps.', rarity: 'RARE', rule: { kind: 'category', category: 'MOUNTAIN', min: 2 } },
-  { id: 'golden-triangle', name: 'Golden Triangle', description: 'Delhi, Agra and Jaipur: Qutub Minar, Taj Mahal and Hawa Mahal.', rarity: 'RARE', rule: { kind: 'allOf', destinationIds: ['qutub-minar', 'taj-mahal', 'hawa-mahal'] } },
+  { id: 'golden-triangle', name: 'Golden Triangle', description: 'Delhi, Agra and Jaipur: Qutub Minar, Taj Mahal and Hawa Mahal.', rarity: 'RARE', secret: true, rule: { kind: 'allOf', destinationIds: ['qutub-minar', 'taj-mahal', 'hawa-mahal'] } },
   { id: 'rare-find', name: 'Rare Find', description: 'Collect a rare stamp.', rarity: 'RARE', rule: { kind: 'rarity', rarity: 'RARE', min: 1 } },
   { id: 'ten-states', name: 'Subcontinental', description: 'Collect stamps in 10 states or union territories.', rarity: 'EPIC', rule: { kind: 'states', min: 10 } },
   { id: 'epic-find', name: 'Epic Find', description: 'Collect an epic stamp.', rarity: 'EPIC', rule: { kind: 'rarity', rarity: 'EPIC', min: 1 } },

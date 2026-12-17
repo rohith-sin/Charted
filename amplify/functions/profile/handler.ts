@@ -1,7 +1,8 @@
 import { GetCommand, QueryCommand, TransactWriteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb'
 import type { AppSyncResolverEvent } from 'aws-lambda'
 import { STATE_BY_CODE } from '../../../shared/catalogue/states'
-import type { PublicProfile, Stamp } from '../../../shared/types'
+import { DESTINATION_BY_ID } from '../../../shared/catalogue/destinations'
+import type { PublicProfile, PublicStamp } from '../../../shared/types'
 import { callerSub, db, isConditionalFailure, modelItem, tables } from '../_shared/db'
 
 // Resolves saveProfile and getPublicProfile.
@@ -82,10 +83,14 @@ async function getPublicProfile(viewer: string | null, rawHandle: string): Promi
   ])
 
   // Explicit field lists: nothing else (no anti-cheat state, no distances) leaves the server.
-  const stamps: Stamp[] = (visits.Items ?? []).map((v) => ({
-    destinationId: v.destinationId, stateCode: v.stateCode, category: v.category, rarity: v.rarity,
-    visitedAt: v.visitedAt, xpAwarded: v.xpAwarded, source: v.source,
-  }))
+  // A place's name is public once this user has discovered it.
+  const stamps: PublicStamp[] = (visits.Items ?? []).flatMap((v) => {
+    const d = DESTINATION_BY_ID.get(v.destinationId)
+    return d ? [{
+      destinationId: v.destinationId, stateCode: v.stateCode, category: v.category, rarity: v.rarity,
+      visitedAt: v.visitedAt, xpAwarded: v.xpAwarded, source: v.source, name: d.name, locality: d.locality,
+    }] : []
+  })
   stamps.sort((a, b) => a.visitedAt.localeCompare(b.visitedAt))
 
   return {

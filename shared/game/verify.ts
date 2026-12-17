@@ -1,8 +1,9 @@
-import type { CheckInInput, CheckInStatus, Destination } from '../types'
+import type { CheckInStatus, PlaceGeometry, PositionInput } from '../types'
 import { distanceM, isValidLatLng } from './geo'
 
-// Server-side check-in rules (owned by Developer 1). The app imports the same constants to
-// explain failures, but only the checkIn function's verdict counts.
+// Server-side discovery rules (owned by Developer 1). The app runs the same pure functions as a
+// pre-check so it only calls the server when a discovery would succeed, but only the server's
+// verdict counts: it re-checks everything, including state the app doesn't have.
 
 export const MAX_ACCURACY_M = 100
 /** Big sites (radius >= 1 km) tolerate a weaker fix. */
@@ -28,7 +29,7 @@ export type VerifyOutcome =
   | { ok: true; distanceM: number; allowedM: number; flags: string[] }
   | { ok: false; status: Exclude<CheckInStatus, 'VERIFIED'>; distanceM?: number; allowedM?: number }
 
-export function allowedDistanceM(dest: Destination, accuracyM: number): number {
+export function allowedDistanceM(dest: Pick<PlaceGeometry, 'radiusM'>, accuracyM: number): number {
   return dest.radiusM + Math.min(Math.max(accuracyM, 0), ACCURACY_ALLOWANCE_CAP_M)
 }
 
@@ -36,11 +37,14 @@ export function allowedDistanceM(dest: Destination, accuracyM: number): number {
  * Decides whether a position proves a visit. Pure: the caller supplies the clock and the
  * user's previous stamp (its destination's coordinates, never the user's raw position).
  */
-export function verifyPosition(dest: Destination, input: CheckInInput, nowMs: number, last?: LastStamp): VerifyOutcome {
-  const { lat, lng, accuracyM, positionTimestamp } = input
-  const maxAccuracy = dest.radiusM >= 1000 ? MAX_ACCURACY_LARGE_SITE_M : MAX_ACCURACY_M
+export function maxAccuracyM(dest: Pick<PlaceGeometry, 'radiusM'>): number {
+  return dest.radiusM >= 1000 ? MAX_ACCURACY_LARGE_SITE_M : MAX_ACCURACY_M
+}
 
-  if (!isValidLatLng(lat, lng) || !Number.isFinite(accuracyM) || accuracyM <= 0 || accuracyM > maxAccuracy) {
+export function verifyPosition(dest: PlaceGeometry, input: PositionInput, nowMs: number, last?: LastStamp): VerifyOutcome {
+  const { lat, lng, accuracyM, positionTimestamp } = input
+
+  if (!isValidLatLng(lat, lng) || !Number.isFinite(accuracyM) || accuracyM <= 0 || accuracyM > maxAccuracyM(dest)) {
     return { ok: false, status: 'LOW_ACCURACY' }
   }
   if (!Number.isFinite(positionTimestamp) || Math.abs(nowMs - positionTimestamp) > MAX_POSITION_AGE_MS) {
@@ -62,4 +66,44 @@ export function verifyPosition(dest: Destination, input: CheckInInput, nowMs: nu
   }
 
   return { ok: true, distanceM: d, allowedM: allowed, flags }
+}
+
+/**
+ * The app's pre-check: would this position discover this place? Same rules as verifyPosition
+ * except the travel-speed check, which needs server-side state. Used to avoid pointless calls.
+ */
+export function withinDiscoveryRange(place: PlaceGeometry, input: PositionInput, nowMs: number): boolean {
+  const v = verifyPosition(place, input, nowMs)
+  return v.ok
+}
+
+export type DiscoveryTarget<P extends PlaceGeometry> =
+  | { kind: 'place'; place: P }
+  /** Only already-discovered places are in range. Not a failure. */
+  | { kind: 'alreadyCollected' }
+  | { kind: 'nothingNearby' }
+
+/**
+ * Server side of discover: the nearest not-yet-collected place whose allowed distance contains
+ * the position. Accuracy and freshness are checked afterwards by verifyPosition on that place.
+ */
+export function findDiscoveryTarget<P extends PlaceGeometry & { id: string }>(
+  places: readonly P[],
+  input: PositionInput,
+  collectedIds: ReadonlySet<string>,
+): DiscoveryTarget<P> {
+  if (!isValidLatLng(input.lat, input.lng) || !Number.isFinite(input.accuracyM)) return { kind: 'nothingNearby' }
+  let best: { place: P; d: number } | null = null
+  let collectedInRange = false
+  for (const place of places) {
+    const d = distanceM(input.lat, input.lng, place.lat, place.lng)
+    if (d > allowedDistanceM(place, input.accuracyM)) continue
+    if (collectedIds.has(place.id)) {
+      collectedInRange = true
+      continue
+    }
+    if (!best || d < best.d) best = { place, d }
+  }
+  if (best) return { kind: 'place', place: best.place }
+  return collectedInRange ? { kind: 'alreadyCollected' } : { kind: 'nothingNearby' }
 }

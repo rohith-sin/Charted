@@ -1,6 +1,6 @@
 import { generateClient } from 'aws-amplify/data'
 import type { Schema } from '../../amplify/data/resource'
-import type { CheckInInput, CheckInResult, PublicProfile, Stamp } from '../../shared/types'
+import type { CheckInInput, CheckInResult, GameMap, PositionInput, PublicProfile, Stamp } from '../../shared/types'
 
 // The only module that talks to the backend. Owned by Developer 1. Screens import these
 // functions; they never call generateClient themselves.
@@ -32,18 +32,20 @@ export interface MyProfile {
 
 export interface PlayerData {
   profile: MyProfile | null
+  /** "?" markers, discovered places (full details) and badge progress. */
+  map: GameMap
+  /** The discovered places as stamps, oldest first (same data as map.discovered). */
   stamps: Stamp[]
+  /** Unlocked badge ids (same data as map.achievements). */
   achievementIds: string[]
 }
 
-/** Everything about the signed-in user, in three parallel reads. profile is null before onboarding. */
+const EMPTY_MAP: GameMap = { mysteries: [], discovered: [], achievements: [], revealRadiusM: 0 }
+
+/** Everything about the signed-in user, in two parallel reads. profile is null before onboarding. */
 export async function loadPlayer(userId: string): Promise<PlayerData> {
-  const [p, v, a] = await Promise.all([
-    client.models.UserProfile.get({ userId }),
-    client.models.Visit.list({ userId, limit: 1000 }),
-    client.models.UserAchievement.list({ userId, limit: 1000 }),
-  ])
-  for (const r of [p, v, a]) if (r.errors?.length) throw new ApiError(r.errors.map((e) => e.message).join('; '))
+  const [p, m] = await Promise.all([client.models.UserProfile.get({ userId }), client.queries.getMap()])
+  for (const r of [p, m]) if (r.errors?.length) throw new ApiError(r.errors.map((e) => e.message).join('; '))
   const profile = p.data
     ? {
         userId: p.data.userId, handle: p.data.handle, displayName: p.data.displayName,
@@ -52,15 +54,21 @@ export async function loadPlayer(userId: string): Promise<PlayerData> {
         stateCount: p.data.stateCount, createdAt: p.data.createdAt,
       }
     : null
-  const stamps: Stamp[] = v.data
-    .map((s) => ({
-      destinationId: s.destinationId, stateCode: s.stateCode, category: s.category!, rarity: s.rarity!,
-      visitedAt: s.visitedAt, xpAwarded: s.xpAwarded, source: s.source!,
-    }))
-    .sort((x, y) => x.visitedAt.localeCompare(y.visitedAt))
-  return { profile, stamps, achievementIds: a.data.map((x) => x.achievementId) }
+  const map = (m.data ?? EMPTY_MAP) as GameMap
+  const stamps: Stamp[] = map.discovered.map((d) => ({
+    destinationId: d.id, stateCode: d.stateCode, category: d.category, rarity: d.rarity,
+    visitedAt: d.visitedAt, xpAwarded: d.xpAwarded, source: d.source,
+  }))
+  return { profile, map, stamps, achievementIds: map.achievements.filter((a) => a.unlocked).map((a) => a.id) }
 }
 
+/** Automatic discovery: sends a position only; the server works out which place it is. */
+export async function discover(input: PositionInput): Promise<CheckInResult> {
+  const { lat, lng, accuracyM, positionTimestamp } = input
+  return unwrap(await client.mutations.discover({ lat, lng, accuracyM, positionTimestamp })) as CheckInResult
+}
+
+/** Explicit check-in at a known destination. Kept for tests; the app uses discover(). */
 export async function checkIn(input: CheckInInput): Promise<CheckInResult> {
   return unwrap(await client.mutations.checkIn(input)) as CheckInResult
 }
