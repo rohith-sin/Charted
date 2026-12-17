@@ -15,10 +15,10 @@ profile="${AWS_PROFILE:-charted}"
 region="ap-southeast-2"
 
 # Helper Lambda names start with the sandbox stack name ("amplify-charted-<id>-sandbox-...")
-# cut to 25 characters, followed by "-". Build the same prefix so that, for example,
+# cut to 25 or more characters. Build the same 25-character prefix so that, for example,
 # "rohi" does not also match "rohith".
 stack="amplify-charted-${id}-sandbox"
-prefix="/aws/lambda/${stack:0:25}-"
+prefix="/aws/lambda/${stack:0:25}"
 
 groups=$(aws logs describe-log-groups --profile "$profile" --region "$region" \
   --log-group-name-prefix "$prefix" --query 'logGroups[].logGroupName' --output text)

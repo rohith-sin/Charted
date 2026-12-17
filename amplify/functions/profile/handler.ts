@@ -95,15 +95,20 @@ async function getPublicProfile(viewer: string | null, rawHandle: string): Promi
   }
 }
 
-export const handler = async (event: AppSyncResolverEvent<Record<string, unknown>>) => {
+// Amplify's function resolver puts fieldName at the top level of the event, not under `info`
+// as the AppSync types suggest; accept both.
+type ResolverEvent = AppSyncResolverEvent<Record<string, unknown>> & { fieldName?: string }
+
+export const handler = async (event: ResolverEvent) => {
   const sub = callerSub(event.identity)
-  switch (event.info.fieldName) {
+  const fieldName = event.fieldName ?? event.info?.fieldName
+  switch (fieldName) {
     case 'saveProfile':
       if (!sub) throw new Error('Unauthorized')
       return saveProfile(sub, event.arguments as unknown as SaveArgs)
     case 'getPublicProfile':
       return getPublicProfile(sub, String(event.arguments.handle ?? ''))
     default:
-      throw new Error(`Unknown field ${event.info.fieldName}`)
+      throw new Error(`Unknown field ${fieldName}`)
   }
 }
