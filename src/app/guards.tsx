@@ -1,5 +1,6 @@
 import { useAuthenticator } from '@aws-amplify/ui-react'
 import { Navigate, Outlet, useLocation } from 'react-router'
+import { ExplorationProvider } from '../lib/exploration'
 import { PlayerProvider } from '../lib/player'
 import { usePlayer } from '../lib/usePlayer'
 import { Splash } from './fallbacks'
@@ -19,11 +20,15 @@ export function RequireAuth() {
   )
 }
 
-/** Users without a profile go to /onboarding. */
+/** Users without a profile go to /onboarding. Provides the exploration session below it. */
 export function RequireProfile() {
   const player = usePlayer()
   if (player.status === 'loading') return <Splash />
   if (player.status === 'error') return <Splash message="Couldn't load your passport." onRetry={player.refresh} />
   if (!player.profile) return <Navigate to="/onboarding" replace />
-  return <Outlet />
+  return (
+    <ExplorationProvider>
+      <Outlet />
+    </ExplorationProvider>
+  )
 }

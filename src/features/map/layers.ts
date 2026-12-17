@@ -1,6 +1,8 @@
-import type { Map, ExpressionSpecification, GeoJSONSource } from 'maplibre-gl'
-import { RARITIES, type Destination } from '../../../shared/types'
-import { isoCodes, shade, type Progress } from './progress'
+import type { Map, GeoJSONSource } from 'maplibre-gl'
+import { RARITIES, type GameMap } from '../../../shared/types'
+import { fogOfWar, circlePoints } from '../../../shared/game/fog'
+import type { LivePosition } from '../../lib/useExploration'
+import type { Place } from './progress'
 
 function pin(color: string, filled: boolean) {
   const canvas = document.createElement('canvas')
@@ -8,11 +10,18 @@ function pin(color: string, filled: boolean) {
   canvas.height = 84
   const pen = canvas.getContext('2d')!
   const path = new Path2D('M32 80 C26 67 5 46 5 31 A27 27 0 1 1 59 31 C59 46 38 67 32 80Z')
-  pen.fillStyle = filled ? '#b8512e' : '#fff8e9'
+  pen.fillStyle = '#b8512e'
   pen.fill(path)
   pen.lineWidth = 4
-  pen.strokeStyle = '#593e2c'
+  pen.strokeStyle = filled ? color : '#fff8e9'
   pen.stroke(path)
+  if (!filled) {
+    pen.font = 'bold 44px Georgia'
+    pen.textAlign = 'center'
+    pen.fillStyle = '#fff8e9'
+    pen.fillText('?', 32, 46)
+    return pen.getImageData(0, 0, 64, 84)
+  }
   pen.beginPath()
   pen.arc(32, 31, 12, 0, 2 * Math.PI)
   pen.fillStyle = color
@@ -23,47 +32,84 @@ function pin(color: string, filled: boolean) {
   return pen.getImageData(0, 0, 64, 84)
 }
 
-// Reuse only provider fills with a state identifier. Preserve the original layer,
-// including its filters, country view, labels and boundary lines.
-function shadeProviderFills(map: Map, stats: Progress) {
-  const palette = Object.fromEntries(
-    [...stats.states].flatMap(([code, s]) => isoCodes(code).map((iso) => [iso, shade(s.count, s.total)])),
-  )
-  const colors: ExpressionSpecification = [
-    'coalesce',
-    [
-      'get',
-      ['to-string', ['coalesce', ['get', 'iso_3166_2'], ['get', 'iso_3166-2'], ['get', 'ISO_3166_2'], '']],
-      ['literal', palette],
-    ],
-    'transparent',
-  ]
-  for (const layer of map.getStyle().layers) {
-    if (layer.type !== 'fill' || layer.id.startsWith('charted-') || !layer['source-layer']) continue
-    if (!/admin|state|province|region|boundary/i.test(layer.id + ' ' + layer['source-layer'])) continue
-    const id = 'charted-' + layer.id
-    if (map.getLayer(id)) map.setPaintProperty(id, 'fill-color', colors)
-    else
-      map.addLayer(
-        { ...layer, id, paint: { 'fill-color': colors, 'fill-opacity': 0.58, 'fill-antialias': false } },
-        map.getStyle().layers.find((l) => l.type === 'symbol')?.id,
-      )
+export function updatePosition(map: Map, position: LivePosition | null) {
+  const ring = position ? circlePoints(position.lat, position.lng, Math.max(1, position.accuracyM)) : []
+  const data = {
+    type: 'FeatureCollection' as const,
+    features: position
+      ? [
+          {
+            type: 'Feature' as const,
+            properties: {},
+            geometry: { type: 'Point' as const, coordinates: [position.lng, position.lat] },
+          },
+          {
+            type: 'Feature' as const,
+            properties: {},
+            geometry: { type: 'Polygon' as const, coordinates: [[...ring, ring[0]]] },
+          },
+        ]
+      : [],
   }
+  const src = map.getSource<GeoJSONSource>('live')
+  if (src) {
+    src.setData(data)
+    return
+  }
+  map.addSource('live', { type: 'geojson', data })
+  map.addLayer(
+    {
+      id: 'accuracy',
+      source: 'live',
+      type: 'fill',
+      paint: { 'fill-color': '#2775be', 'fill-opacity': 0.16 },
+    },
+    'clusters',
+  )
+  map.addLayer({
+    id: 'location',
+    source: 'live',
+    type: 'circle',
+    filter: ['==', ['geometry-type'], 'Point'],
+    paint: {
+      'circle-color': '#2775be',
+      'circle-radius': 7,
+      'circle-stroke-width': 2,
+      'circle-stroke-color': 'white',
+    },
+  })
 }
 
-export function updateLayers(map: Map, places: readonly Destination[], stats: Progress, selected?: string) {
-  shadeProviderFills(map, stats)
+export function updateLayers(map: Map, places: Place[], game: GameMap, selected?: string) {
+  const fog = fogOfWar(game.discovered, game.revealRadiusM)
+  const existing = map.getSource<GeoJSONSource>('fog')
+  if (existing) existing.setData(fog)
+  else {
+    map.addSource('fog', { type: 'geojson', data: fog })
+    map.addLayer(
+      {
+        id: 'fog',
+        type: 'fill',
+        source: 'fog',
+        paint: {
+          'fill-color': getComputedStyle(map.getContainer()).getPropertyValue('--fog').trim() || '#888681',
+          'fill-opacity': 0.55,
+        },
+      },
+      map.getStyle().layers.find((l) => l.type === 'symbol')?.id,
+    )
+  }
   const data = {
     type: 'FeatureCollection' as const,
     features: places.map((d) => ({
       type: 'Feature' as const,
       geometry: { type: 'Point' as const, coordinates: [d.lng, d.lat] },
       properties: {
-        id: d.id,
-        name: d.name,
-        visited: stats.visited.has(d.id),
-        selected: selected === d.id,
-        icon: 'charted-' + d.rarity + (stats.visited.has(d.id) ? '-filled' : '-open'),
+        id: d.markerId,
+        name: 'name' in d ? d.name : '',
+        visited: 'name' in d,
+        selected: selected === d.markerId,
+        icon: 'rarity' in d ? 'charted-' + d.rarity : 'mystery',
       },
     })),
   }
@@ -75,12 +121,9 @@ export function updateLayers(map: Map, places: readonly Destination[], stats: Pr
   const css = getComputedStyle(map.getContainer())
   for (const rarity of RARITIES) {
     const color = css.getPropertyValue('--r-' + rarity.toLowerCase()).trim()
-    for (const filled of [true, false]) {
-      map.addImage('charted-' + rarity + (filled ? '-filled' : '-open'), pin(color, filled), {
-        pixelRatio: 2,
-      })
-    }
+    map.addImage('charted-' + rarity, pin(color, true), { pixelRatio: 2 })
   }
+  map.addImage('mystery', pin('', false), { pixelRatio: 2 })
   map.addSource('charted', {
     type: 'geojson',
     data,
@@ -88,13 +131,6 @@ export function updateLayers(map: Map, places: readonly Destination[], stats: Pr
     clusterRadius: 32,
     clusterMaxZoom: 8,
     clusterProperties: { collected: ['+', ['case', ['get', 'visited'], 1, 0]] },
-  })
-  map.addLayer({
-    id: 'glow',
-    source: 'charted',
-    type: 'circle',
-    filter: ['any', ['==', ['get', 'visited'], true], ['>', ['coalesce', ['get', 'collected'], 0], 0]],
-    paint: { 'circle-radius': 44, 'circle-color': '#468047', 'circle-blur': 0.8, 'circle-opacity': 0.52 },
   })
   map.addLayer({
     id: 'clusters',

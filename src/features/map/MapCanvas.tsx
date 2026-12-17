@@ -1,39 +1,40 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Map, Marker, NavigationControl, LngLatBounds, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { DESTINATIONS, DESTINATION_BY_ID } from '../../../shared/catalogue/destinations'
-import type { Destination } from '../../../shared/types'
+import type { GameMap, MysteryMarker } from '../../../shared/types'
+import type { LivePosition } from '../../lib/useExploration'
 import { INDIA_BOUNDS, MAP_MIN_ZOOM, MAP_MAX_ZOOM, mapStyleUrl } from '../../lib/config'
-import { updateLayers } from './layers'
-import { isoCodes, visibleState, type Progress } from './progress'
+import { updateLayers, updatePosition } from './layers'
+import { visibleState, type Place } from './progress'
 
-export type Camera = { state: string } | { place: Destination } | { position: [number, number] }
+export type Camera = { state: string } | { place: MysteryMarker } | { position: [number, number] }
 
 interface Props {
-  places: Destination[]
-  stats: Progress
+  places: Place[]
+  game: GameMap
+  position: LivePosition | null
   selected?: string
   camera: Camera
-  onSelect: (d: Destination) => void
-  onState: (code: string) => void
+  onSelect: (d: MysteryMarker) => void
   onRegion: (code: string) => void
   onFailure: () => void
 }
 
 export default function MapCanvas({
   places,
-  stats,
+  game,
+  position,
   selected,
   camera,
   onSelect,
-  onState,
+
   onRegion,
   onFailure,
 }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState<Map>()
   const choose = useEffectEvent(onSelect)
-  const chooseState = useEffectEvent(onState)
+  const all = useEffectEvent(() => [...game.discovered, ...game.mysteries])
   const region = useEffectEvent(onRegion)
   const fail = useEffectEvent(onFailure)
 
@@ -74,7 +75,7 @@ export default function MapCanvas({
       const bounds = map.getBounds()
       region(
         visibleState(
-          DESTINATIONS.filter((d) => bounds.contains([d.lng, d.lat])),
+          all().filter((d) => bounds.contains([d.lng, d.lat])),
           map.getZoom(),
         ),
       )
@@ -89,22 +90,8 @@ export default function MapCanvas({
         ],
         { layers: ['pins', 'clusters'] },
       )
-      if (!hit) {
-        const fills = map.getStyle().layers.filter((l) => l.type === 'fill' && l.id.startsWith('charted-'))
-        if (!fills.length) return
-        const features = map.queryRenderedFeatures(e.point, { layers: fills.map((l) => l.id) })
-        for (const { properties: p } of features) {
-          const iso = p.iso_3166_2 ?? p['iso_3166-2'] ?? p.ISO_3166_2
-          const found = DESTINATIONS.find((d) => isoCodes(d.stateCode).includes(iso))
-          if (found) {
-            chooseState(found.stateCode)
-            break
-          }
-        }
-        return
-      }
-      if (hit.geometry.type !== 'Point') return
-      const d = DESTINATION_BY_ID.get(hit.properties.id)
+      if (!hit || hit.geometry.type !== 'Point') return
+      const d = all().find((p) => p.markerId === hit.properties.id)
       if (d) choose(d)
       else if (hit.properties.cluster) {
         const center = hit.geometry.coordinates as [number, number]
@@ -125,17 +112,41 @@ export default function MapCanvas({
   }, [])
 
   useEffect(() => {
-    if (ready) updateLayers(ready, places, stats, selected)
-  }, [ready, places, stats, selected])
+    if (ready) updateLayers(ready, places, game, selected)
+  }, [ready, places, game, selected])
+  useEffect(() => {
+    if (ready) updatePosition(ready, position)
+  }, [ready, position])
+  const previous = useRef(game)
+  useEffect(() => {
+    const unlocked = game.discovered.find((p) =>
+      previous.current.mysteries.some((m) => m.markerId === p.markerId),
+    )
+    previous.current = game
+    if (!ready || !unlocked) return
+    const center: [number, number] = [unlocked.lng, unlocked.lat]
+    ready.easeTo({ center, zoom: 12 })
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const element = document.createElement('div')
+    const face = document.createElement('div')
+    face.className = 'atlas-flip'
+    face.textContent = '?'
+    element.append(face)
+    const marker = new Marker({ element, anchor: 'bottom' }).setLngLat(center).addTo(ready)
+    const flip = setTimeout(() => (face.textContent = '✓'), 300)
+    const finish = setTimeout(() => marker.remove(), 750)
+    return () => {
+      clearTimeout(flip)
+      clearTimeout(finish)
+      marker.remove()
+    }
+  }, [ready, game])
 
   useEffect(() => {
     if (!ready) return
     if ('position' in camera) {
-      const marker = new Marker({ color: '#2775be' }).setLngLat(camera.position).addTo(ready)
       ready.flyTo({ center: camera.position, zoom: 12 })
-      return () => {
-        marker.remove()
-      }
+      return
     }
     if ('place' in camera) {
       ready.flyTo({
@@ -145,7 +156,9 @@ export default function MapCanvas({
       })
     } else if (camera.state) {
       const bounds = new LngLatBounds()
-      DESTINATIONS.filter((d) => d.stateCode === camera.state).forEach((d) => bounds.extend([d.lng, d.lat]))
+      all()
+        .filter((d) => d.stateCode === camera.state)
+        .forEach((d) => bounds.extend([d.lng, d.lat]))
       ready.fitBounds(bounds, { padding: 48, maxZoom: 9 })
     } else {
       ready.fitBounds(INDIA_BOUNDS, { duration: 0 })

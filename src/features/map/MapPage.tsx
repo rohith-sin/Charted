@@ -1,16 +1,14 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
-import { DESTINATIONS } from '../../../shared/catalogue/destinations'
 import { STATES } from '../../../shared/catalogue/states'
-import { CATEGORIES, type CheckInResult, type Destination } from '../../../shared/types'
+import { CATEGORIES, type MysteryMarker } from '../../../shared/types'
 import { distanceM } from '../../../shared/game/geo'
-import { levelProgress, STAMP_XP } from '../../../shared/game/xp'
-import { checkIn } from '../../lib/api'
-import { checkInMessage, geoErrorMessage } from '../../lib/checkInMessages'
-import { GeoError, bestPosition, toCheckInInput } from '../../lib/geolocation'
-import { LOCATION_API_KEY, INDIA_BOUNDS } from '../../lib/config'
+import { levelProgress } from '../../../shared/game/xp'
+import { formatDistance } from '../../lib/checkInMessages'
+import { useExploration } from '../../lib/useExploration'
+import { LOCATION_API_KEY } from '../../lib/config'
 import { useReadyPlayer } from '../../lib/usePlayer'
 import { CheckInReward } from '../rewards/CheckInReward'
-import { matches, progress, stateName, type Filter } from './progress'
+import { matches, progress, stateName, type Filter, type Place } from './progress'
 import { DestinationSheet } from './DestinationSheet'
 import type { Camera } from './MapCanvas'
 import './map.css'
@@ -28,7 +26,11 @@ const filters: Filter[] = ['All', 'Visited', 'Undiscovered']
 
 export default function MapPage() {
   const player = useReadyPlayer()
-  const stats = useMemo(() => progress(DESTINATIONS, player.stamps), [player.stamps])
+  const { map } = player
+  const ex = useExploration()
+  const discovery = ex.discoveries[0]
+  const places = useMemo<Place[]>(() => [...map.discovered, ...map.mysteries], [map])
+  const stats = useMemo(() => progress(map), [map])
   const level = levelProgress(player.profile.xp)
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
@@ -36,33 +38,25 @@ export default function MapPage() {
   const [state, setState] = useState('')
   const [region, setRegion] = useState('')
   const [camera, setCamera] = useState<Camera>({ state: '' })
-  const [position, setPosition] = useState<[number, number]>()
+  const position = ex.position
   const [list, setList] = useState(false)
   const [failed, setFailed] = useState(false)
-  const [place, setPlace] = useState<Destination>()
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const [reward, setReward] = useState<{ destination: Destination; result: CheckInResult }>()
+  const [selected, setSelected] = useState<string>()
+  const place = places.find((d) => d.markerId === selected)
   const canMap = Boolean(LOCATION_API_KEY) && !failed
   const showList = list || !canMap
   const scope = state || (!query && !showList ? region : '')
   const group = stats.states.get(scope)
   const pins = useMemo(
-    () =>
-      DESTINATIONS.filter(
-        (d) => (!state || d.stateCode === state) && matches(d, stats.visited, query, category, filter),
-      ),
-    [state, stats, query, category, filter],
+    () => places.filter((d) => (!state || d.stateCode === state) && matches(d, query, category, filter)),
+    [state, places, query, category, filter],
   )
-  const cards = pins
-    .filter((d) => !scope || d.stateCode === scope)
-    .sort((a, b) => Number(stats.visited.has(b.id)) - Number(stats.visited.has(a.id)))
+  const cards = pins.filter((d) => !scope || d.stateCode === scope)
 
   function focusState(code: string) {
     setState(code)
     setRegion('')
     setCamera({ state: code })
-    setMessage('')
   }
   function reset() {
     focusState('')
@@ -70,42 +64,10 @@ export default function MapPage() {
     setQuery('')
     setFilter('All')
   }
-  function select(d: Destination) {
-    if (busy) return
-    setMessage('')
-    setPlace(d)
+  function select(d: MysteryMarker) {
+    setSelected(d.markerId)
     setCamera({ place: d })
   }
-  async function locate(destination?: Destination) {
-    setBusy(true)
-    setMessage('')
-    try {
-      const pos = await bestPosition()
-      const { longitude: x, latitude: y } = pos.coords
-      if (!destination) {
-        const [[west, south], [east, north]] = INDIA_BOUNDS
-        if (x < west || x > east || y < south || y > north) {
-          setMessage('Your position is outside the India map.')
-          return
-        }
-        reset()
-        setPosition([x, y])
-        setCamera({ position: [x, y] })
-        return
-      }
-      const result = await checkIn(toCheckInInput(destination.id, pos))
-      if (result.status === 'VERIFIED') {
-        await player.refresh()
-        setPlace(undefined)
-        setReward({ destination, result })
-      } else setMessage(checkInMessage(result))
-    } catch (e) {
-      setMessage(e instanceof GeoError ? geoErrorMessage(e.code) : 'Could not connect. Please try again.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
   return (
     <main className="atlas">
       <header>
@@ -113,7 +75,7 @@ export default function MapPage() {
           <input
             type="search"
             aria-label="Search destinations, towns or states"
-            placeholder="Search places in India"
+            placeholder="Search discoveries or states"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
@@ -173,24 +135,40 @@ export default function MapPage() {
           {failed && <button onClick={() => setFailed(false)}>Retry map</button>}
         </div>
       )}
-      {!place && message && (
-        <div className="atlas-notice" role="status">
-          {message}
-        </div>
-      )}
+      <section className="atlas-session">
+        {!ex.consented ? (
+          <details>
+            <summary>Explore with your location</summary>
+            <p>
+              While exploring, Charted checks your location for nearby places, including while you switch tabs
+              in the app. Only discoveries are saved. You can stop at any time.
+            </p>
+            <button onClick={ex.giveConsent}>I agree</button>
+          </details>
+        ) : ex.status === 'idle' ? (
+          <button onClick={ex.start}>Start exploring</button>
+        ) : (
+          <>
+            <span role="status">
+              {ex.status === 'starting' ? 'Locating…' : 'Exploring'}
+              {ex.nearestMysteryM != null && ' · nearest mystery ' + formatDistance(ex.nearestMysteryM)}
+              {ex.verifying && ' · verifying…'}
+            </span>{' '}
+            <button onClick={ex.stop}>Stop</button>
+          </>
+        )}
+        {(ex.error ?? ex.notice) && <p role="status">{ex.error ?? ex.notice}</p>}
+      </section>
       {!showList && (
         <div className="atlas-stage">
           <Suspense fallback={<p>Opening India…</p>}>
             <MapCanvas
               places={pins}
-              stats={stats}
-              selected={place?.id}
+              game={map}
+              position={position}
+              selected={selected}
               camera={camera}
               onSelect={select}
-              onState={(code) => {
-                setQuery('')
-                focusState(code)
-              }}
               onFailure={() => setFailed(true)}
               onRegion={setRegion}
             />
@@ -198,9 +176,17 @@ export default function MapPage() {
           <button className="atlas-home" onClick={reset}>
             ↖ India
           </button>
-          <button className="atlas-near" disabled={busy} onClick={() => locate()}>
-            {busy ? 'Locating…' : '◎ Near me'}
-          </button>
+          {position && (
+            <button
+              className="atlas-near"
+              onClick={() => {
+                reset()
+                setCamera({ position: [position.lng, position.lat] })
+              }}
+            >
+              ◎ Near me
+            </button>
+          )}
         </div>
       )}
       <section className={'atlas-panel' + (showList ? ' full' : '')} aria-label="Discoveries">
@@ -210,40 +196,44 @@ export default function MapPage() {
             : stats.charted + (stats.charted === 1 ? ' state or UT charted' : ' states and UTs charted')}
         </h1>
         <p>
-          {group?.count ?? stats.visited.size} of {group?.total ?? DESTINATIONS.length} destinations
-          discovered
+          {group?.count ?? map.discovered.length} of {group?.total ?? places.length} destinations discovered
         </p>
         <div className="atlas-cards">
           {cards.map((d) => (
-            <button key={d.id} disabled={busy} onClick={() => select(d)}>
-              <span className={stats.visited.has(d.id) ? 'stamped' : ''}>
-                {stats.visited.has(d.id) ? '✓' : '+' + STAMP_XP[d.rarity] + ' XP'}
-              </span>
-              <strong>{d.name}</strong>
-              <small>
-                {stateName(d.stateCode)} · {stats.visited.has(d.id) ? 'Visited' : 'Undiscovered'}
-              </small>
+            <button key={d.markerId} onClick={() => select(d)}>
+              {'name' in d ? (
+                <>
+                  <span className="stamped">✓</span>
+                  <strong>{d.name}</strong>
+                </>
+              ) : (
+                <>
+                  <span>?</span>
+                  <strong>Undiscovered place</strong>
+                </>
+              )}
+              <small>{stateName(d.stateCode)}</small>
             </button>
           ))}
           {!cards.length && <button onClick={reset}>No matches · Clear filters</button>}
         </div>
       </section>
-      {place && (
+      {place && !discovery && (
         <DestinationSheet
-          key={place.id}
           place={place}
-          stamp={player.stamps.find((s) => s.destinationId === place.id)}
-          distance={position && distanceM(position[1], position[0], place.lat, place.lng)}
-          busy={busy}
-          message={message}
-          close={() => {
-            setPlace(undefined)
-            setMessage('')
-          }}
-          collect={() => locate(place)}
+          close={() => setSelected(undefined)}
+          distance={position ? distanceM(position.lat, position.lng, place.lat, place.lng) : undefined}
         />
       )}
-      {reward && <CheckInReward {...reward} onClose={() => setReward(undefined)} />}
+      {discovery && (
+        <CheckInReward
+          {...discovery}
+          onClose={() => {
+            setSelected(undefined)
+            ex.dismissDiscovery()
+          }}
+        />
+      )}
     </main>
   )
 }
