@@ -18,7 +18,7 @@ You are working on Charted, a mystery-based exploration game for India.
 - **The reveal:** the fog clears around the place, the `?` flips into the real marker, and its name, photo, rarity, passport stamp, XP and badges unlock with a "New Discovery Unlocked" moment.
 - **Beyond discovery:** users also earn badges and XP and share a yearly "Wrapped".
 
-It should feel like a vintage explorer's atlas, a collectible travel passport, game achievements and Spotify Wrapped combined, and look premium.
+It should feel like a vintage explorer's atlas, a collectible travel passport, game achievements and Spotify Wrapped combined, and look premium. Tagline: *The world is yours to unlock.* It must never look like a travel booking site or a SaaS dashboard.
 
 **Stack:** React 19, Vite, TypeScript (strict), React Router 7, plain CSS with custom properties, and AWS Amplify UI for sign-in.
 
@@ -39,7 +39,7 @@ The hackathon submission is due **Saturday 19 Dec 2026 at 22:00 IST**, so favour
 
 ## Read first
 1. `TASKS.md`: the source of truth for scope, ownership, contracts and schedule.
-2. **`docs/DESIGN.md` and all seven images in `docs/design-references/`**: open each one.
+2. **`docs/DESIGN.md`**, starting with "Product vision", **and all seven images in `docs/design-references/`**: open each one.
 3. `src/styles/**`, `src/components/**`, `src/app/**`, `src/lib/useExploration.ts`, `src/features/welcome/**` and `src/features/onboarding/**`.
 
 ## Files I own
@@ -73,7 +73,7 @@ If I need a change elsewhere, write it up for the owner instead.
    - Restyle `RarityBadge` and `DemoBanner`.
    - Keep the component APIs small and documented with a short comment.
 2. **App shell:** a tab bar with inline SVG icons (Explore, Discoveries, Achievements, Profile), safe areas, and a side rail from 900 px wide.
-3. **Welcome page, themed sign-in and two-step onboarding.** Keep the `saveProfile` call and its error messages exactly as they work now.
+3. **Welcome page, themed sign-in and two-step onboarding.** The welcome page leads with the tagline, *The world is yours to unlock.*, and makes people curious in one screen. Keep the `saveProfile` call and its error messages exactly as they work now.
 4. **Splash, 404 and error screens.**
 5. **By Friday 18:00 IST, the exploration UI** (TASKS.md, Developer 2 task 7):
    - the animated "New Discovery Unlocked" overlay, driven by `useExploration().discoveries[0]` and mounted once in `AppShell`;
