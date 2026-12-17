@@ -25,3 +25,12 @@ amplify/team-provider-info.json
 !.vscode/extensions.json
 .idea/
 *.log
+
+# Vite / Amplify
+dist-ssr/
+*.local
+.amplify/
+amplify_outputs*
+amplifyconfiguration*
+
+# amplify
