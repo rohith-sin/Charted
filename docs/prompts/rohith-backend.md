@@ -14,6 +14,7 @@ Paste everything below the line into Claude Code.
 You are working on Charted, a mystery-based exploration game for India (React 19 + Vite + TypeScript, AWS Amplify Gen 2 in ap-southeast-2).
 - **The map:** it starts grey. Undiscovered destinations are `?` markers.
 - **Discovery:** during a consent-based GPS session the server verifies the player's position and discovers a place automatically when they walk into its radius. There is no check-in button.
+- **The product vision** is in `docs/DESIGN.md` ("Product vision"). The frontend must get every number from the backend, so `getMap` and `loadPlayer` have to give the screens everything they show. Discovery dates for the profile's "recent adventures" already come from `DiscoveredPlace.visitedAt`.
 
 I am **Rohith Singothu, Developer 1 and team lead**. The team:
 - **Sachin** (Developer 2): frontend, design system, layout and navigation.

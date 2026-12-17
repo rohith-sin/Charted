@@ -18,6 +18,40 @@ Sachin (Developer 2) owns the tokens (`src/styles/tokens.css`) and the shared co
 
 ---
 
+## Product vision
+
+**Tagline: _The world is yours to unlock._** Use it on the welcome page, the sign-in screen and the final Wrapped share card.
+
+Charted turns real travel across India into an adventure game. It should make people **curious about the places they haven't been**, reward them for actually going, and be the app they open **every time they arrive somewhere new**.
+
+It combines three things:
+- **an open-world game's exploration:** a grey map, mysteries you can't see into, and the thrill of revealing them by being there;
+- **a physical passport's collectibility:** stamps and patches you want to complete;
+- **Spotify Wrapped's personal storytelling:** your year of exploring, told back to you in shareable cards.
+
+**How it should feel:** adventurous, mysterious, rewarding and emotionally engaging. **What it must never look like:** a travel booking website or a SaaS dashboard. No price lists, no admin-style tables, no generic charts.
+
+### The seven screens
+
+| # | Screen | Route | Feeling |
+|---|---|---|---|
+| 1 | **Explore map** (home) | `/` | Grey fog, `?` mysteries, colourful discovered areas, your live dot, and the Start/Stop exploring control |
+| 2 | **Destination details** | sheet over `/` | The payoff: photo, name, a line of history, rarity, XP earned and discovery date. Only for discovered places |
+| 3 | **Travel Passport** | `/passport` | A real passport, not a dashboard: inked stamps grouped by state |
+| 4 | **Achievements** | `/achievements` | Embroidered patches for milestones, discoveries and state progress |
+| 5 | **Explorer profile** | `/me`, `/u/:handle` | Level, XP, discoveries, states, badges and **recent adventures**, shareable publicly |
+| 6 | **Charted Wrapped** | `/wrapped` | Your year as swipeable, shareable story cards |
+| 7 | **Friends** (optional) | none yet | Compare progress with friends; only after checkpoint 2 |
+
+### Non-negotiables
+- **Discovery is automatic.** Users turn on live GPS exploration; when they're near a mystery, the server verifies the position and the place unlocks by itself. There is **no manual check-in button** anywhere.
+- **Mysteries stay mysterious.** An undiscovered place has no name, photo or details on any screen.
+- **Every number is real.** Stats, destinations, XP, levels and badges come from the backend (`useReadyPlayer()` and `map`), never hard-coded. The seeded demo account, labelled on screen, is the only simulated data.
+- **Discoveries are permanent.** They're saved on the server, so each user's revealed map is their own record of real adventures, on any device.
+- Authentication, privacy (positions are never stored) and the GPS discovery contracts in `TASKS.md` stay exactly as they are.
+
+---
+
 ## What not to copy
 
 These rules come from `TASKS.md` and override the mockups.
@@ -240,7 +274,7 @@ Reference: `explore-map.jpg`, `destination-details.jpg`.
   - a stamp roundel on the right;
   - chips: rarity, category, "+XP earned";
   - "Discovered 12 Dec 2026";
-  - the blurb;
+  - the blurb: one or two sentences on what the place is, with a touch of its history;
   - **no buttons except Close and Share.**
 
 ---
@@ -312,12 +346,14 @@ Reference: `achievements.jpg`. Route `/achievements`.
   - **Wrapped banner:** a forest-green topo banner, "Charted Wrapped 2026", with a **View Recap** button.
   - **Stats card:** Places · States · Badges, without a state-filled map (see What not to copy).
   - **Achievement Showcase:** up to 3 patches.
+  - **Recent adventures:** the latest 3–5 discoveries (stamp thumbnail, name, state, "3 days ago"), each opening the place sheet. With 0 discoveries, an empty state inviting them to start exploring.
   - **Rows:** Digital Travel Passport · N stamps; Share Explorer Profile; privacy; sign out.
   - **Public `/u/:handle`:** the same look, read-only, with `DemoBanner` when `isDemo`.
 - **Wrapped `/wrapped`** (`wrapped.jpg`):
   - a forest-green, topo-patterned background with segmented progress bars at the top and "CHARTED · 2026" in small caps;
   - **cards:** destinations discovered, states explored, favourite category, rarest discovery, rarest badge, XP milestone, and a final share card;
-  - the share button is a cream full-width "Share Summary Card" (`html-to-image` plus Web Share).
+  - the share button is a cream full-width "Share Summary Card" (`html-to-image` plus Web Share);
+  - the final share card carries the tagline, "The world is yours to unlock.", and the `/u/<handle>` link.
 - **Friends** (`friends.jpg`, optional): compare with bars and numbers, recent discoveries of friends, and a friends-only leaderboard (This Month / All Time). Build it only if it's approved after checkpoint 2.
 
 ---

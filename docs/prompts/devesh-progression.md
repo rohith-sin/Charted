@@ -20,7 +20,7 @@ You are working on Charted, a mystery-based exploration game for India.
 - **The reveal:** the fog clears around the place, the `?` flips into the real marker, and its name, photo, rarity, passport stamp, XP and badges unlock with a "New Discovery Unlocked" moment.
 - **Progression:** users collect passport stamps, unlock badges, level up, and share a "Charted Wrapped".
 
-It should feel like a collectible passport, game achievements and Spotify Wrapped combined, and look premium.
+It should feel like a collectible passport, game achievements and Spotify Wrapped combined, and look premium. Tagline: *The world is yours to unlock.* It must never look like a travel booking site or a SaaS dashboard.
 
 **Stack:** React 19, Vite, TypeScript (strict), React Router 7, plain CSS with custom properties, and AWS Amplify Gen 2.
 
@@ -61,6 +61,7 @@ If I need a change elsewhere, write it up for the owner.
 
 ## Design references
 - **`docs/DESIGN.md`:**
+  - "Product vision" (the feeling, the seven screens and the non-negotiables);
   - "What not to copy";
   - "Passport stamps";
   - "Achievement badges";
@@ -89,7 +90,7 @@ All statistics are computed on the client from these; no new backend calls. **Th
 1. Passport with stamps and state-wise statistics (`/passport`).
 2. Badges (`/achievements`) from `map.achievements`.
 3. XP and level components, and the discovery reward (`CheckInReward.tsx`, props `{ place, result, onClose }`). Sachin's "New Discovery Unlocked" overlay hosts it, so keep the props stable.
-4. Me (`/me`) with profile editing, privacy and copy-my-link; the public profile (`/u/:handle`).
+4. Me (`/me`) with profile editing, privacy, copy-my-link and **recent adventures** (the latest discoveries, opening the place sheet); the public profile (`/u/:handle`).
 5. Charted Wrapped (`/wrapped`):
    - 4–5 swipeable cards and a share card;
    - export it as an image with `html-to-image` and share it with the Web Share API (files), falling back to download;

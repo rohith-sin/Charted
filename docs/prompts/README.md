@@ -15,4 +15,6 @@ Every prompt has the same sections: responsibilities, files owned, files to avoi
 - use the `charted` profile in `ap-southeast-2`;
 - run `npm run check` before each PR.
 
+**Vision:** [`docs/DESIGN.md`'s "Product vision"](../DESIGN.md#product-vision) is the shared brief: *The world is yours to unlock.* Automatic GPS discovery, real data only, and never a booking site or a SaaS dashboard.
+
 **Design:** every prompt points to [`docs/DESIGN.md`](../DESIGN.md) and the seven mockups in [`docs/design-references/`](../design-references/). Read DESIGN.md's "What not to copy" first: the mockups predate automatic discovery, so **no manual check-in button is ever built**.

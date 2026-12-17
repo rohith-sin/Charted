@@ -18,6 +18,8 @@ You are working on Charted, a mystery-based exploration game for India.
 - **Discovery:** while the user explores (a consent-based GPS session), the server verifies when they walk into a place's radius, and the place is discovered automatically.
 - **The reveal:** the fog clears around the place, the `?` flips into the real marker, and its name, photo, rarity, passport stamp, XP and badges unlock with a "New Discovery Unlocked" moment.
 
+It should feel like an open-world game's map: mysterious, then rewarding when the colour comes back. Tagline: *The world is yours to unlock.* It must never look like a travel booking site or a SaaS dashboard.
+
 **Stack:** React 19, Vite, TypeScript (strict), MapLibre GL JS 5 with Amazon Location Service maps (region ap-southeast-2), and AWS Amplify Gen 2.
 
 I am **Jeevan, Developer 3**. The team:
@@ -57,6 +59,7 @@ If I need a change elsewhere (for example a new field in `shared/types.ts`), wri
 
 ## Design references
 - **`docs/DESIGN.md`:**
+  - "Product vision" (the feeling, the seven screens and the non-negotiables);
   - "What not to copy";
   - "The map";
   - "Grey unexplored areas";
@@ -74,7 +77,7 @@ If I need a change elsewhere (for example a new field in `shared/types.ts`), wri
 ## Priorities
 1. **Catalogue, by Friday 13:00 IST:** 30–50 destinations across at least 15 states and UTs, following the rules at the top of `destinations.ts` and in TASKS.md.
    - Coordinates come from each place's Wikidata item (property P625, public domain); record the Q-id. Re-check the 10 seed entries too.
-   - Write short original blurbs.
+   - Write short original blurbs: what the place is, with a touch of its history.
    - Ensure the rarity mix and the coast, mountain and Northeast coverage TASKS.md asks for.
    - Never rename an id.
 2. **Photos:** add `image` to each destination from Wikimedia Commons (the Wikidata item's P18 image).
