@@ -12,3 +12,6 @@ export { Sheet, type SheetProps } from './Sheet'
 export { StatBlock, StatRow } from './StatBlock'
 export { XpBadge } from './XpBadge'
 export { RARITY_LABEL, CATEGORY_LABEL, categoryIcon, buttonClass, type ButtonVariant } from './helpers'
+export { ConsentSheet } from './ConsentSheet'
+export { ExploreButton } from './ExploreButton'
+// DiscoveryOverlay is mounted once by AppShell and imported from its own file, not from here.

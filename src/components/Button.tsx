@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ComponentPropsWithRef, ReactNode } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import { buttonClass, type ButtonLook } from './helpers'
 import { Icon } from './Icon'
@@ -8,7 +8,7 @@ import { Icon } from './Icon'
 // <LinkButton to="/passport" variant="secondary">Open passport</LinkButton>
 // Primary is the one main action on a screen. 48 px tall (52 with size="lg"), never smaller than 44.
 
-export type ButtonProps = ButtonLook & ButtonHTMLAttributes<HTMLButtonElement> & { children?: ReactNode }
+export type ButtonProps = ButtonLook & ComponentPropsWithRef<'button'> & { children?: ReactNode }
 
 export function Button({ variant, size, icon, block, className, type = 'button', children, ...rest }: ButtonProps) {
   return (
