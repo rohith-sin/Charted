@@ -1,20 +1,28 @@
 import type { Rarity } from '../../shared/types'
+import { RARITY_LABEL } from './helpers'
 
-// Shared UI. Owned by Developer 2.
+// Shared UI. Owned by Developer 2 (Sachin).
 
-const LABEL: Record<Rarity, string> = {
-  COMMON: 'Common',
-  UNCOMMON: 'Uncommon',
-  RARE: 'Rare',
-  EPIC: 'Epic',
-  LEGENDARY: 'Legendary',
+/**
+ * Rarity as a coloured dot plus its name, so colour is never the only signal.
+ * variant="pill" puts it on a light rarity wash (chips on sheets and cards).
+ * The CSS variables --r-<rarity> (shape colour) and --r-<rarity>-ink (text) are available
+ * for stamps, patches and marker rings.
+ */
+export function RarityBadge({ rarity, variant = 'text' }: { rarity: Rarity; variant?: 'text' | 'pill' }) {
+  return (
+    <span className={`rarity rarity-${variant} rarity-${rarity}`}>
+      <span className="rarity-dot" aria-hidden="true" />
+      {RARITY_LABEL[rarity]}
+    </span>
+  )
 }
 
-export function RarityBadge({ rarity }: { rarity: Rarity }) {
-  return <span className={`rarity rarity-${rarity}`}>{LABEL[rarity]}</span>
-}
-
-/** Shown on every screen of the seeded demo account so its stamps are never mistaken for real GPS visits. */
+/** Shown on every screen of the seeded demo account so its stamps are never mistaken for real GPS discoveries. */
 export function DemoBanner() {
-  return <div className="demo-banner" role="note">Demo account · simulated visits, not GPS-verified</div>
+  return (
+    <div className="demo-banner" role="note">
+      <strong>Demo account</strong> · simulated discoveries, not GPS-verified
+    </div>
+  )
 }
