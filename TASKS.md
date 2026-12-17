@@ -74,10 +74,10 @@ npm install
 npx ampx sandbox --identifier <yourname> --profile charted --once   # about 5 minutes
 ```
 
-Then create `.env.local` (git-ignored) with the shared map key, which Rohith posts in the team chat:
+Then write the shared map key into `.env.local` (git-ignored). It's a browser key limited to map tiles from our own origins, and it expires on 31 Jan 2027:
 
-```
-VITE_LOCATION_API_KEY=<key>
+```powershell
+"VITE_LOCATION_API_KEY=$(aws location describe-key --key-name charted-maps --profile charted --region ap-southeast-2 --query Key --output text)" | Out-File -Encoding ascii .env.local
 ```
 
 Then run `npm run dev` and open http://localhost:5173.
@@ -95,9 +95,9 @@ Then run `npm run dev` and open http://localhost:5173.
 **Already done in the foundation:** schema and authorization rules; `checkIn` and `profile` functions; shared types; verification, XP and achievement logic with tests; API wrappers; player data provider; GPS helper.
 
 ### Tasks
-1. **Deploy the foundation** to the `rohith` sandbox (approval needed) and test the whole loop: sign up → onboarding → DevTools location at India Gate → check in → stamp, XP and the *First Stamp* badge appear.
-2. **Create the shared map API key** (approval needed): maps actions only, referers `localhost:5173` and `*.amplifyapp.com`, expiring 31 Jan 2027. Post it in the team chat.
-3. **Security check:** signed in as user A, try to read user B's `Visit`, `UserProfile` and `UserAchievement` rows, and to call create, update or delete on any model. All must be denied. A private profile must return `null` from `getPublicProfile` to everyone except its owner.
+1. ~~Deploy the foundation to the `rohith` sandbox~~ **Done 17 Dec.** `node scripts/smoke-test.mjs --confirm` runs 45 end-to-end checks (all pass); rerun it after every backend change.
+2. ~~Create the shared map API key~~ **Done 17 Dec:** `charted-maps`, `geo-maps:GetTile` only, referers `localhost:5173`, `127.0.0.1:5173` and `*.amplifyapp.com`, expires 31 Jan 2027.
+3. **Security check** (the smoke test covers most of this; review the rest by hand): signed in as user A, try to read user B's `Visit`, `UserProfile` and `UserAchievement` rows, and to call create, update or delete on any model. All must be denied. A private profile must return `null` from `getPublicProfile` to everyone except its owner.
 4. **Demo seed script** `scripts/seed-demo.ts`: creates one demo Cognito user, a profile with `isDemo: true`, and about 12 visits with `source: 'DEMO_SEED'` spread over 2026 and several states. XP, level and achievements are computed with `shared/game`. It runs only against the environment named on the command line and refuses to run without `--confirm`.
 5. **Hardening:** check-in error states end to end (too far, low accuracy, stale, rate-limited, already collected); CloudWatch log retention script after each deploy.
 6. **Demo environment** (Saturday morning, approval needed): Amplify Hosting connected to `main`, environment variable `VITE_LOCATION_API_KEY` set, seed the demo account there.
