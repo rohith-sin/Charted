@@ -1,4 +1,5 @@
-import { watchDistricts, paintDistricts } from './districts'
+import { stateProgress, type StateProgress } from './stateProgress'
+import { watchDistricts, paintDistricts, stateInView } from './districts'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Map, Popup, NavigationControl, LngLatBounds } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -34,6 +35,7 @@ interface Props {
   places: Place[]
   game: GameMap
   onDistrict: (id: string, name: string) => void
+  onStateProgress: (progress: StateProgress) => void
   onZoom?: (z: number) => void
   position: LivePosition | null
   selected?: string
@@ -52,6 +54,7 @@ export default function MapCanvas({
   game,
   onDistrict,
   onZoom,
+  onStateProgress,
   position,
   selected,
   camera,
@@ -108,6 +111,7 @@ export default function MapCanvas({
       map.setSky(SKY as unknown as Parameters<Map['setSky']>[0])
       tuneBasemap(map)
       pois.current = poiLayerIds(map)
+      zoom(stateInView(map) ? map.getZoom() : 0)
       setReady(map)
     })
     map.on('error', (e) => {
@@ -121,7 +125,7 @@ export default function MapCanvas({
     map.on('move', () => guardMysteries(map, privateAreas(), pois.current))
     map.on('moveend', () => {
       keepOnIndia(map, here())
-      zoom(map.getZoom())
+      zoom(stateInView(map) ? map.getZoom() : 0)
       const bounds = map.getBounds()
       region(
         visibleState(
@@ -290,7 +294,14 @@ export default function MapCanvas({
       stop?.()
     }
   }, [ready, revealId, active])
-  useEffect(() => (ready ? watchDistricts(ready, report) : undefined), [ready])
+  const [boundaries, setBoundaries] = useState<import('geojson').FeatureCollection>()
+  useEffect(() => (ready ? watchDistricts(ready, report, setBoundaries) : undefined), [ready])
+  useEffect(() => {
+    if (!ready || !boundaries || !ready.getLayer('state-fill')) return
+    const progress = stateProgress(boundaries, game.discovered, 'TN')
+    if (progress.color) ready.setPaintProperty('state-fill', 'fill-color', progress.color)
+    onStateProgress(progress)
+  }, [ready, boundaries, game.discovered, onStateProgress])
   useEffect(() => {
     if (ready) highlightStates(ready, game.stateTotals)
   }, [ready, game.stateTotals])

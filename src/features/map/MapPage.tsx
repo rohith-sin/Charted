@@ -1,3 +1,4 @@
+import { DISTRICT_ZOOM, STATE_ZOOM, type StateProgress } from './stateProgress'
 import { Sheet } from '../../components'
 import { milestones, palette, regionProgress, regionSites, districts } from '../../../shared/catalogue/atlas'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
@@ -42,7 +43,14 @@ export default function MapPage({ active = true }: { active?: boolean }) {
   const ex = useExploration()
   const [area, setArea] = useState<{ id: string; name: string }>()
   const visited = new Set(map.discovered.map((p) => p.id))
+  const [stateCoverage, setStateCoverage] = useState<StateProgress>()
+  const [zoom, setZoom] = useState(0)
   const pilot = districts[0]
+  const statePercent = stateCoverage?.percent == null ? null : Number(stateCoverage.percent.toFixed(2))
+  const legendTitle = zoom >= DISTRICT_ZOOM ? 'District · attractions visited'
+    : stateCoverage && statePercent !== null
+      ? `Tamil Nadu · ${stateCoverage.count}/${stateCoverage.total} districts visited · ${statePercent}%`
+      : 'State · districts visited'
   const current = regionProgress(area?.id ?? '', visited)
   const discovery = ex.discoveries[0]
   // Places discovered while this page is mounted, waiting for the map to clear their fog. The ids
@@ -247,6 +255,8 @@ export default function MapPage({ active = true }: { active?: boolean }) {
             <MapCanvas
               places={pins}
               game={map}
+              onZoom={setZoom}
+              onStateProgress={setStateCoverage}
               onDistrict={(id, name) => setArea({ id, name })}
               position={position}
               selected={selected}
@@ -266,7 +276,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
             </button>
             <button
               className="atlas-where"
-              aria-label={`${scope ? stateName(scope) : 'India'}: ${percent}% discovered. Explore Coimbatore district`}
+              aria-label={`${scope ? stateName(scope) : 'India'}: ${percent}% of destinations discovered. Explore Coimbatore district`}
               onClick={() => {
                 setList(false)
                 setState('')
@@ -274,17 +284,18 @@ export default function MapPage({ active = true }: { active?: boolean }) {
                 setArea(pilot)
               }}
             >
-              {scope ? stateName(scope) : 'India'} <span className="num">{percent}%</span> · Coimbatore ↗
+              {scope ? stateName(scope) : 'India'} <span className="num">{percent}%</span> of sites · Coimbatore ↗
             </button>
           </div>
-          <div className="atlas-legend" aria-label="District progress">
+          {zoom >= STATE_ZOOM && <div className="atlas-legend" aria-label="Exploration progress">
+            <strong>{legendTitle}</strong>
             {palette.map((c, i) => (
               <span key={c} style={{ borderColor: c }}>
                 {['0', '1-19', '20-39', '40-59', '60-79', '80-99', '100%'][i]}
               </span>
             ))}
-            <span style={{ borderColor: '#B9B3A7' }}>No data</span>
-          </div>
+            {zoom >= DISTRICT_ZOOM && <span style={{ borderColor: '#B9B3A7' }}>No data</span>}
+          </div>}
           <button
             type="button"
             className="atlas-fullscreen"
@@ -379,7 +390,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
               <h2>
                 {current.percent.toFixed(2)}% · {current.count} of {current.total} visited
               </h2>
-              <progress value={current.count} max={current.total} />
+              <progress style={{accentColor:current.color ?? undefined}} value={current.count} max={current.total} />
               {regionSites(area!.id).map((a) => (
                 <article key={a.id}>
                   <div>

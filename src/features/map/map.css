@@ -251,7 +251,7 @@
 }
 .atlas-where .num {
   font-weight: 700;
-  color: var(--forest);
+  color: #7034A9;
 }
 .atlas .atlas-near {
   position: absolute;
@@ -270,6 +270,8 @@
   height: 44px;
 }
 .atlas-legend {
+  flex-wrap: wrap;
+  width: min(306px, calc(100% - 20px));
   position: absolute;
   z-index: 2;
   right: 10px;
@@ -283,7 +285,10 @@
   box-shadow: var(--shadow);
   max-width: calc(100% - 20px);
 }
+.atlas-legend strong { flex-basis: 100%; font-size: 11px; line-height: 1.4; margin-bottom: 3px; }
 .atlas-legend span {
+  flex: 1;
+  min-width: 0;
   width: 34px;
   text-align: center;
   white-space: nowrap;
@@ -494,7 +499,7 @@
 }
 .district-info progress {
   width: 100%;
-  accent-color: #39834f;
+  accent-color: #7034A9;
 }
 .district-info article {
   display: flex;
