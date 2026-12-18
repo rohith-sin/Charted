@@ -1,9 +1,7 @@
 // Shared contracts used by the web app (src/) and the backend functions (amplify/).
 // Change these only in a small PR that every lane reviews: see TASKS.md.
 //
-// Mystery rule: the app never bundles the destination catalogue or the badge rules. It learns
-// about a place only through getMap: a "?" (MysteryMarker) until discovered, then everything
-// (DiscoveredPlace). `npm run check` fails if a destination's name or blurb reaches dist/.
+// The API exposes labels and categories only for public district attractions.
 
 export const RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY'] as const
 export type Rarity = (typeof RARITIES)[number]
@@ -70,13 +68,11 @@ export interface PlaceGeometry {
   radiusM: number
 }
 
-/**
- * An undiscovered place: a "?" on the map. Deliberately nothing that names or pinpoints it.
- * lat/lng/radiusM describe its SEARCH AREA, not the place: a circle (at least 1.5 km) that
- * contains the whole discovery zone, centred at a secret offset from the true position.
- */
+/** Without a label, geometry describes a masked search area and must never be used for navigation. */
 export interface MysteryMarker extends PlaceGeometry {
-  /** Opaque and stable (an HMAC with a server secret). Not the destination id. */
+  label?: string
+  kind?: Category
+  /** Opaque and stable. Not the destination id. */
   markerId: string
   /** Lets the passport show "1 of 4 discovered in Delhi". */
   stateCode: StateCode

@@ -13,7 +13,7 @@ export function DestinationSheet({ place, close, distance }: {
 }) {
   const [failedPhoto, setFailedPhoto] = useState<string>()
   const known = 'name' in place
-  const title = known ? place.name : 'Undiscovered place'
+  const title = known ? place.name : place.label ?? 'Search area'
   return (
     <Sheet open onClose={close} title={title} side="right" className="destination">
       {known ? (
@@ -48,10 +48,12 @@ export function DestinationSheet({ place, close, distance }: {
           </div>
           <p>{place.blurb}</p>
         </>
+      ) : place.label ? (
+        <p>Explore within {formatDistance(place.radiusM)} of this attraction in {stateName(place.stateCode)}.</p>
       ) : (
         <>
           <p>Somewhere in {stateName(place.stateCode)}</p>
-          {/* A "?" is a search circle, not the place's position (see MysteryMarker). */}
+          {/* A private site uses a search circle, not the place's position (see MysteryMarker). */}
           <p>
             It's hidden somewhere inside this {formatDistance(place.radiusM)} search circle. Explore inside it and
             you'll discover it when you get close.
@@ -61,7 +63,8 @@ export function DestinationSheet({ place, close, distance }: {
           )}
         </>
       )}
-      {distance !== undefined && known && <p>{formatDistance(distance)} away</p>}
+      {(known || place.label) && <a href={'https://www.google.com/maps/dir/?api=1&destination='+place.lat+','+place.lng} target="_blank" rel="noreferrer">Directions</a>}
+      {distance !== undefined && (known || place.label) && <p>{formatDistance(distance)} away</p>}
     </Sheet>
   )
 }

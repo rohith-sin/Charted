@@ -1,6 +1,7 @@
+import { attractions } from '../../../shared/catalogue/atlas'
 import { createHmac } from 'node:crypto'
 import { achievementProgress } from '../../../shared/game/achievements'
-import { REVEAL_RADIUS_M } from '../../../shared/game/fog'
+import { REVEAL_RADIUS_M } from '../../../shared/game/circles'
 import { distanceM } from '../../../shared/game/geo'
 import { ACCURACY_ALLOWANCE_CAP_M } from '../../../shared/game/verify'
 import type {
@@ -9,7 +10,7 @@ import type {
 import type { Catalogue } from '../_shared/catalogue'
 
 // Builds what the app may know (owned by Developer 1). Pure, so the redaction rules are unit
-// tested. An undiscovered place is a "?" with an opaque id and a SEARCH AREA: a circle that
+// tested. An unlisted, undiscovered place is a "?" with an opaque id and a SEARCH AREA: a circle that
 // contains the place's whole discovery zone, centred at a secret, per-place offset. The app
 // never receives a place's true coordinates, name, rarity or photo until it is discovered.
 //
@@ -81,8 +82,13 @@ export function discoveredPlace(d: Destination, v: Pick<VisitRow, 'visitedAt' | 
   }
 }
 
+const publicSites = new Set(attractions.map(a => a.id))
+
 export function mysteryMarker(d: Destination, secret: string): MysteryMarker {
   // Explicit fields only: adding a field to Destination must never leak it here.
+  if (publicSites.has(d.id)) {
+    return { label: d.name, kind: d.category, markerId: markerId(d.id, secret), lat: d.lat, lng: d.lng, radiusM: d.radiusM, stateCode: d.stateCode }
+  }
   const area = searchArea(d, secret)
   return { markerId: markerId(d.id, secret), lat: area.lat, lng: area.lng, radiusM: area.radiusM, stateCode: d.stateCode }
 }

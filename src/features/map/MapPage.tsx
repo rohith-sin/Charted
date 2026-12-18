@@ -1,3 +1,5 @@
+import { Sheet } from '../../components'
+import { milestones, palette, regionProgress, regionSites, districts } from '../../../shared/catalogue/atlas'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { STATES } from '../../../shared/catalogue/states'
 import { CATEGORIES, type MysteryMarker } from '../../../shared/types'
@@ -34,6 +36,13 @@ export default function MapPage({ active = true }: { active?: boolean }) {
   const player = useReadyPlayer()
   const { map } = player
   const ex = useExploration()
+  const [area, setArea] = useState<{ id: string; name: string }>()
+  const [zoom, setZoom] = useState(0)
+  const visited = new Set(map.discovered.map((p) => p.id))
+  const pilot = districts[0]
+  const level = zoom < 3 ? 'world' : zoom < 5 ? pilot.country : zoom < 7 ? pilot.state : pilot.id
+  const summary = regionProgress(level, visited)
+  const current = regionProgress(area?.id ?? '', visited)
   const discovery = ex.discoveries[0]
   const places = useMemo<Place[]>(() => [...map.discovered, ...map.mysteries], [map])
   const stats = useMemo(() => progress(map), [map])
@@ -51,7 +60,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
   // No place sheet over a discovery, or while the tab is hidden.
   if ((discovery || !active) && selected) setSelected(undefined)
   const place = places.find((d) => d.markerId === selected)
-  const canMap = Boolean(LOCATION_API_KEY) && !failed
+  const canMap = Boolean(LOCATION_API_KEY) && !failed && navigator.onLine
   const showList = list || !canMap
   const scope = state || (!query && !showList ? region : '')
   const group = stats.states.get(scope)
@@ -116,7 +125,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
               focusState(e.target.value)
             }}
           >
-            <option value="">India</option>
+            <option value="">All India</option>
             {STATES.filter((s) => stats.states.has(s.code)).map((s) => (
               <option key={s.code} value={s.code}>
                 {s.name}
@@ -136,9 +145,11 @@ export default function MapPage({ active = true }: { active?: boolean }) {
       </header>
       {!canMap && (
         <div className="atlas-notice" role="status">
-          {failed
-            ? 'Map unavailable. Explore the list or '
-            : 'Map key missing. Explore destinations in the list.'}
+          {!navigator.onLine
+            ? 'Offline. Showing saved progress.'
+            : failed
+              ? 'Map unavailable. Explore the list or '
+              : 'Map key missing. Explore destinations in the list.'}
           {failed && <button onClick={() => setFailed(false)}>Retry map</button>}
         </div>
       )}
@@ -155,14 +166,37 @@ export default function MapPage({ active = true }: { active?: boolean }) {
         <ExploreButton />
         {(ex.error ?? ex.notice) && <p role="status">{ex.error ?? ex.notice}</p>}
       </section>
+      <div className="atlas-key">
+        <button
+          aria-label="Explore Coimbatore district"
+          onClick={() => {
+            setList(false)
+            setState('')
+            setCamera({ district: pilot.bounds })
+            setArea(pilot)
+          }}
+        >
+          {zoom < 3 ? 'World · India' : zoom < 5 ? 'India' : zoom < 7 ? 'Tamil Nadu' : 'District'} ·{' '}
+          {summary.percent?.toFixed(2)}% · Coimbatore ↗
+        </button>
+        <div aria-label="District progress">
+          {palette.map((c, i) => (
+            <span key={c} style={{ borderColor: c }}>
+              {['0', '1-19', '20-39', '40-59', '60-79', '80-99', '100%'][i]}
+            </span>
+          ))}
+          <span style={{ borderColor: '#B9B3A7' }}>No data</span>
+        </div>
+      </div>
       {!showList && (
         <div className="atlas-stage">
           <Starfield />
-          <Suspense fallback={<p className="atlas-opening">Opening India…</p>}>
+          <Suspense fallback={<p className="atlas-opening">Opening atlas…</p>}>
             <MapCanvas
               places={pins}
               game={map}
-              unlocked={discovery?.place}
+              onDistrict={(id, name) => setArea({ id, name })}
+              onZoom={setZoom}
               position={position}
               selected={selected}
               camera={camera}
@@ -174,7 +208,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
           </Suspense>
           {active && <Snowfall flakes={16} className="atlas-snow" />}
           <button className="atlas-home" onClick={reset}>
-            ↖ India
+            ↖ World
           </button>
           {position && (
             <button
@@ -210,14 +244,23 @@ export default function MapPage({ active = true }: { active?: boolean }) {
               {'name' in d ? (
                 <>
                   <span className="stamped">✓</span>
-                  {d.image && <img src={d.image.url} alt="" loading="lazy" onError={e => { e.currentTarget.hidden = true }} />}
+                  {d.image && (
+                    <img
+                      src={d.image.url}
+                      alt=""
+                      loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.hidden = true
+                      }}
+                    />
+                  )}
                   <strong>{d.name}</strong>
                   <TrekLine tags={adventureBadges(d)} />
                 </>
               ) : (
                 <>
-                  <span>?</span>
-                  <strong>Undiscovered place</strong>
+                  <span aria-hidden="true">○</span>
+                  <strong>{d.label ?? 'Search area'}</strong>
                 </>
               )}
               <small>{stateName(d.stateCode)}</small>
@@ -226,6 +269,58 @@ export default function MapPage({ active = true }: { active?: boolean }) {
           {!cards.length && <button onClick={reset}>No matches · Clear filters</button>}
         </div>
       </section>
+      <Sheet title={area?.name ?? ''} open={active && !!area && !discovery} onClose={() => setArea(undefined)}>
+        <section className="district-info">
+          <small>Tamil Nadu · India</small>
+          {current.percent === null ? (
+            <p>No attractions tracked here yet.</p>
+          ) : (
+            <>
+              <h2>
+                {current.percent.toFixed(2)}% · {current.count} of {current.total} visited
+              </h2>
+              <progress value={current.count} max={current.total} />
+              {regionSites(area!.id).map((a) => (
+                <article key={a.id}>
+                  <div>
+                    <strong>{a.name}</strong>
+                    <small>
+                      {visited.has(a.id) ? 'Visited' : 'Remaining'} · {a.radiusM} m
+                    </small>
+                  </div>
+                  <a
+                    href={'https://www.google.com/maps/dir/?api=1&destination=' + a.lat + ',' + a.lng}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Navigate
+                  </a>
+                  {import.meta.env.DEV && !visited.has(a.id) && (
+                    <button
+                      onClick={() =>
+                        void import('./simulate')
+                          .then((m) => m.simulate(player.profile.userId, a.id))
+                          .then(player.refresh)
+                      }
+                    >
+                      Simulate visit
+                    </button>
+                  )}
+                </article>
+              ))}
+              <h3>Achievements</h3>
+              {milestones
+                .filter((m) => m.ids.some((id) => regionSites(area!.id).some((a) => a.id === id)))
+                .map((m) => (
+                  <p key={m.id} className={player.achievementIds.includes(m.id) ? 'earned' : ''}>
+                    {player.achievementIds.includes(m.id) ? '✓ ' : ''}
+                    {m.title} · {m.threshold}%
+                  </p>
+                ))}
+            </>
+          )}
+        </section>
+      </Sheet>
       {place && !discovery && (
         <DestinationSheet
           place={place}

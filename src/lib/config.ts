@@ -8,7 +8,7 @@ export const LOCATION_API_KEY: string = import.meta.env.VITE_LOCATION_API_KEY ??
 /**
  * Amazon Location "Standard" map style with India's political view. Required: Amazon
  * Location's docs say political views must be used to comply with local mapping law.
- * Never draw our own state or district boundaries.
+ * The atlas overlays published district geometry.
  */
 export function mapStyleUrl(colorScheme: 'Light' | 'Dark' = 'Light'): string {
   const q = new URLSearchParams({ key: LOCATION_API_KEY, 'political-view': 'IND', 'color-scheme': colorScheme })
@@ -17,6 +17,5 @@ export function mapStyleUrl(colorScheme: 'Light' | 'Dark' = 'Light'): string {
 
 /** Keeps the map (and tile spend) on India: [west, south], [east, north]. */
 export const INDIA_BOUNDS: [[number, number], [number, number]] = [[66, 5], [99, 38]]
-/** Low enough to see the whole globe floating in space (the map uses the globe projection). */
-export const MAP_MIN_ZOOM = 1.4
-export const MAP_MAX_ZOOM = 15
+export const MAP_MIN_ZOOM = 0
+export const MAP_MAX_ZOOM = 19

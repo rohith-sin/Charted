@@ -1,0 +1,144 @@
+import type { Map as Atlas } from 'maplibre-gl'
+import { districts, regionProgress } from '../../../shared/catalogue/atlas'
+
+export const boundaryUrl =
+  'https://raw.githubusercontent.com/datta07/INDIAN-SHAPEFILES/master/STATES/TAMIL%20NADU/TAMIL%20NADU_DISTRICTS.geojson'
+export function normalize(data: import('geojson').FeatureCollection) {
+  const features = data.features
+    .filter((f) => ['Polygon', 'MultiPolygon'].includes(f.geometry?.type))
+    .map((f) => {
+      const props = f.properties ?? {}
+      const name = String(
+        Object.entries(props).find(
+          ([k, v]) =>
+            typeof v === 'string' &&
+            /^(district(_n(ame)?)?|dt_?name|dist_?name|name(_2)?|dist|districtna|district_1)$/i.test(k),
+        )?.[1] ?? '',
+      ).trim()
+      const region = districts.find((d) =>
+        Object.values(props).some((v) => String(v).trim().toLowerCase() === d.name.toLowerCase()),
+      )
+      return {
+        ...f,
+        properties: {
+          name: region?.name || name,
+          id: region?.id || 'IN-TN-' + name.toLowerCase().replace(/ +/g, '-'),
+        },
+      }
+    })
+    .filter((f) => f.properties.name)
+  if (!features.some((f) => f.properties.id === 'IN-TN-CBE') || features.length < 2)
+    throw Error('Invalid district boundaries')
+  return { type: 'FeatureCollection' as const, features }
+}
+
+async function load(signal: AbortSignal) {
+  for (const url of ['/tn-districts.geojson', boundaryUrl]) {
+    try {
+      const res = await fetch(url, { signal })
+      if (res.ok) return normalize(await res.json())
+    } catch {
+      if (signal.aborted) return
+    }
+  }
+  throw Error('District boundaries unavailable')
+}
+export function watchDistricts(map: Atlas, report: (message: string) => void) {
+  const controller = new AbortController()
+  let busy = false
+  function request() {
+    if (
+      busy ||
+      map.getZoom() < 5 ||
+      !map.getBounds().intersects([
+        [76, 8],
+        [80.5, 13.7],
+      ])
+    )
+      return
+    busy = true
+    load(controller.signal)
+      .then((data) => {
+        if (!data || controller.signal.aborted) return
+        const before = map
+          .getStyle()
+          .layers.find((l) => l.type === 'line' || l.type === 'symbol' || l.id === 'pins')?.id
+        map.addSource('districts', {
+          type: 'geojson',
+          data,
+          generateId: true,
+          tolerance: 0.5,
+          maxzoom: 13,
+          attribution: 'Districts: datta07 / INDIAN-SHAPEFILES',
+        })
+        map.addLayer(
+          {
+            id: 'district-fill',
+            source: 'districts',
+            type: 'fill',
+            minzoom: 5.5,
+            paint: {
+              'fill-color': ['coalesce', ['feature-state', 'color'], '#B9B3A7'],
+              'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5.5, 0.26, 8, 0.78, 13, 0.28, 17, 0.12],
+            },
+          },
+          before,
+        )
+        map.addLayer(
+          {
+            id: 'district-edge',
+            source: 'districts',
+            type: 'line',
+            minzoom: 5.5,
+            paint: { 'line-color': '#596759', 'line-width': 1, 'line-opacity': 0.7 },
+          },
+          before,
+        )
+        report('')
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          busy = false
+          report('District outlines unavailable. Move the map to retry.')
+        }
+      })
+  }
+  map.on('moveend', request)
+  request()
+  return () => {
+    controller.abort()
+    map.off('moveend', request)
+  }
+}
+export function paintDistricts(map: Atlas, visited: Set<string>) {
+  if (!map.getSource('districts')) return
+  const frames: number[] = []
+  const seen = new Set<string | number>()
+  for (const f of map.querySourceFeatures('districts')) {
+    if (f.id === undefined || seen.has(f.id)) continue
+    seen.add(f.id)
+    const target = { source: 'districts', id: f.id }
+    const color = regionProgress(f.properties.id, visited).color
+    const from = map.getFeatureState(target).color as string | undefined
+    if (!color || from === color) continue
+    if (!from || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      map.setFeatureState(target, { color })
+      continue
+    }
+    const start = performance.now()
+    const tick = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - start) / 460))
+      const blend = [1, 3, 5]
+        .map((i) =>
+          Math.round(parseInt(from.slice(i, i + 2), 16) * (1 - t) + parseInt(color.slice(i, i + 2), 16) * t)
+            .toString(16)
+            .padStart(2, '0'),
+        )
+        .join('')
+      map.setFeatureState(target, { color: t === 1 ? color : '#' + blend })
+      if (t < 1) frames.push(requestAnimationFrame(tick))
+    }
+    frames.push(requestAnimationFrame(tick))
+  }
+  return () => frames.forEach(cancelAnimationFrame)
+}

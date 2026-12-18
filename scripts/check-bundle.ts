@@ -22,7 +22,9 @@ if (!built.some((b) => b.f.endsWith('.js'))) {
 }
 
 const secrets: { what: string; value: string }[] = [
-  ...DESTINATIONS.flatMap((d) => [
+  { what: 'debug visit control', value: 'Simulate visit' },
+  { what: 'debug storage', value: 'dev-atlas:' },
+  ...DESTINATIONS.filter((d) => !('districtId' in d)).flatMap((d) => [
     { what: `${d.id}: name`, value: d.name },
     { what: `${d.id}: id`, value: `"${d.id}"` },
     { what: `${d.id}: blurb`, value: d.blurb },

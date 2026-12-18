@@ -32,7 +32,7 @@ export interface MyProfile {
 
 export interface PlayerData {
   profile: MyProfile | null
-  /** "?" markers, discovered places (full details) and badge progress. */
+  /** Unvisited attractions, discovered places (full details) and badge progress. */
   map: GameMap
   /** The discovered places as stamps, oldest first (same data as map.discovered). */
   stamps: Stamp[]
