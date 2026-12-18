@@ -1,0 +1,102 @@
+/* Developer 4 (Devesh): CheckInReward, the reward content inside Sachin's DiscoveryOverlay card.
+   Delays are measured from the overlay opening (DESIGN.md "Discovery moment"). The overlay's
+   tap-to-skip and reduced-motion rules already cover every animation in here. */
+
+.reward { display: grid; gap: 14px; text-align: left; }
+
+.reward-blurb {
+  margin: 0; font: italic 400 15px/22px var(--font-display); color: var(--ink-2); text-align: center;
+}
+
+.reward-main {
+  display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 14px;
+  padding: 12px; border-radius: var(--radius); background: var(--surface-2);
+}
+
+/* ---------- The stamp ---------- */
+.reward-stamp {
+  --ink-c: var(--r-common);
+  position: relative; width: 104px; aspect-ratio: 1; color: var(--ink-c);
+  transform: rotate(-8deg);
+  animation: reward-thump 600ms cubic-bezier(0.3, 1.5, 0.5, 1) 1800ms both;
+}
+.reward-stamp-uncommon { --ink-c: var(--r-uncommon); }
+.reward-stamp-rare { --ink-c: var(--r-rare); }
+.reward-stamp-epic { --ink-c: var(--r-epic); }
+.reward-stamp-legendary { --ink-c: var(--r-legendary); }
+.reward-stamp-art { width: 100%; height: 100%; display: block; overflow: visible; }
+.reward-stamp-edge circle, .reward-stamp-paper { fill: var(--surface); }
+.reward-stamp-edge { filter: drop-shadow(0 1px 1.5px rgb(46 46 37 / 0.25)); }
+.reward-stamp-line { fill: none; stroke: currentColor; opacity: 0.9; }
+.reward-stamp-ring { font: 700 9px/1 var(--font-body); letter-spacing: 0.12em; fill: currentColor; }
+.reward-stamp-date {
+  font: 700 8px/1 var(--font-body); letter-spacing: 0.14em; fill: var(--surface);
+  paint-order: stroke; stroke: currentColor; stroke-width: 7px; stroke-linejoin: round;
+}
+.reward-stamp-glyph {
+  position: absolute; inset: 0; display: grid; place-items: center; color: currentColor;
+}
+.reward-stamp-glyph .icon { transform: translateY(-1px); }
+
+@keyframes reward-thump {
+  0% { transform: scale(1.4) rotate(4deg); opacity: 0; filter: blur(3px); }
+  55% { transform: scale(0.96) rotate(-9deg); opacity: 1; filter: blur(0.6px); }
+  100% { transform: scale(1) rotate(-8deg); opacity: 1; filter: none; }
+}
+
+/* ---------- XP and level ---------- */
+.reward-xp { display: grid; gap: 8px; min-width: 0; }
+.reward-xp-gain {
+  margin: 0; font: 700 34px/1 var(--font-display); color: var(--terracotta-ink);
+  animation: fade-up 400ms var(--ease) 2300ms both;
+}
+.reward-xp-unit { font: 600 16px/1 var(--font-body); letter-spacing: 0.06em; }
+.reward-xp-bar { animation: fade-in 300ms var(--ease) 2300ms both; }
+.reward-xp-meta {
+  margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px;
+  font: var(--text-caption); color: var(--ink-2);
+  animation: fade-in 300ms var(--ease) 2400ms both;
+}
+
+/* ---------- Level up ---------- */
+.reward-levelup {
+  margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 14px; border-radius: var(--radius-sm);
+  background: var(--forest); color: var(--cream); font: var(--text-small); text-align: center;
+  box-shadow: inset 0 0 0 1px rgb(190 147 76 / 0.6);
+  animation: reward-pop 500ms cubic-bezier(0.3, 1.4, 0.5, 1) 2900ms both;
+}
+.reward-levelup .icon { color: var(--gold); flex-shrink: 0; }
+.reward-levelup strong { font-family: var(--font-display); font-weight: 700; }
+
+@keyframes reward-pop { from { transform: scale(0.85); opacity: 0; } }
+
+/* ---------- Badges ---------- */
+.reward-badges { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.reward-badge {
+  display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 12px;
+  padding: 8px 12px 8px 8px; border-radius: var(--radius-sm);
+  border: 1.5px dashed var(--stitch); background: var(--surface);
+  animation: reward-drop 450ms cubic-bezier(0.3, 1.4, 0.5, 1) calc(3000ms + var(--i, 0) * 160ms) both;
+}
+.reward-badge-text { display: grid; gap: 2px; min-width: 0; }
+.reward-badge-text .caps { font-size: 11px; }
+.reward-badge-name { font: 600 17px/22px var(--font-display); color: var(--ink); }
+
+@keyframes reward-drop { from { transform: translateY(-14px) scale(1.1); opacity: 0; } }
+
+.reward-patch { --patch: var(--r-common); position: relative; width: 48px; height: 48px; display: block; }
+.reward-patch-uncommon { --patch: var(--r-uncommon); }
+.reward-patch-rare { --patch: var(--r-rare); }
+.reward-patch-epic { --patch: var(--r-epic); }
+.reward-patch-legendary { --patch: var(--r-legendary); }
+.reward-patch svg { display: block; filter: drop-shadow(0 1px 2px rgb(46 46 37 / 0.25)); }
+.reward-patch-fill { fill: var(--patch); }
+.reward-patch-stitch { fill: none; stroke: var(--cream); stroke-width: 1.4; stroke-dasharray: 2.6 2; opacity: 0.85; }
+.reward-patch-emblem { position: absolute; inset: 0; display: grid; place-items: center; color: var(--cream); }
+
+@media (prefers-reduced-motion: reduce) {
+  .reward-stamp, .reward-xp-gain, .reward-xp-bar, .reward-xp-meta, .reward-levelup, .reward-badge {
+    animation: none;
+  }
+}
