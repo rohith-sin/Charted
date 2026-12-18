@@ -104,7 +104,7 @@ Feature styles live next to the feature (for example `src/features/map/map.css`,
 - **Player data:** `refresh()` never throws and never replaces loaded data with an error: on failure the last good data stays and `stale` is true. `applyDiscovery(result)` applies a verified discovery at once. The last good data is cached in IndexedDB per user and cleared on sign-out.
 - **Catalogue as data:** the backend reads destinations and badge rules from the Catalogue table (`npm run sync:catalogue -- --env <name>`), falling back to the bundled `shared/` catalogue. See `amplify/functions/_shared/catalogue.ts`.
 - **Game rules:** `shared/game/xp.ts` (XP, levels, titles) is shared. Badge rules (`shared/game/achievements.ts`) are server-only; the app reads badges and progress from `map.achievements`.
-- **Map:** `mapStyleUrl()`, `INDIA_BOUNDS`, `MAP_MIN_ZOOM` and `MAP_MAX_ZOOM` in `src/lib/config.ts`.
+- **Map:** `mapStyleUrl()`, `INDIA_BOUNDS`, `INDIA_LOCK_ZOOM`, `MAP_MIN_ZOOM` and `MAP_MAX_ZOOM` in `src/lib/config.ts`.
 - **Routes** (in `src/app/router.tsx`): `/welcome`, `/signin`, `/u/:handle` (public); `/onboarding`; `/` map, `/passport`, `/achievements`, `/me` (tab bar); `/wrapped` (full screen).
 
 ## Getting set up (each developer, once)
@@ -226,7 +226,7 @@ Then run `npm run dev` and open http://localhost:5173.
    - Only CC0, public-domain, CC BY or CC BY-SA files. Check each file page and copy the author exactly.
    - Leave `image` out rather than use anything unclear. The catalogue is **server-only**: never import it from `src/`.
 3. **Map:** replace the temporary list in `MapPage.tsx` with MapLibre GL:
-   - **Base map:** the style from `mapStyleUrl()`, which uses the India political view; light or dark following the system. `maxBounds: INDIA_BOUNDS`, zoom limits from config, keep the attribution visible.
+   - **Base map:** the style from `mapStyleUrl()`, which uses the India political view; light or dark following the system. no `maxBounds`, so the globe can show the whole Earth, but from `INDIA_LOCK_ZOOM` in the map eases back inside `INDIA_BOUNDS`; zoom limits from config, keep the attribution visible.
    - **Fog:** `fogOfWar(map.discovered, map.revealRadiusM)` as a grey `fill` layer **inserted before the style's first `symbol` layer**, so road and place labels stay readable over the fog. Update its source when `map` changes.
    - **Markers:** `?` markers from `map.mysteries` and real rarity-coloured markers from `map.discovered`. On discovery, animate the marker with the same `markerId` from `?` to real.
    - **User dot:** `useExploration().position`, with an accuracy circle.
