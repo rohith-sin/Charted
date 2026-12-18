@@ -10,7 +10,6 @@ import { useEffect, type RefObject } from 'react'
 const REVEAL = [
   '.x-reveal',
   '.page > header', '.page > section', '.page > nav',
-  '.atlas-stats > div', '.atlas-cards > button', '.atlas-panel > h1', '.atlas-panel > p',
   '.c4-state-section', '.c4-stamp-grid > *', '.c4-badge-grid > *', '.c4-featured-badge',
   '.c4-showcase-item', '.c4-action-row', '.c4-stat-block',
   '.lg-discoveries > *', '.lg-discoveries-grid > li',
