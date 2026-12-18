@@ -14,7 +14,7 @@ const MapPage = lazy(() => import('../features/map/MapPage'))
 // - NavBar: a floating glass bar at the foot of the screen on phones, a glass rail from 900 px.
 // - Each section change plays a short dissolve (keyed .shell-main); content reveals as it
 //   scrolls in (useScrollReveal). Both are off under reduced motion.
-// - The "Exploring" pill floats above the navigation on every section while a session runs.
+// - The "Exploring" pill floats above the navigation on every other section while a session runs.
 // - The "New Discovery Unlocked" overlay is mounted here once, so it plays on any section.
 // - The Explore map is mounted here, not by the router: after the first visit it stays mounted
 //   (hidden on other sections), so returning to Explore doesn't rebuild MapLibre or refetch the
@@ -53,7 +53,8 @@ export function AppShell() {
           <Outlet />
         </div>
       )}
-      <ExploringIndicator />
+      {/* Explore shows its own session line and Stop button; elsewhere the pill floats. */}
+      {!onMap && <ExploringIndicator />}
       <DiscoveryOverlay />
     </div>
   )
