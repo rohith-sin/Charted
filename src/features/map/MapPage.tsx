@@ -8,10 +8,13 @@ import { formatDistance } from '../../lib/checkInMessages'
 import { useExploration } from '../../lib/useExploration'
 import { LOCATION_API_KEY } from '../../lib/config'
 import { useReadyPlayer } from '../../lib/usePlayer'
-import { DemoBanner, ExploreButton, Icon, Snowfall, Starfield, categoryIcon } from '../../components'
+import { DemoBanner, ExploreButton, Icon, RarityBadge, Snowfall, Starfield, categoryIcon } from '../../components'
+import { levelProgress, titleForLevel } from '../../../shared/game/xp'
+import { formatFullDate } from '../passport/StampArt'
 import { matches, previewCards, progress, stateName, type Filter, type Place } from './progress'
 import { DestinationSheet } from './DestinationSheet'
 import { WinterBanner } from './WinterBanner'
+import { MapSkeleton } from './MapSkeleton'
 import { ADVENTURE_BADGES, adventureBadges, badgeLine } from './adventure'
 import type { AdventureTag } from '../../../shared/types'
 import type { Camera } from './MapCanvas'
@@ -72,6 +75,10 @@ export default function MapPage({ active = true }: { active?: boolean }) {
   const found = group?.count ?? map.discovered.length
   const total = group?.total ?? stats.total
   const percent = total ? ((found / total) * 100).toFixed(1) : '0.0'
+  // The stats strip: always the whole of India, from the player's own map, badges and XP.
+  const badges = map.achievements.filter((a) => a.unlocked).length
+  const indiaPercent = stats.total ? ((map.discovered.length / stats.total) * 100).toFixed(1) : '0.0'
+  const lvl = levelProgress(player.profile.xp)
 
   function focusState(code: string) {
     setState(code)
@@ -97,6 +104,11 @@ export default function MapPage({ active = true }: { active?: boolean }) {
     <main className="atlas">
       {player.profile.isDemo && <DemoBanner />}
       <header>
+        <div className="atlas-brand">
+          <img src="/favicon.svg" alt="" width={32} height={32} />
+          <span>Charted</span>
+          <small>Explore India for real</small>
+        </div>
         <div className="atlas-bar">
           <div className="atlas-search">
             <Icon name="search" size={18} />
@@ -167,6 +179,37 @@ export default function MapPage({ active = true }: { active?: boolean }) {
           </div>
         )}
       </header>
+      <dl className="atlas-stats" aria-label="Your progress across India">
+        <div>
+          <dt>Discoveries</dt>
+          <dd>
+            <strong className="num">{map.discovered.length}</strong> <span>of {stats.total}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Badges</dt>
+          <dd>
+            <strong className="num">{badges}</strong> <span>of {map.achievements.length}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Explored</dt>
+          <dd>
+            <strong className="num">{indiaPercent}%</strong> <span>of India</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Level</dt>
+          <dd>
+            <strong className="num">{lvl.level}</strong> <span>{titleForLevel(lvl.level)}</span>
+          </dd>
+          <progress
+            value={lvl.into}
+            max={lvl.needed}
+            aria-label={`${lvl.into} of ${lvl.needed} XP to level ${lvl.level + 1}`}
+          />
+        </div>
+      </dl>
       {!canMap && (
         <div className="atlas-notice" role="status">
           {!navigator.onLine
@@ -180,7 +223,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
       {!showList && (
         <div className="atlas-stage">
           <Starfield />
-          <Suspense fallback={<p className="atlas-opening">Opening atlas…</p>}>
+          <Suspense fallback={<MapSkeleton />}>
             <MapCanvas
               places={pins}
               game={map}
@@ -262,6 +305,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
                       src={d.image.url}
                       alt=""
                       loading="lazy"
+                      onLoad={(e) => e.currentTarget.classList.add('is-loaded')}
                       onError={(e) => {
                         e.currentTarget.hidden = true
                       }}
@@ -278,6 +322,15 @@ export default function MapPage({ active = true }: { active?: boolean }) {
                     {kind && ' · ' + categories[kind]}
                   </small>
                   {stamped && <TrekLine tags={adventureBadges(d)} />}
+                  {stamped ? (
+                    <span className="atlas-card-meta">
+                      <RarityBadge rarity={d.rarity} />
+                      {d.xpAwarded > 0 && <span className="num">+{d.xpAwarded} XP</span>}
+                      <time dateTime={d.visitedAt}>{formatFullDate(d.visitedAt)}</time>
+                    </span>
+                  ) : (
+                    <span className="atlas-card-meta">Not yet discovered</span>
+                  )}
                 </span>
               </button>
             )
@@ -357,3 +410,4 @@ function TrekLine({ tags }: { tags: AdventureTag[] }) {
     </em>
   )
 }
+

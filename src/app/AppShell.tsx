@@ -39,7 +39,8 @@ export function AppShell() {
       <a className="skip-link" href="#main">Skip to content</a>
       <nav className="tabbar" aria-label="Main">
         <span className="rail-mark" aria-hidden="true">
-          <Icon name="compass" size={28} />
+          <img src="/favicon.svg" alt="" width={40} height={40} />
+          <span>Charted</span>
         </span>
         {TABS.map((t) => (
           <NavLink key={t.to} to={t.to} end={t.end} className="tab">

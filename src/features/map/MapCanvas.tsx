@@ -6,6 +6,8 @@ import type { GameMap, MysteryMarker } from '../../../shared/types'
 import type { LivePosition } from '../../lib/useExploration'
 import { INDIA_BOUNDS, INDIA_LOCK_ZOOM, MAP_MIN_ZOOM, MAP_MAX_ZOOM, mapStyleUrl } from '../../lib/config'
 import { guardMysteries, poiLayerIds, pulseGlow, updateLayers, updatePosition } from './layers'
+import { highlightStates, tuneBasemap } from './basemap'
+import { MapSkeleton } from './MapSkeleton'
 import { visibleState, type Place } from './progress'
 
 export type Camera =
@@ -15,14 +17,15 @@ export type Camera =
   | { position: [number, number] }
   | { world: true }
 
+// A brighter blue rim of atmosphere round the globe, fading out as you zoom into India.
 const SKY = {
   'sky-color': '#0a1233',
-  'horizon-color': '#6fa8ff',
-  'fog-color': '#0b1638',
-  'sky-horizon-blend': 0.7,
-  'horizon-fog-blend': 0.6,
-  'fog-ground-blend': 0.85,
-  'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 4, 0.8, 7, 0],
+  'horizon-color': '#7fb8ff',
+  'fog-color': '#0d1a40',
+  'sky-horizon-blend': 0.6,
+  'horizon-fog-blend': 0.5,
+  'fog-ground-blend': 0.9,
+  'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 4, 0.85, 7, 0],
 } as const
 
 interface Props {
@@ -96,6 +99,7 @@ export default function MapCanvas({
       clearTimeout(timeout)
       map.setProjection({ type: 'globe' })
       map.setSky(SKY as unknown as Parameters<Map['setSky']>[0])
+      tuneBasemap(map)
       pois.current = poiLayerIds(map)
       setReady(map)
     })
@@ -149,6 +153,10 @@ export default function MapCanvas({
       tip.remove()
     })
     const stopGlow = pulseGlow(map, () => isActive.current)
+    for (const id of ['pins-far', 'mystery-dot']) {
+      map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'))
+      map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''))
+    }
     map.on('click', (e) => {
       if (!map.getLayer('pins')) return
       const { x, y } = e.point
@@ -157,7 +165,7 @@ export default function MapCanvas({
           [x - 8, y - 8],
           [x + 8, y + 8],
         ],
-        { layers: ['pins'] },
+        { layers: ['pins', 'pins-far', 'mystery-dot'].filter((id) => map.getLayer(id)) },
       )
       if (!hit) {
         const area = map.queryRenderedFeatures(e.point, { layers: ['areas-fill'] })[0]
@@ -224,7 +232,7 @@ export default function MapCanvas({
         offset: [0, -ready.getContainer().clientHeight * 0.17],
       })
     } else if ('world' in camera) {
-      ready.flyTo({ center: [60, 16], zoom: 0 })
+      ready.flyTo({ center: [60, 16], zoom: 0, duration: 2200 })
     } else if (camera.state) {
       const bounds = new LngLatBounds()
       all()
@@ -232,8 +240,10 @@ export default function MapCanvas({
         .forEach((d) => bounds.extend([d.lng, d.lat]))
       ready.fitBounds(bounds, { padding: 48, maxZoom: 9 })
     } else {
-      // All India frames India, not the whole globe; the World button shows the globe.
-      ready.fitBounds(INDIA_BOUNDS, { padding: 24 })
+      // All India frames India, not the whole globe; the World button shows the globe. A flight
+      // (not a slide) reads as descending from space; MapLibre jumps instead under reduced motion.
+      const india = ready.cameraForBounds(INDIA_BOUNDS, { padding: 24 })
+      if (india) ready.flyTo({ ...india, duration: 2600, curve: 1.3 })
     }
   }, [ready, camera])
 
@@ -249,6 +259,9 @@ export default function MapCanvas({
     }
   }, [ready, position])
   useEffect(() => (ready ? watchDistricts(ready, report) : undefined), [ready])
+  useEffect(() => {
+    if (ready) highlightStates(ready, game.stateTotals)
+  }, [ready, game.stateTotals])
   useEffect(() => {
     if (!ready) return
     const visited = new Set(game.discovered.map((d) => d.id))
@@ -267,6 +280,7 @@ export default function MapCanvas({
   return (
     <>
       <div className="atlas-map" ref={root} aria-label="World travel atlas" />
+      {!ready && <MapSkeleton />}
       {warning && (
         <small className="atlas-warning" role="status">
           {warning}
