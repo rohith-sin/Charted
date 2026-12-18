@@ -37,6 +37,14 @@
   box-shadow: 0 8px 24px -14px rgb(0 0 0 / 0.9);
   color: var(--ink);
 }
+/* Phones and slower devices (quality.ts): no live blur over the moving globe. A blurred control
+   re-samples the map under it on every frame; near-solid glass reads the same over dark space. */
+.explore:not([data-quality='full']) {
+  --ex-blur: none;
+  --ex-glass: rgb(15 17 23 / 0.86);
+}
+.explore:not([data-quality='full']) .ex-sheet { background: rgb(14 15 19 / 0.95); box-shadow: 0 -10px 24px -18px rgb(0 0 0 / 0.9); }
+.explore:not([data-quality='full']) .ex-filter-panel { background: rgb(17 18 22 / 0.97); }
 @media (prefers-reduced-transparency: reduce) {
   .explore :is(.ex-search, .ex-crumbs button, .ex-ctl, .ex-session, .ex-legend, .maplibregl-ctrl-group, .ex-sheet, .ex-filter-panel) {
     background: var(--ex-glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none;
@@ -343,6 +351,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ex-sheet, .ex-sheet-above, .ex-filter-panel, .ex-legend, .explore .maplibregl-ctrl-bottom-right, .ex-row, .ex-ctl { transition: none; animation: none; }
   .ex-session-live i { animation: none; }
+  .atlas-skeleton, .ex-stage .atlas-map { transition-duration: 1ms; }
 }
 
 /* ---------- Loading ---------- */
@@ -354,12 +363,29 @@
   place-items: center;
   pointer-events: none;
 }
+/* Crossfade: the canvas stays hidden (a tile-less globe reads as an empty ring) until its first
+   view has painted, then fades in over the still Earth, which is drawn at the same size. */
+.ex-stage .atlas-map { opacity: 0; transition: opacity 600ms ease; }
+.ex-stage .atlas-map.is-painted { opacity: 1; }
+.atlas-skeleton { transition: opacity 600ms ease; }
+.atlas-skeleton.is-fading { opacity: 0; }
+/* The night globe the map opens on: navy land and sea, lit from the upper left, with the blue
+   rim of atmosphere (the map's SKY horizon colour). Static and image-free. */
 .atlas-skeleton-globe {
-  width: min(46%, 300px);
+  /* The globe's size at zoom 0, where the map opens: close to MapLibre's from the viewport alone
+     (245 px on a 390 × 844 phone, 402 px at 1440 × 900), then set exactly once the style loads. */
+  width: var(--ex-globe, calc(70px + 0.142 * (100vw + 100dvh)));
+  transition: width 300ms ease;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, rgb(127 184 255 / 0.22), rgb(13 26 64 / 0.5) 60%, transparent 72%);
-  box-shadow: 0 0 40px rgb(127 184 255 / 0.18);
+  background:
+    radial-gradient(circle at 32% 28%, rgb(127 184 255 / 0.14), transparent 55%),
+    radial-gradient(closest-side, #19253d 0 70%, #121c31 90%, #0e1729 100%);
+  box-shadow:
+    inset -10px -14px 26px rgb(2 4 12 / 0.55),
+    0 0 0 1px rgb(127 184 255 / 0.4),
+    0 0 8px 1px rgb(127 184 255 / 0.4),
+    0 0 26px 4px rgb(80 130 230 / 0.16);
 }
 
 .district-info progress {

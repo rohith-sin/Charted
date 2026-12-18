@@ -50,7 +50,7 @@ it('uses complementary zoom ranges and a single district source for Tamil Nadu',
   }
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => ({ ok: true, json: async () => data })),
+    vi.fn(async () => ({ ok: true, headers: new Headers({ 'content-type': 'application/json' }), json: async () => data })),
   )
   const stop = watchDistricts(map, vi.fn(), loaded)
   try {

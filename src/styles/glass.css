@@ -489,6 +489,9 @@ body:has(.x-ui)::before, body:has(.x-ui)::after { display: none; }
 
 /* ======================================================================= Explore */
 /* The Explore tab draws itself (src/features/map/map.css): the globe runs under the floating rail. */
+/* Over the live globe on phones (MapPage sets data-solid-chrome; see map/quality.ts) the nav
+   drops its blur: blurring re-samples the map on every frame it draws. */
+[data-solid-chrome] .x-ui .lg-nav { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgb(24 24 27 / 0.94); }
 .x-ui .shell-main.shell-map { margin-left: 0; min-height: 0; }
 
 /* ======================================================================= Passport: a travel journal */
