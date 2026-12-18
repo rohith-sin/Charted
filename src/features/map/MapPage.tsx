@@ -1,12 +1,12 @@
 import { DISTRICT_ZOOM, STATE_ZOOM, type StateProgress } from './stateProgress'
 import { Sheet } from '../../components'
 import { milestones, palette, regionProgress, regionSites, districts } from '../../../shared/catalogue/atlas'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MysteryMarker } from '../../../shared/types'
 import { distanceM } from '../../../shared/game/geo'
 import { formatDistance } from '../../lib/checkInMessages'
 import { useExploration } from '../../lib/useExploration'
-import { LOCATION_API_KEY } from '../../lib/config'
+import { LOCATION_API_KEY, mapStyleUrl } from '../../lib/config'
 import { useReadyPlayer } from '../../lib/usePlayer'
 import { DemoBanner, ExploreButton, Icon, RarityBadge, Snowfall, Starfield, categoryIcon } from '../../components'
 import { formatFullDate } from '../passport/StampArt'
@@ -20,7 +20,21 @@ import type { Camera } from './MapCanvas'
 import { useFullscreen } from './useFullscreen'
 import { ExploreSheet, type SheetSnap } from './ExploreSheet'
 import { ExploreFilters } from './ExploreFilters'
+import { qualityFor, useMapQuality } from './quality'
 import './map.css'
+
+// Open the connection to Amazon Location while the map code downloads, so the style and first
+// tiles don't wait for a TLS handshake after it.
+if (LOCATION_API_KEY && typeof document !== 'undefined') {
+  const host = new URL(mapStyleUrl()).origin
+  if (!document.head.querySelector(`link[rel="preconnect"][href="${host}"]`)) {
+    const link = document.createElement('link')
+    link.rel = 'preconnect'
+    link.href = host
+    link.crossOrigin = 'anonymous'
+    document.head.append(link)
+  }
+}
 
 const MapCanvas = lazy(() => import('./MapCanvas'))
 const shortDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' })
@@ -132,10 +146,22 @@ export default function MapPage({ active = true }: { active?: boolean }) {
     setRegion('')
     setCamera({ world: true })
   }
-  function select(d: MysteryMarker) {
+  // Stable, so the memoised map isn't re-rendered by unrelated page state (typing, the sheet).
+  const select = useCallback((d: MysteryMarker) => {
     setSelected(d.markerId)
     setCamera({ place: d })
-  }
+  }, [])
+  const openDistrict = useCallback((id: string, name: string) => setArea({ id, name }), [])
+  const mapFailed = useCallback(() => setFailed(true), [])
+  const revealed = useCallback((id: string) => setReveals((r) => r.filter((x) => x !== id)), [])
+  const quality = qualityFor(useMapQuality())
+  // The nav floats over the map too: tell it to drop its blur while the globe is on screen.
+  const solidChrome = active && !list && canMap && !quality.animate
+  useEffect(() => {
+    if (!solidChrome) return
+    document.documentElement.dataset.solidChrome = ''
+    return () => void delete document.documentElement.dataset.solidChrome
+  }, [solidChrome])
   // Shared by the sheet's rows and the full list.
   const row = (d: Place, note?: string) => {
     const stamped = 'name' in d
@@ -183,7 +209,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
   const noMatch = <p className="ex-empty">No places match. <button type="button" className="ex-link" onClick={reset}>Clear filters</button></p>
 
   return (
-    <main className={'explore' + (showList ? ' is-list' : '')} data-sheet={snap}>
+    <main className={'explore' + (showList ? ' is-list' : '')} data-sheet={snap} data-quality={quality.level}>
       <div className="ex-top">
         {player.profile.isDemo && <DemoBanner />}
         <div className="ex-bar">
@@ -215,28 +241,30 @@ export default function MapPage({ active = true }: { active?: boolean }) {
         {session}
       </div>
 
-      {!showList && (
-        <div ref={stageRef} className={'ex-stage' + (fullscreen.active ? ' is-fullscreen' : '')}>
-          <Starfield />
+      {/* Kept mounted (hidden) under the list, so "Back to map" reuses the same MapLibre map. */}
+      {canMap && (
+        <div ref={stageRef} className={'ex-stage' + (fullscreen.active ? ' is-fullscreen' : '')} hidden={list}>
+          {/* A still sky on phones: the stars are painted once; only desktops twinkle and snow. */}
+          <Starfield twinkles={quality.animate ? 14 : 0} />
           <Suspense fallback={<MapSkeleton />}>
             <MapCanvas
               places={pins}
               game={map}
               onZoom={setZoom}
               onStateProgress={setStateCoverage}
-              onDistrict={(id, name) => setArea({ id, name })}
+              onDistrict={openDistrict}
               position={position}
               selected={selected}
               camera={camera}
               onSelect={select}
-              onFailure={() => setFailed(true)}
+              onFailure={mapFailed}
               onRegion={setRegion}
-              active={active}
+              active={active && !list}
               reveal={reveal}
-              onRevealed={(id) => setReveals((r) => r.filter((x) => x !== id))}
+              onRevealed={revealed}
             />
           </Suspense>
-          {active && <Snowfall flakes={16} className="atlas-snow" />}
+          {active && !list && quality.animate && <Snowfall flakes={16} className="atlas-snow" />}
           <div className="ex-crumbs">
             <button type="button" onClick={showWorld}>World</button>
             <button

@@ -1,6 +1,6 @@
 import { stateProgress, type StateProgress } from './stateProgress'
 import { watchDistricts, paintDistricts, stateInView } from './districts'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { memo, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Map, Popup, NavigationControl, LngLatBounds } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { DiscoveredPlace, GameMap, MysteryMarker } from '../../../shared/types'
@@ -11,6 +11,7 @@ import { REVEAL_RADIUS_M } from '../../../shared/game/circles'
 import { highlightStates, tuneBasemap } from './basemap'
 import { MapSkeleton } from './MapSkeleton'
 import { visibleState, type Place } from './progress'
+import { isDesktop, qualityFor, setMapQuality, useMapQuality, watchFrameRate } from './quality'
 
 export type Camera =
   | { district: readonly [number, number, number, number] }
@@ -48,7 +49,9 @@ interface Props {
   onRevealed?: (markerId: string) => void
 }
 
-export default function MapCanvas({
+export default memo(MapCanvas)
+
+function MapCanvas({
   active = true,
   places,
   game,
@@ -82,6 +85,19 @@ export default function MapCanvas({
   const region = useEffectEvent(onRegion)
   const fail = useEffectEvent(onFailure)
   const here = useEffectEvent(() => position)
+  // Rendering cost for this device (quality.ts): pixel ratio, globe or flat, animated or still.
+  const level = useMapQuality()
+  const quality = useRef(qualityFor(level))
+  // The static Earth preview stays over the canvas until the first tiles have painted, then fades.
+  const [painted, setPainted] = useState(false)
+  const [faded, setFaded] = useState(false)
+  // The real globe's size on screen, measured once the style loads, so the preview matches it.
+  const [globe, setGlobe] = useState<number>()
+  useEffect(() => {
+    if (!painted) return
+    const t = window.setTimeout(() => setFaded(true), 700)
+    return () => clearTimeout(t)
+  }, [painted])
 
   useEffect(() => {
     const scheme = matchMedia('(prefers-color-scheme: dark)')
@@ -98,6 +114,7 @@ export default function MapCanvas({
         minZoom: MAP_MIN_ZOOM,
         maxZoom: MAP_MAX_ZOOM,
         renderWorldCopies: false,
+        pixelRatio: quality.current.pixelRatio,
       })
     } catch {
       fail()
@@ -107,12 +124,26 @@ export default function MapCanvas({
     map.addControl(new NavigationControl({ showZoom: false }), 'top-right')
     map.on('style.load', () => {
       clearTimeout(timeout)
-      map.setProjection({ type: 'globe' })
+      map.setProjection({ type: quality.current.globe ? 'globe' : 'mercator' })
       map.setSky(SKY as unknown as Parameters<Map['setSky']>[0])
       tuneBasemap(map)
       pois.current = poiLayerIds(map)
       zoom(stateInView(map) ? map.getZoom() : 0)
       setReady(map)
+      if (quality.current.globe) {
+        // The globe's limb: points 90° either side of the centre, on the equator.
+        const { lng } = map.getCenter()
+        const width = map.project([lng + 89.9, 0]).x - map.project([lng - 89.9, 0]).x
+        if (width > 40) setGlobe(Math.round(width))
+      }
+      // Fade the preview once the first view has tiles, or after 2.5 s whatever happens.
+      const reveal = () => {
+        if (!map.areTilesLoaded()) return
+        map.off('render', reveal)
+        setPainted(true)
+      }
+      map.on('render', reveal)
+      window.setTimeout(() => setPainted(true), 2500)
     })
     map.on('error', (e) => {
       if (!map.getSource('charted') && !('sourceId' in e)) fail()
@@ -163,7 +194,19 @@ export default function MapCanvas({
       map.getCanvas().style.cursor = ''
       tip.remove()
     })
-    const stopGlow = pulseGlow(map, () => isActive.current)
+    // Rings pulse only where the device can afford it (desktop), never mid-gesture: each step is
+    // a repaint of the whole globe. Elsewhere they stay still and an idle map draws nothing.
+    // On desktop they also rest after 30 s with nobody touching the map, and wake on the next touch.
+    let lastUse = performance.now()
+    const used = () => void (lastUse = performance.now())
+    const container = map.getContainer()
+    for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown'] as const) container.addEventListener(type, used, { passive: true })
+    map.on('movestart', used)
+    const stopGlow = pulseGlow(
+      map,
+      () => isActive.current && quality.current.animate && !map.isMoving() && performance.now() - lastUse < 30000,
+    )
+    const stopWatch = watchFrameRate(map, () => quality.current.level, isDesktop(), setMapQuality)
     for (const id of ['pins-far', 'mystery-dot']) {
       map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'))
       map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''))
@@ -199,12 +242,24 @@ export default function MapCanvas({
     return () => {
       clearTimeout(timeout)
       stopGlow()
+      stopWatch()
+      for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown'] as const) container.removeEventListener(type, used)
       tip.remove()
       observer.disconnect()
       scheme.removeEventListener('change', change)
       map.remove()
     }
   }, [])
+
+  // A step down (measured slow frames): cheaper pixels first, then the flat map. Same instance.
+  useEffect(() => {
+    const next = qualityFor(level)
+    const was = quality.current
+    quality.current = next
+    if (!ready) return
+    if (next.pixelRatio !== was.pixelRatio) ready.setPixelRatio(next.pixelRatio)
+    if (next.globe !== was.globe) ready.setProjection({ type: next.globe ? 'globe' : 'mercator' })
+  }, [ready, level])
 
   useEffect(() => {
     if (ready) {
@@ -220,8 +275,10 @@ export default function MapCanvas({
     if (ready) updatePosition(ready, position)
   }, [ready, position])
 
+  // The opening move waits for the crossfade, so the still Earth hands over to a real globe of
+  // the same size and the descent to India plays on screen, not behind the preview.
   useEffect(() => {
-    if (!ready) return
+    if (!ready || !faded) return
     if ('district' in camera) {
       ready.fitBounds([...camera.district] as [number, number, number, number], {
         padding: 32,
@@ -256,7 +313,7 @@ export default function MapCanvas({
       const india = ready.cameraForBounds(INDIA_BOUNDS, { padding: 24 })
       if (india) ready.flyTo({ ...india, duration: 2600, curve: 1.3 })
     }
-  }, [ready, camera])
+  }, [ready, faded, camera])
 
   const located = useRef(false)
   useEffect(() => {
@@ -295,7 +352,33 @@ export default function MapCanvas({
     }
   }, [ready, revealId, active])
   const [boundaries, setBoundaries] = useState<import('geojson').FeatureCollection>()
-  useEffect(() => (ready ? watchDistricts(ready, report, setBoundaries) : undefined), [ready])
+  // District outlines are large (several MB): load them after the first view has drawn, when
+  // the browser is idle, so they never compete with the globe's own tiles and code.
+  useEffect(() => {
+    if (!ready) return
+    let stop: (() => void) | undefined
+    let cancel = () => {}
+    const start = () => {
+      stop = watchDistricts(ready, report, setBoundaries)
+    }
+    const later = () => {
+      // Safari has no requestIdleCallback.
+      if (typeof (window as Partial<Window>).requestIdleCallback === 'function') {
+        const id = requestIdleCallback(start, { timeout: 2500 })
+        cancel = () => cancelIdleCallback(id)
+      } else {
+        const id = window.setTimeout(start, 300)
+        cancel = () => clearTimeout(id)
+      }
+    }
+    if (ready.loaded()) later()
+    else ready.once('idle', later)
+    return () => {
+      ready.off('idle', later)
+      cancel()
+      stop?.()
+    }
+  }, [ready])
   useEffect(() => {
     if (!ready || !boundaries || !ready.getLayer('state-fill')) return
     const progress = stateProgress(boundaries, game.discovered, 'TN')
@@ -322,8 +405,8 @@ export default function MapCanvas({
   }, [ready, game.discovered])
   return (
     <>
-      <div className="atlas-map" ref={root} aria-label="World travel atlas" />
-      {!ready && <MapSkeleton />}
+      <div className={'atlas-map' + (painted ? ' is-painted' : '')} ref={root} aria-label="World travel atlas" />
+      {!faded && <MapSkeleton fading={painted} size={globe} />}
       {warning && (
         <small className="atlas-warning" role="status">
           {warning}

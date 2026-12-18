@@ -59,8 +59,17 @@ export function pulseGlow(map: Map, isActive: () => boolean) {
   const start = performance.now()
   let tick = 0
   const visible = { 'trek-glow': false, 'mystery-pulse': false }
+  let moving = false
   const timer = setInterval(() => {
-    if (document.hidden || !isActive() || !map.style) return
+    if (!map.style) return
+    if (document.hidden || !isActive()) {
+      // Paused (hidden, mid-gesture, idle, or a device that can't afford it): leave the rings
+      // as their still selves, not frozen half-faded, and draw nothing more.
+      if (moving) settle(map)
+      moving = false
+      return
+    }
+    moving = true
     if (tick++ % 10 === 0)
       for (const id of Object.keys(visible) as (keyof typeof visible)[])
         visible[id] = !!map.getLayer(id) && map.queryRenderedFeatures({ layers: [id] }).length > 0
@@ -78,6 +87,18 @@ export function pulseGlow(map: Map, isActive: () => boolean) {
     }
   }, 100)
   return () => clearInterval(timer)
+}
+
+/** The rings' still look: the paint they were added with in updateLayers. */
+function settle(map: Map) {
+  if (map.getLayer('trek-glow')) {
+    map.setPaintProperty('trek-glow', 'circle-opacity', 0.75)
+    map.setPaintProperty('trek-glow', 'circle-radius', 24)
+  }
+  if (map.getLayer('mystery-pulse')) {
+    map.setPaintProperty('mystery-pulse', 'circle-radius', ['interpolate', ['linear'], ['zoom'], 2.5, 6, 8, 12])
+    map.setPaintProperty('mystery-pulse', 'circle-stroke-opacity', 0.55)
+  }
 }
 
 export function updatePosition(map: Map, position: LivePosition | null) {

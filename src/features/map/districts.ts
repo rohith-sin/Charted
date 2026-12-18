@@ -33,11 +33,29 @@ export function normalize(data: import('geojson').FeatureCollection) {
   return { type: 'FeatureCollection' as const, features }
 }
 
+// The upstream file is ~9 MB (3.4 MB gzipped) and GitHub lets browsers keep it for only five
+// minutes, so a copy is kept in Cache Storage for a week rather than downloaded every visit.
+const CACHE = 'charted-districts-v1'
+const KEEP_MS = 7 * 864e5
+async function fetchKept(url: string, signal: AbortSignal) {
+  const store = 'caches' in globalThis ? await caches.open(CACHE).catch(() => undefined) : undefined
+  const hit = await store?.match(url).catch(() => undefined)
+  if (hit && Date.now() - Number(hit.headers.get('x-charted-saved') ?? 0) < KEEP_MS) return hit
+  const res = await fetch(url, { signal })
+  if (res.ok && store) {
+    const body = await res.clone().blob()
+    const headers = { 'content-type': 'application/json', 'x-charted-saved': String(Date.now()) }
+    void store.put(url, new Response(body, { headers })).catch(() => {})
+  }
+  return res
+}
+
 async function load(signal: AbortSignal) {
   for (const url of ['/tn-districts.geojson', boundaryUrl]) {
     try {
-      const res = await fetch(url, { signal })
-      if (res.ok) return normalize(await res.json())
+      const res = url === boundaryUrl ? await fetchKept(url, signal) : await fetch(url, { signal })
+      // A host with no local copy answers with the app's index.html: skip it without parsing.
+      if (res.ok && !/html/.test(res.headers.get('content-type') ?? '')) return normalize(await res.json())
     } catch {
       if (signal.aborted) return
     }
