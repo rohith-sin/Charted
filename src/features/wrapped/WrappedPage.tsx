@@ -166,7 +166,7 @@ export default function WrappedPage() {
 
   if (stats.places.length === 0) {
     return (
-      <div className="c4-wrapped-screen">
+      <div className="c4-wrapped-screen x-ui">
         {profile.isDemo && <DemoBanner />}
         <div className="c4-wrapped-container">
           <div className="c4-wrapped-bar">
@@ -192,7 +192,7 @@ export default function WrappedPage() {
   }
 
   return (
-    <div className="c4-wrapped-screen" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <div className="c4-wrapped-screen x-ui" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {profile.isDemo && <DemoBanner />}
 
       <svg className="c4-wrapped-topo" viewBox="0 0 400 800" preserveAspectRatio="none" aria-hidden="true">

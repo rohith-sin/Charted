@@ -70,7 +70,7 @@ export default function OnboardingPage() {
   const stepError = error?.step === step ? error.message : null
 
   return (
-    <main className="onboard">
+    <main className="onboard x-ui">
       <p className="onboard-progress">
         <span className="visually-hidden">Step {step} of 2</span>
         <span className="onboard-dots" aria-hidden="true">
