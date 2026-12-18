@@ -4,7 +4,7 @@ import { Map, Popup, NavigationControl, LngLatBounds } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { GameMap, MysteryMarker } from '../../../shared/types'
 import type { LivePosition } from '../../lib/useExploration'
-import { MAP_MIN_ZOOM, MAP_MAX_ZOOM, mapStyleUrl } from '../../lib/config'
+import { INDIA_BOUNDS, INDIA_LOCK_ZOOM, MAP_MIN_ZOOM, MAP_MAX_ZOOM, mapStyleUrl } from '../../lib/config'
 import { guardMysteries, poiLayerIds, pulseGlow, updateLayers, updatePosition } from './layers'
 import { visibleState, type Place } from './progress'
 
@@ -13,6 +13,7 @@ export type Camera =
   | { state: string }
   | { place: MysteryMarker }
   | { position: [number, number] }
+  | { world: true }
 
 const SKY = {
   'sky-color': '#0a1233',
@@ -29,7 +30,7 @@ interface Props {
   places: Place[]
   game: GameMap
   onDistrict: (id: string, name: string) => void
-  onZoom: (z: number) => void
+  onZoom?: (z: number) => void
   position: LivePosition | null
   selected?: string
   camera: Camera
@@ -59,7 +60,7 @@ export default function MapCanvas({
     isActive.current = active
   }, [active])
   const district = useEffectEvent(onDistrict)
-  const zoom = useEffectEvent(onZoom)
+  const zoom = useEffectEvent((z: number) => onZoom?.(z))
   const [warning, report] = useState('')
   const root = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState<Map>()
@@ -67,6 +68,7 @@ export default function MapCanvas({
   const all = useEffectEvent(() => [...game.discovered, ...game.mysteries])
   const region = useEffectEvent(onRegion)
   const fail = useEffectEvent(onFailure)
+  const here = useEffectEvent(() => position)
 
   useEffect(() => {
     const scheme = matchMedia('(prefers-color-scheme: dark)')
@@ -107,6 +109,7 @@ export default function MapCanvas({
     scheme.addEventListener('change', change)
     map.on('move', () => guardMysteries(map, privateAreas(), pois.current))
     map.on('moveend', () => {
+      keepOnIndia(map, here())
       zoom(map.getZoom())
       const bounds = map.getBounds()
       region(
@@ -220,6 +223,8 @@ export default function MapCanvas({
             : Math.min(13, Math.log2(6000000 / camera.place.radiusM)),
         offset: [0, -ready.getContainer().clientHeight * 0.17],
       })
+    } else if ('world' in camera) {
+      ready.flyTo({ center: [60, 16], zoom: 0 })
     } else if (camera.state) {
       const bounds = new LngLatBounds()
       all()
@@ -227,7 +232,8 @@ export default function MapCanvas({
         .forEach((d) => bounds.extend([d.lng, d.lat]))
       ready.fitBounds(bounds, { padding: 48, maxZoom: 9 })
     } else {
-      ready.flyTo({ center: [60, 16], zoom: 0 })
+      // All India frames India, not the whole globe; the World button shows the globe.
+      ready.fitBounds(INDIA_BOUNDS, { padding: 24 })
     }
   }, [ready, camera])
 
@@ -268,4 +274,16 @@ export default function MapCanvas({
       )}
     </>
   )
+}
+
+/* No maxBounds, so the globe can still show the whole Earth when zoomed out. Zoomed in to
+   country level, a map left outside India eases back to India's edge (and tiles stay on India),
+   unless it is showing the player's own position: someone abroad can still see where they are. */
+function keepOnIndia(map: Map, position: LivePosition | null) {
+  if (map.getZoom() < INDIA_LOCK_ZOOM) return
+  if (position && map.getBounds().contains([position.lng, position.lat])) return
+  const [[west, south], [east, north]] = INDIA_BOUNDS
+  const { lng, lat } = map.getCenter()
+  const clamped: [number, number] = [Math.min(east, Math.max(west, lng)), Math.min(north, Math.max(south, lat))]
+  if (Math.abs(clamped[0] - lng) > 1e-6 || Math.abs(clamped[1] - lat) > 1e-6) map.easeTo({ center: clamped, duration: 600 })
 }

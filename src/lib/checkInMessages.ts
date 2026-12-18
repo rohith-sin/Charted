@@ -18,6 +18,7 @@ export function checkInMessage(r: CheckInResult): string {
     case 'UNKNOWN_DESTINATION': return "This place isn't in the catalogue."
     case 'NO_PROFILE': return 'Finish setting up your profile first.'
     case 'NOTHING_NEARBY': return "There's nothing to discover right here. Keep exploring."
+    case 'DEMO_READ_ONLY': return "The demo account is read-only, so it can't collect stamps. Create your own account to discover places."
   }
 }
 

@@ -104,7 +104,7 @@ Feature styles live next to the feature (for example `src/features/map/map.css`,
 - **Player data:** `refresh()` never throws and never replaces loaded data with an error: on failure the last good data stays and `stale` is true. `applyDiscovery(result)` applies a verified discovery at once. The last good data is cached in IndexedDB per user and cleared on sign-out.
 - **Catalogue as data:** the backend reads destinations and badge rules from the Catalogue table (`npm run sync:catalogue -- --env <name>`), falling back to the bundled `shared/` catalogue. See `amplify/functions/_shared/catalogue.ts`.
 - **Game rules:** `shared/game/xp.ts` (XP, levels, titles) is shared. Badge rules (`shared/game/achievements.ts`) are server-only; the app reads badges and progress from `map.achievements`.
-- **Map:** `mapStyleUrl()`, `INDIA_BOUNDS`, `MAP_MIN_ZOOM` and `MAP_MAX_ZOOM` in `src/lib/config.ts`.
+- **Map:** `mapStyleUrl()`, `INDIA_BOUNDS`, `INDIA_LOCK_ZOOM`, `MAP_MIN_ZOOM` and `MAP_MAX_ZOOM` in `src/lib/config.ts`.
 - **Routes** (in `src/app/router.tsx`): `/welcome`, `/signin`, `/u/:handle` (public); `/onboarding`; `/` map, `/passport`, `/achievements`, `/me` (tab bar); `/wrapped` (full screen).
 
 ## Getting set up (each developer, once)
@@ -139,7 +139,7 @@ Then run `npm run dev` and open http://localhost:5173.
 
 ### Tasks
 1. ~~Deploy the foundation to the `rohith` sandbox~~ **Done 17 Dec.** `node scripts/smoke-test.mjs --confirm` runs the end-to-end checks (58 since the discovery contract; all pass); rerun it after every backend change.
-2. ~~Create the shared map API key~~ **Done 17 Dec:** `charted-maps`, `geo-maps:GetTile` only, referers `localhost:5173`, `127.0.0.1:5173` and `*.amplifyapp.com`, expires 31 Jan 2027.
+2. ~~Create the shared map API key~~ **Done 17 Dec:** `charted-maps`, `geo-maps:GetTile` only, expires 31 Jan 2027. **Narrowed 18 Dec** to `localhost:5173`, `127.0.0.1:5173` and `https://main.d3pw425ybb5a2q.amplifyapp.com` (other `*.amplifyapp.com` sites now get 403).
 3. ~~Security check~~ **Done 17 Dec** (smoke test, plus the guest role allows only `getPublicProfile`).
 4. ~~Demo seed script~~ **Done 17 Dec** (PR #4, seeded into `rohith`).
 5. ~~Hardening~~ **Done 17 Dec** (all error states in the smoke test; log retention script).
@@ -150,10 +150,15 @@ Then run `npm run dev` and open http://localhost:5173.
    - **Leak guards:** a server-only catalogue, a bundle-leak check and a lint import ban.
    - **Migration:** the placeholder screens.
    - Then a sandbox deploy (approval) and the smoke test, extended to discovery.
-7. **Demo environment** (**moved to Friday evening**, approval needed): phone GPS needs HTTPS.
+7. ~~Demo environment~~ **Done 18 Dec:** https://main.d3pw425ybb5a2q.amplifyapp.com (Amplify app `d3pw425ybb5a2q`, `ap-southeast-2`).
    - **Prepared** (hosting PR): `amplify.yml` (Node 22, `npm install` not `npm ci`), `customHttp.yml`, the SPA rewrite in `scripts/hosting/custom-rules.json`, and the step-by-step guide in [`docs/HOSTING.md`](docs/HOSTING.md).
-   - Amplify Hosting connected to `main`, with `VITE_LOCATION_API_KEY` set.
-   - Seed the demo account there, and narrow the map key's allowed origins to the app's URL.
+   - ~~Amplify Hosting connected to `main`, with `VITE_LOCATION_API_KEY` set~~ **Done.** Builds 1–3 succeeded (latest `cf25cdd`); every push to `main` redeploys.
+   - ~~SPA rewrite rule~~ **Done:** the live rule matches `scripts/hosting/custom-rules.json`; app routes and `/u/<handle>` survive a refresh, missing files return 404. Security headers from `customHttp.yml` verified.
+   - ~~Narrow the map key's allowed origins to the app's URL~~ **Done** (task 2).
+   - ~~7-day log retention~~ **Done:** all 8 Lambda log groups of the `main` stacks.
+   - ~~Seed the demo account~~ **Done:** `@charted_demo`, 12 stamps in 12 states, 7 badges, 5,450 XP, level 10. Public profile verified signed out and after a refresh.
+   - ~~Production smoke test~~ **Done:** 64 checks passed; demo account unchanged; no test users left.
+   - **Still open:** sync the Catalogue table (`npm run sync:catalogue -- --env main`, dry run first; until then the bundled catalogue is used), the real-phone checks in task 8, and removing the temporary `charted-demo-setup` policy and `carted-claude` access keys.
 8. **Integration and security testing (Saturday 14:00):** run the integration checklist below on real phones over HTTPS, and triage bugs to their owners.
 9. **Optional, only after checkpoint 2:** friends (`Friendship` model plus `sendFriendRequest` and `respondFriendRequest`).
 
@@ -221,7 +226,7 @@ Then run `npm run dev` and open http://localhost:5173.
    - Only CC0, public-domain, CC BY or CC BY-SA files. Check each file page and copy the author exactly.
    - Leave `image` out rather than use anything unclear. The catalogue is **server-only**: never import it from `src/`.
 3. **Map:** replace the temporary list in `MapPage.tsx` with MapLibre GL:
-   - **Base map:** the style from `mapStyleUrl()`, which uses the India political view; light or dark following the system. `maxBounds: INDIA_BOUNDS`, zoom limits from config, keep the attribution visible.
+   - **Base map:** the style from `mapStyleUrl()`, which uses the India political view; light or dark following the system. no `maxBounds`, so the globe can show the whole Earth, but from `INDIA_LOCK_ZOOM` in the map eases back inside `INDIA_BOUNDS`; zoom limits from config, keep the attribution visible.
    - **Fog:** `fogOfWar(map.discovered, map.revealRadiusM)` as a grey `fill` layer **inserted before the style's first `symbol` layer**, so road and place labels stay readable over the fog. Update its source when `map` changes.
    - **Markers:** `?` markers from `map.mysteries` and real rarity-coloured markers from `map.discovered`. On discovery, animate the marker with the same `markerId` from `?` to real.
    - **User dot:** `useExploration().position`, with an accuracy circle.
@@ -269,9 +274,10 @@ Then run `npm run dev` and open http://localhost:5173.
 ## Integration checklist (Saturday 14:00)
 - [ ] New user: sign up → onboarding → consent → Start exploring → DevTools location next to a `?` → fog clears, marker flips, discovery overlay → passport, badges and Me all updated
 - [ ] Refresh and sign in on another device: discoveries and revealed areas are still there
-- [ ] `npm run check:bundle` passes: no destination names in the app bundle
-- [ ] Public profile opens signed out; a private profile shows "No public passport here"
+- [x] `npm run check:bundle` passes: no destination names in the app bundle (local and in every production build, 18 Dec)
+- [ ] Public profile opens signed out; a private profile shows "No public passport here" (signed-out `/u/charted_demo` verified 18 Dec; private profile not yet checked)
 - [ ] Wrapped shares an image and a link
-- [ ] Demo account seeded on the demo environment and labelled on every screen
-- [ ] `npm run check` passes on `main`
+- [x] Demo account seeded on the demo environment (18 Dec)
+- [ ] Demo banner shown on every signed-in screen (verified on the public profile so far)
+- [x] `npm run check` passes on `main` (`cf25cdd`, 18 Dec: 174 tests; GitHub CI green)
 - [ ] AWS spend checked in Billing; unused sandboxes deleted after the demo

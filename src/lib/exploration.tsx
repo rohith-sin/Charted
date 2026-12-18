@@ -113,7 +113,7 @@ export function ExplorationProvider({ children }: { children: ReactNode }) {
       } else if (result.status === 'RATE_LIMITED') {
         pausedUntil.current = Date.now() + RATE_LIMIT_PAUSE_MS
         setNotice(checkInMessage(result))
-      } else if (result.status === 'NO_PROFILE') {
+      } else if (result.status === 'NO_PROFILE' || result.status === 'DEMO_READ_ONLY') {
         stopTracking(checkInMessage(result))
       } else {
         setNotice(checkInMessage(result))
