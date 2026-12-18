@@ -1,11 +1,11 @@
 import { watchDistricts, paintDistricts } from './districts'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { Map, NavigationControl, LngLatBounds } from 'maplibre-gl'
+import { Map, Popup, NavigationControl, LngLatBounds } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { GameMap, MysteryMarker } from '../../../shared/types'
 import type { LivePosition } from '../../lib/useExploration'
 import { MAP_MIN_ZOOM, MAP_MAX_ZOOM, mapStyleUrl } from '../../lib/config'
-import { updateLayers, updatePosition } from './layers'
+import { guardMysteries, poiLayerIds, pulseGlow, updateLayers, updatePosition } from './layers'
 import { visibleState, type Place } from './progress'
 
 export type Camera =
@@ -14,7 +14,18 @@ export type Camera =
   | { place: MysteryMarker }
   | { position: [number, number] }
 
+const SKY = {
+  'sky-color': '#0a1233',
+  'horizon-color': '#6fa8ff',
+  'fog-color': '#0b1638',
+  'sky-horizon-blend': 0.7,
+  'horizon-fog-blend': 0.6,
+  'fog-ground-blend': 0.85,
+  'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 4, 0.8, 7, 0],
+} as const
+
 interface Props {
+  active?: boolean
   places: Place[]
   game: GameMap
   onDistrict: (id: string, name: string) => void
@@ -28,6 +39,7 @@ interface Props {
 }
 
 export default function MapCanvas({
+  active = true,
   places,
   game,
   onDistrict,
@@ -40,6 +52,12 @@ export default function MapCanvas({
   onRegion,
   onFailure,
 }: Props) {
+  const privateAreas = useEffectEvent(() => game.mysteries.filter((m) => !m.label))
+  const pois = useRef<string[]>([])
+  const isActive = useRef(active)
+  useEffect(() => {
+    isActive.current = active
+  }, [active])
   const district = useEffectEvent(onDistrict)
   const zoom = useEffectEvent(onZoom)
   const [warning, report] = useState('')
@@ -52,7 +70,8 @@ export default function MapCanvas({
 
   useEffect(() => {
     const scheme = matchMedia('(prefers-color-scheme: dark)')
-    const style = () => mapStyleUrl(scheme.matches ? 'Dark' : 'Light')
+    const style = () =>
+      mapStyleUrl(document.documentElement.dataset.theme === 'cosmos' || scheme.matches ? 'Dark' : 'Light')
     let map: Map
     try {
       map = new Map({
@@ -73,6 +92,9 @@ export default function MapCanvas({
     map.addControl(new NavigationControl({ showZoom: false }), 'top-right')
     map.on('style.load', () => {
       clearTimeout(timeout)
+      map.setProjection({ type: 'globe' })
+      map.setSky(SKY as unknown as Parameters<Map['setSky']>[0])
+      pois.current = poiLayerIds(map)
       setReady(map)
     })
     map.on('error', (e) => {
@@ -83,6 +105,7 @@ export default function MapCanvas({
       map.setStyle(style(), { diff: false })
     }
     scheme.addEventListener('change', change)
+    map.on('move', () => guardMysteries(map, privateAreas(), pois.current))
     map.on('moveend', () => {
       zoom(map.getZoom())
       const bounds = map.getBounds()
@@ -93,6 +116,36 @@ export default function MapCanvas({
         ),
       )
     })
+    const tip = new Popup({
+      closeButton: false,
+      closeOnClick: false,
+      className: 'trek-tip',
+      offset: [0, -12],
+      maxWidth: '260px',
+    })
+    map.on('mousemove', 'pins', (e) => {
+      map.getCanvas().style.cursor = 'pointer'
+      const f = e.features?.[0]
+      if (!f?.properties.adventure || f.geometry.type !== 'Point') {
+        tip.remove()
+        return
+      }
+      const body = document.createElement('div')
+      const name = document.createElement('strong')
+      name.textContent = String(f.properties.label)
+      const badges = document.createElement('span')
+      badges.textContent = String(f.properties.badges)
+      body.append(name, badges)
+      tip
+        .setLngLat(f.geometry.coordinates as [number, number])
+        .setDOMContent(body)
+        .addTo(map)
+    })
+    map.on('mouseleave', 'pins', () => {
+      map.getCanvas().style.cursor = ''
+      tip.remove()
+    })
+    const stopGlow = pulseGlow(map, () => isActive.current)
     map.on('click', (e) => {
       if (!map.getLayer('pins')) return
       const { x, y } = e.point
@@ -104,6 +157,12 @@ export default function MapCanvas({
         { layers: ['pins'] },
       )
       if (!hit) {
+        const area = map.queryRenderedFeatures(e.point, { layers: ['areas-fill'] })[0]
+        const target = area && all().find((p) => p.markerId === area.properties.id)
+        if (target) {
+          choose(target)
+          return
+        }
         if (map.getLayer('district-fill')) {
           const f = map.queryRenderedFeatures(e.point, { layers: ['district-fill'] })[0]
           if (f) district(f.properties.id, f.properties.name)
@@ -117,6 +176,8 @@ export default function MapCanvas({
     observer.observe(root.current!)
     return () => {
       clearTimeout(timeout)
+      stopGlow()
+      tip.remove()
       observer.disconnect()
       scheme.removeEventListener('change', change)
       map.remove()
@@ -124,7 +185,14 @@ export default function MapCanvas({
   }, [])
 
   useEffect(() => {
-    if (ready) updateLayers(ready, places, selected)
+    if (ready) {
+      updateLayers(ready, places, selected)
+      guardMysteries(
+        ready,
+        game.mysteries.filter((m) => !m.label),
+        pois.current,
+      )
+    }
   }, [ready, places, game, selected])
   useEffect(() => {
     if (ready) updatePosition(ready, position)
@@ -146,7 +214,10 @@ export default function MapCanvas({
     if ('place' in camera) {
       ready.flyTo({
         center: [camera.place.lng, camera.place.lat],
-        zoom: 13,
+        zoom:
+          'name' in camera.place || camera.place.label
+            ? 13
+            : Math.min(13, Math.log2(6000000 / camera.place.radiusM)),
         offset: [0, -ready.getContainer().clientHeight * 0.17],
       })
     } else if (camera.state) {

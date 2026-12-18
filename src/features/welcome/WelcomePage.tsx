@@ -1,6 +1,6 @@
 import { useAuthenticator } from '@aws-amplify/ui-react'
 import { Navigate } from 'react-router'
-import { Icon, LinkButton } from '../../components'
+import { Icon, LinkButton, Snowfall, Starfield } from '../../components'
 import { AtlasArt } from './AtlasArt'
 import './welcome.css'
 
@@ -18,6 +18,10 @@ export default function WelcomePage() {
   if (authStatus === 'authenticated') return <Navigate to="/" replace />
   return (
     <main className="welcome">
+      <div className="welcome-sky" aria-hidden="true">
+        <Starfield density={0.8} twinkles={18} />
+        <Snowfall flakes={28} />
+      </div>
       <p className="brand-mark welcome-brand"><Icon name="compass" size={28} />Charted</p>
 
       <div className="welcome-art">

@@ -8,9 +8,12 @@ import { formatDistance } from '../../lib/checkInMessages'
 import { useExploration } from '../../lib/useExploration'
 import { LOCATION_API_KEY } from '../../lib/config'
 import { useReadyPlayer } from '../../lib/usePlayer'
-import { DemoBanner, ExploreButton, Icon, XpBadge, categoryIcon } from '../../components'
+import { DemoBanner, ExploreButton, Icon, Snowfall, Starfield, XpBadge, categoryIcon } from '../../components'
 import { matches, previewCards, progress, stateName, type Filter, type Place } from './progress'
 import { DestinationSheet } from './DestinationSheet'
+import { WinterBanner } from './WinterBanner'
+import { ADVENTURE_BADGES, adventureBadges, badgeLine } from './adventure'
+import type { AdventureTag } from '../../../shared/types'
 import type { Camera } from './MapCanvas'
 import './map.css'
 
@@ -25,7 +28,11 @@ const categories = {
 }
 const filters: Filter[] = ['All', 'Visited', 'Undiscovered']
 
-export default function MapPage() {
+/**
+ * The Explore tab. AppShell keeps it mounted after the first visit (hidden on other tabs), so
+ * the MapLibre map, its style and tiles survive tab switches; `active` is false while hidden.
+ */
+export default function MapPage({ active = true }: { active?: boolean }) {
   const player = useReadyPlayer()
   const { map } = player
   const ex = useExploration()
@@ -39,6 +46,7 @@ export default function MapPage() {
   const discovery = ex.discoveries[0]
   const places = useMemo<Place[]>(() => [...map.discovered, ...map.mysteries], [map])
   const stats = useMemo(() => progress(map), [map])
+  const adventures = useMemo(() => map.discovered.filter((d) => adventureBadges(d).length).length, [map])
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [filter, setFilter] = useState<Filter>('All')
@@ -49,7 +57,8 @@ export default function MapPage() {
   const [list, setList] = useState(false)
   const [failed, setFailed] = useState(false)
   const [selected, setSelected] = useState<string>()
-  if (discovery && selected) setSelected(undefined)
+  // No place sheet over a discovery, or while the tab is hidden.
+  if ((discovery || !active) && selected) setSelected(undefined)
   const place = places.find((d) => d.markerId === selected)
   const canMap = Boolean(LOCATION_API_KEY) && !failed && navigator.onLine
   const showList = list || !canMap
@@ -148,7 +157,9 @@ export default function MapPage() {
         {ex.status !== 'idle' && (
           <span role="status">
             {ex.status === 'starting' ? 'Locating…' : 'Exploring'}
-            {ex.nearestMysteryM != null && ' · nearest attraction ' + formatDistance(ex.nearestMysteryM)}
+            {ex.inSearchArea
+              ? ' · in a search area'
+              : ex.nearestMysteryM != null && ' · nearest search area ' + formatDistance(ex.nearestMysteryM)}
             {ex.verifying && ' · verifying…'}
           </span>
         )}
@@ -179,7 +190,8 @@ export default function MapPage() {
       </div>
       {!showList && (
         <div className="atlas-stage">
-          <Suspense fallback={<p>Opening atlas…</p>}>
+          <Starfield />
+          <Suspense fallback={<p className="atlas-opening">Opening atlas…</p>}>
             <MapCanvas
               places={pins}
               game={map}
@@ -191,8 +203,10 @@ export default function MapPage() {
               onSelect={select}
               onFailure={() => setFailed(true)}
               onRegion={setRegion}
+              active={active}
             />
           </Suspense>
+          {active && <Snowfall flakes={16} className="atlas-snow" />}
           <button className="atlas-home" onClick={reset}>
             ↖ World
           </button>
@@ -221,8 +235,9 @@ export default function MapPage() {
             : stats.charted + (stats.charted === 1 ? ' state or UT charted' : ' states and UTs charted')}
         </h1>
         <p>
-          {group?.count ?? map.discovered.length} of {group?.total ?? places.length} destinations discovered
+          {group?.count ?? map.discovered.length} of {group?.total ?? stats.total} destinations discovered
         </p>
+        <WinterBanner charted={adventures} />
         <div className="atlas-cards">
           {cards.map((d) => (
             <button key={d.markerId} onClick={() => select(d)}>
@@ -240,11 +255,12 @@ export default function MapPage() {
                     />
                   )}
                   <strong>{d.name}</strong>
+                  <TrekLine tags={adventureBadges(d)} />
                 </>
               ) : (
                 <>
                   <span aria-hidden="true">○</span>
-                  <strong>{d.label ?? 'Attraction'}</strong>
+                  <strong>{d.label ?? 'Search area'}</strong>
                 </>
               )}
               <small>{stateName(d.stateCode)}</small>
@@ -253,7 +269,7 @@ export default function MapPage() {
           {!cards.length && <button onClick={reset}>No matches · Clear filters</button>}
         </div>
       </section>
-      <Sheet title={area?.name ?? ''} open={!!area && !discovery} onClose={() => setArea(undefined)}>
+      <Sheet title={area?.name ?? ''} open={active && !!area && !discovery} onClose={() => setArea(undefined)}>
         <section className="district-info">
           <small>Tamil Nadu · India</small>
           {current.percent === null ? (
@@ -313,5 +329,15 @@ export default function MapPage() {
         />
       )}
     </main>
+  )
+}
+
+/** The first adventure badge on a list card; all of them in its tooltip. */
+function TrekLine({ tags }: { tags: AdventureTag[] }) {
+  if (!tags.length) return null
+  return (
+    <em className="atlas-card-trek" title={badgeLine(tags)}>
+      <Icon name="mountain" size={14} /> {ADVENTURE_BADGES[tags[0]].label}
+    </em>
   )
 }

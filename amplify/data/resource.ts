@@ -9,7 +9,7 @@ import { profile } from '../functions/profile/resource'
 //   input and writes DynamoDB itself (see amplify/backend.ts for the table grants).
 // - Other people's data is served only by getPublicProfile, which honours isPublic and
 //   never returns coordinates.
-// - Unvisited attractions include public labels, categories and geometry.
+// - Only public district sites expose labels and precise geometry. Other sites retain masked search areas.
 
 const schema = a.schema({
   Rarity: a.enum(['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY']),
@@ -100,9 +100,10 @@ const schema = a.schema({
     license: a.string().required(),
   }),
 
-  /** An undiscovered place: deliberately nothing that names it. */
+  /** Unlabelled entries carry a masked search area. Labelled entries are public district sites. */
   MysteryMarker: a.customType({
-    label: a.string(), kind: a.string(),
+    label: a.string(),
+    kind: a.string(),
     markerId: a.string().required(),
     lat: a.float().required(),
     lng: a.float().required(),
@@ -123,6 +124,7 @@ const schema = a.schema({
     rarity: a.string().required(),
     blurb: a.string().required(),
     unesco: a.boolean().required(),
+    adventure: a.string().required().array(),
     image: a.ref('DestinationImage'),
     visitedAt: a.string().required(),
     xpAwarded: a.integer().required(),
@@ -141,11 +143,21 @@ const schema = a.schema({
     target: a.integer().required(),
   }),
 
+  StateTotal: a.customType({
+    stateCode: a.string().required(),
+    total: a.integer().required(),
+    discovered: a.integer().required(),
+  }),
+
   GameMap: a.customType({
     mysteries: a.ref('MysteryMarker').required().array().required(),
     discovered: a.ref('DiscoveredPlace').required().array().required(),
     achievements: a.ref('AchievementView').required().array().required(),
     revealRadiusM: a.integer().required(),
+    /** Per-state counts over the whole catalogue, so screens never depend on the full mystery list. */
+    stateTotals: a.ref('StateTotal').required().array().required(),
+    /** True when mysteries were limited to the requested bounding box. */
+    scoped: a.boolean().required(),
   }),
 
   SaveProfileResult: a.customType({
@@ -207,9 +219,13 @@ const schema = a.schema({
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(checkIn)),
 
-  /** The caller's map: "?" markers, discovered places and badge progress. */
+  /**
+   * The caller's map: "?" markers, discovered places and badge progress. Pass all four bounds
+   * to get only the mysteries whose search area overlaps that box (for large catalogues).
+   */
   getMap: a
     .query()
+    .arguments({ west: a.float(), south: a.float(), east: a.float(), north: a.float() })
     .returns(a.ref('GameMap'))
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(checkIn)),

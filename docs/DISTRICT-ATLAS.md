@@ -1,6 +1,6 @@
 ﻿# District atlas pilot
 
-The app runs in a mobile browser on Android. Use the setup in [SETUP.md](SETUP.md) and the existing Amazon Location key in .env.local. Deploy the branch's Amplify sandbox before testing so amplify_outputs.json, the getMap schema and the Lambda catalogue agree. No new credential, table, package or paid API is required. Existing AWS usage charges still apply.
+The app runs in a mobile browser on Android. Use the setup in [SETUP.md](SETUP.md) and the existing Amazon Location key in .env.local. Deploy the branch's Amplify sandbox before testing so amplify_outputs.json, the getMap schema and the Lambda catalogue agree. Use the existing deployment instructions for MARKER_SECRET and sync the merged catalogue with npm run sync:catalogue after deployment. No additional paid API is required for the district overlay. Existing AWS usage charges still apply.
 
 ## Coverage
 
@@ -31,6 +31,6 @@ Mapcarta coordinates use OpenStreetMap contributor data. Check visitor access an
 
 - shared/catalogue/atlas.ts holds the regional hierarchy, attraction data, thresholds and progress functions.
 - shared/game/achievements.ts and verify.ts feed the existing transactional Lambda award path. Visit.visitedAt and UserAchievement.unlockedAt provide history.
-- amplify/data/resource.ts and amplify/functions/check-in/game-map.ts publish names and categories through the existing unvisited marker field.
+- amplify/data/resource.ts and amplify/functions/check-in/game-map.ts publish names and categories for the pilot only through the existing unvisited marker field.
 - src/features/map contains the MapLibre camera, district overlays, sheet, controls and dev simulation.
-- src/lib/player.tsx restores account snapshots. scripts/atlas-sw.js and vite.config.ts cache the application shell.
+- src/lib/player.tsx restores account snapshots. src/pwa/sw.js and vite.config.ts cache the application shell.

@@ -21,6 +21,8 @@ export function preview(data: PlayerData, user: string) {
       image: null,
       unesco: false,
     }
+    const total = data.map.stateTotals.find(t => t.stateCode === a.stateCode)
+    if (total) total.discovered = Math.min(total.discovered + 1, total.total)
     data.map.discovered.push(p)
     data.stamps.push({ ...p, destinationId: a.id })
   }

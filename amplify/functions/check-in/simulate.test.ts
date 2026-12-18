@@ -1,4 +1,6 @@
-﻿import { expect, it, vi } from 'vitest'
+import { makeCatalogue } from '../_shared/catalogue'
+import { ACHIEVEMENTS } from '../../../shared/game/achievements'
+import { expect, it, vi } from 'vitest'
 import { preview, simulate } from '../../../src/features/map/simulate'
 import { attractions } from '../../../shared/catalogue/atlas'
 import { buildGameMap } from './game-map'
@@ -13,7 +15,7 @@ it('restores local visits per user and leaves the server snapshot intact', () =>
   try {
     const snapshot = (): PlayerData => ({
       profile: null,
-      map: buildGameMap(attractions, [], []),
+      map: buildGameMap(makeCatalogue(attractions, ACHIEVEMENTS, 'bundled'), [], [], 'test-key'),
       stamps: [],
       achievementIds: [],
     })

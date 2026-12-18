@@ -7,10 +7,13 @@ import '@aws-amplify/ui-react/styles.css'
 // Written by `npx ampx sandbox`; git-ignored. Deploy your sandbox once before `npm run dev`.
 import outputs from '../amplify_outputs.json'
 import { router } from './app/router'
+import { registerServiceWorker } from './pwa/register'
 import './styles/tokens.css'
 import './styles/global.css'
+import './styles/cosmos.css'
 
 Amplify.configure(outputs)
+registerServiceWorker()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -19,7 +22,3 @@ createRoot(document.getElementById('root')!).render(
     </Authenticator.Provider>
   </StrictMode>,
 )
-
-if(import.meta.env.PROD && 'serviceWorker' in navigator){
- void navigator.serviceWorker.register('/atlas-sw.js').catch(()=>{/* Storage unavailable */})
-}

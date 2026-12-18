@@ -173,3 +173,10 @@ The whole demo environment should stay **well under $5** of the $100 credits. Ex
   1. Delete the Amplify app (`aws amplify delete-app --app-id ...`).
   2. Check CloudFormation for any remaining `amplify-<app-id>-main-branch-*` stacks and delete them.
   3. Delete the service role if you created it yourself, and the sandboxes (`npm run sandbox:delete -- --identifier <name> --profile charted`).
+
+## Offline app, secrets and region (hardening)
+
+- **Installable and offline.** `public/manifest.webmanifest` and the icons in `public/icons/` make the app installable. The build emits `/sw.js` (from `src/pwa/sw.js`, see `vite.config.ts`), which precaches the app shell, so the installed app opens without signal and shows the passport cached in IndexedDB. `customHttp.yml` serves `/sw.js` and the manifest with `no-cache`, so a deploy reaches phones on their next visit. Map tiles and API calls are never cached by the service worker.
+- **`MARKER_SECRET`** (optional). The check-in function keys `?` marker ids and search-area offsets with a secret. By default it's the random id inside the data stack's ARN: stable for the life of the environment and never sent to clients. To pin it, set `MARKER_SECRET` in the Amplify branch's environment variables *before* the first deploy. Changing it later moves every search circle, so don't.
+- **Catalogue table.** Each environment has its own Catalogue table. After the first deploy, fill it with `npm run sync:catalogue -- --env <branch> --confirm`. Until then the functions use the catalogue bundled from `shared/`, so nothing breaks.
+- **Region.** API calls from India go to Sydney (`ap-southeast-2`) because this account can only use that Region. When the project moves to an account without that limit, deploy the backend to `ap-south-1` (Mumbai): it's a new environment, not a migration of data, so plan to re-seed the catalogue and demo account there.

@@ -54,6 +54,10 @@ docs/        setup, design, hosting and per-developer prompts
 | `npm run lint` | oxlint |
 | `npm run sandbox` | Deploy your personal backend sandbox (pass `-- --identifier <yourname>`) |
 | `npm run sandbox:delete` | Delete your sandbox (do this at the end of each day) |
+| `npm run check` | Typecheck, lint, unit tests, build and the bundle leak check (what CI runs) |
+| `npm run test:e2e` | Playwright end-to-end tests ([docs/TESTING.md](docs/TESTING.md)) |
+| `npm run sync:catalogue -- --env <name>` | Validate and sync `shared/` destinations and badges into an environment's Catalogue table (dry run; add `--confirm`) |
+| `npm run icons` | Regenerate the app icons in `public/icons/` |
 
 ## Meet the team
 
@@ -74,4 +78,5 @@ Four developers, four days, and one shared AWS account with $100 in credits.
 | [docs/SETUP.md](docs/SETUP.md) | Tools, the shared AWS account, the `charted` profile, sandboxes and cost guardrails |
 | [docs/DESIGN.md](docs/DESIGN.md) | The vintage-atlas design system, with [seven reference mockups](docs/design-references/) |
 | [docs/HOSTING.md](docs/HOSTING.md) | Amplify Hosting for `main`: build, environment variables, setup, errors and costs |
+| [docs/TESTING.md](docs/TESTING.md) | Unit tests, CI, Playwright end-to-end tests and the backend smoke test |
 | [docs/prompts/](docs/prompts/README.md) | Claude Code prompts: [Rohith](docs/prompts/rohith-backend.md), [Sachin](docs/prompts/sachin-design.md), [Jeevan](docs/prompts/jeevan-maps.md), [Devesh](docs/prompts/devesh-progression.md) |

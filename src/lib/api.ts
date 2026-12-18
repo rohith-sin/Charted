@@ -1,6 +1,6 @@
 import { generateClient } from 'aws-amplify/data'
 import type { Schema } from '../../amplify/data/resource'
-import type { CheckInInput, CheckInResult, GameMap, PositionInput, PublicProfile, Stamp } from '../../shared/types'
+import type { Bbox, CheckInInput, CheckInResult, GameMap, PositionInput, PublicProfile, Stamp } from '../../shared/types'
 
 // The only module that talks to the backend. Owned by Developer 1. Screens import these
 // functions; they never call generateClient themselves.
@@ -40,11 +40,15 @@ export interface PlayerData {
   achievementIds: string[]
 }
 
-const EMPTY_MAP: GameMap = { mysteries: [], discovered: [], achievements: [], revealRadiusM: 0 }
+const EMPTY_MAP: GameMap = { mysteries: [], discovered: [], achievements: [], revealRadiusM: 0, stateTotals: [], scoped: false }
 
-/** Everything about the signed-in user, in two parallel reads. profile is null before onboarding. */
-export async function loadPlayer(userId: string): Promise<PlayerData> {
-  const [p, m] = await Promise.all([client.models.UserProfile.get({ userId }), client.queries.getMap()])
+/**
+ * Everything about the signed-in user, in two parallel reads. profile is null before onboarding.
+ * Pass a bbox to receive only the "?" markers around it (stateTotals still cover everything).
+ */
+export async function loadPlayer(userId: string, opts: { bbox?: Bbox } = {}): Promise<PlayerData> {
+  const area = opts.bbox ? { west: opts.bbox[0], south: opts.bbox[1], east: opts.bbox[2], north: opts.bbox[3] } : {}
+  const [p, m] = await Promise.all([client.models.UserProfile.get({ userId }), client.queries.getMap(area)])
   for (const r of [p, m]) if (r.errors?.length) throw new ApiError(r.errors.map((e) => e.message).join('; '))
   const profile = p.data
     ? {

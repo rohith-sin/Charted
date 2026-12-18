@@ -98,7 +98,7 @@ try {
   // 4. Check-ins, stamps, XP, levels, achievements, anti-cheat
   await as('a', async () => {
     const tooFar = await checkIn(simulated(QUTUB, INDIA_GATE))
-    ok(tooFar?.status === 'TOO_FAR' && tooFar.distanceM > 9000, 'too far: Qutub Minar from India Gate', tooFar)
+    ok(tooFar?.status === 'TOO_FAR' && tooFar.distanceM == null && tooFar.allowedM == null, 'too far: Qutub Minar from India Gate, with no distance (no trilateration)', tooFar)
     ok((await checkIn(simulated(INDIA_GATE, INDIA_GATE, { accuracyM: 500 })))?.status === 'LOW_ACCURACY', 'weak GPS fix rejected')
     ok((await checkIn(simulated(INDIA_GATE, INDIA_GATE, { positionTimestamp: Date.now() - 5 * 60_000 })))?.status === 'STALE_POSITION', 'stale position rejected')
     ok((await checkIn(simulated({ ...INDIA_GATE, id: 'atlantis' })))?.status === 'UNKNOWN_DESTINATION', 'unknown destination rejected')
@@ -184,10 +184,29 @@ try {
     const before = (await client.queries.getMap()).data
     ok(before?.discovered.length === 0 && before.mysteries.length >= 10 && before.revealRadiusM > 0, 'getMap: everything starts as a mystery', before && { m: before.mysteries.length, d: before.discovered.length })
     ok(before && !/India Gate|Taj Mahal|india-gate|blurb|rarity/.test(JSON.stringify(before.mysteries)), 'mysteries carry no names, ids, rarity or text')
+    ok(before && !before.mysteries.some((m) => (m.lat === 28.6129 && m.lng === 77.2295) || (m.lat === 28.5245 && m.lng === 77.1855)),
+      'mysteries are search areas, never the true coordinates')
+    ok(before && before.mysteries.every((m) => m.radiusM >= 1500), 'every search area is at least 1.5 km')
+    ok(before?.stateTotals?.some((t) => t.stateCode === 'DL' && t.total >= 2 && t.discovered === 0), 'getMap reports per-state totals')
+    const scoped = (await client.queries.getMap({ west: 76.8, south: 28.3, east: 77.5, north: 28.9 })).data
+    ok(scoped?.scoped && scoped.mysteries.length > 0 && scoped.mysteries.length < before.mysteries.length, 'getMap with a bbox returns only nearby mysteries', scoped && { n: scoped.mysteries.length })
     const gt = before?.achievements.find((a) => a.id === 'golden-triangle')
     ok(gt && gt.secret && !gt.unlocked && !/Taj|Hawa|Qutub/.test(gt.description), 'secret badge description hidden until unlocked', gt)
 
     ok((await client.mutations.discover(simulated({}, { lat: 20.5, lng: 78.9 }))).data?.status === 'NOTHING_NEARBY', 'discover in an empty field: nothing nearby')
+    const gateArea = before?.mysteries.find((m) => Math.abs(m.lat - 28.6129) < 0.03 && Math.abs(m.lng - 77.2295) < 0.03)
+    const metres = (a, b) => {
+      const r = (x) => (x * Math.PI) / 180
+      const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2
+      return 2 * 6_371_008.8 * Math.asin(Math.sqrt(h))
+    }
+    ok(gateArea && metres(gateArea, INDIA_GATE) + 350 <= gateArea.radiusM, "India Gate's discovery zone lies inside its search area", gateArea)
+    // Only probe where it can't discover India Gate early (the next checks discover it on purpose).
+    if (gateArea && metres(gateArea, INDIA_GATE) > 450) {
+      // Inside a search area but not at the place: a probe, answered "keep looking".
+      const probe = (await client.mutations.discover(simulated({}, { lat: gateArea.lat, lng: gateArea.lng }))).data
+      ok(probe?.status === 'NOTHING_NEARBY', 'probe inside a search area: keep looking (not a failure)', probe?.status)
+    }
     const far = (await client.mutations.discover(simulated({}, { lat: 28.6129, lng: 77.2295 }, { accuracyM: 500 }))).data
     ok(far?.status === 'LOW_ACCURACY', 'discover with a weak fix is rejected', far)
 

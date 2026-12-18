@@ -2,6 +2,8 @@
 import { CATEGORY_LABEL, Icon, RarityBadge, Sheet, categoryIcon } from '../../components'
 import { formatDistance } from '../../lib/checkInMessages'
 import { stateName, type Place } from './progress'
+import { AdventureBadges } from './AdventureBadges'
+import { adventureBadges } from './adventure'
 import './destination.css'
 
 export function DestinationSheet({ place, close, distance }: {
@@ -11,7 +13,7 @@ export function DestinationSheet({ place, close, distance }: {
 }) {
   const [failedPhoto, setFailedPhoto] = useState<string>()
   const known = 'name' in place
-  const title = known ? place.name : place.label ?? 'Attraction'
+  const title = known ? place.name : place.label ?? 'Search area'
   return (
     <Sheet open onClose={close} title={title} side="right" className="destination">
       {known ? (
@@ -38,6 +40,7 @@ export function DestinationSheet({ place, close, distance }: {
               {place.stateCode} · {new Date(place.visitedAt).getFullYear()}
             </span>
           </div>
+          <AdventureBadges tags={adventureBadges(place)} />
           <div className="destination-tags">
             <RarityBadge variant="pill" rarity={place.rarity} />
             <span>{CATEGORY_LABEL[place.category]}</span>
@@ -45,14 +48,23 @@ export function DestinationSheet({ place, close, distance }: {
           </div>
           <p>{place.blurb}</p>
         </>
+      ) : place.label ? (
+        <p>Explore within {formatDistance(place.radiusM)} of this attraction in {stateName(place.stateCode)}.</p>
       ) : (
         <>
-          <p>{stateName(place.stateCode)}</p>
-          <p>Explore within about {formatDistance(place.radiusM)} to discover it.</p>
+          <p>Somewhere in {stateName(place.stateCode)}</p>
+          {/* A private site uses a search circle, not the place's position (see MysteryMarker). */}
+          <p>
+            It's hidden somewhere inside this {formatDistance(place.radiusM)} search circle. Explore inside it and
+            you'll discover it when you get close.
+          </p>
+          {distance !== undefined && (
+            <p>{distance <= place.radiusM ? "You're inside this search area." : `${formatDistance(distance - place.radiusM)} to the search area`}</p>
+          )}
         </>
       )}
-      <a href={'https://www.google.com/maps/dir/?api=1&destination='+place.lat+','+place.lng} target="_blank" rel="noreferrer">Directions</a>
-      {distance !== undefined && <p>{formatDistance(distance)} away</p>}
+      {(known || place.label) && <a href={'https://www.google.com/maps/dir/?api=1&destination='+place.lat+','+place.lng} target="_blank" rel="noreferrer">Directions</a>}
+      {distance !== undefined && (known || place.label) && <p>{formatDistance(distance)} away</p>}
     </Sheet>
   )
 }

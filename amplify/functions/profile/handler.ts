@@ -1,8 +1,8 @@
 import { GetCommand, QueryCommand, TransactWriteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb'
 import type { AppSyncResolverEvent } from 'aws-lambda'
 import { STATE_BY_CODE } from '../../../shared/catalogue/states'
-import { DESTINATION_BY_ID } from '../../../shared/catalogue/destinations'
 import type { PublicProfile, PublicStamp } from '../../../shared/types'
+import { loadCatalogue } from '../_shared/catalogue'
 import { callerSub, db, isConditionalFailure, modelItem, tables } from '../_shared/db'
 
 // Resolves saveProfile and getPublicProfile.
@@ -77,15 +77,16 @@ async function getPublicProfile(viewer: string | null, rawHandle: string): Promi
   const p = (await db.send(new GetCommand({ TableName: tables.profile, Key: { userId } }))).Item
   if (!p || (!p.isPublic && viewer !== userId)) return null
 
-  const [visits, achievements] = await Promise.all([
+  const [visits, achievements, catalogue] = await Promise.all([
     db.send(new QueryCommand({ TableName: tables.visit, KeyConditionExpression: 'userId = :u', ExpressionAttributeValues: { ':u': userId } })),
     db.send(new QueryCommand({ TableName: tables.achievement, KeyConditionExpression: 'userId = :u', ExpressionAttributeValues: { ':u': userId } })),
+    loadCatalogue(),
   ])
 
   // Explicit field lists: nothing else (no anti-cheat state, no distances) leaves the server.
   // A place's name is public once this user has discovered it.
   const stamps: PublicStamp[] = (visits.Items ?? []).flatMap((v) => {
-    const d = DESTINATION_BY_ID.get(v.destinationId)
+    const d = catalogue.destinationById.get(v.destinationId)
     return d ? [{
       destinationId: v.destinationId, stateCode: v.stateCode, category: v.category, rarity: v.rarity,
       visitedAt: v.visitedAt, xpAwarded: v.xpAwarded, source: v.source, name: d.name, locality: d.locality,

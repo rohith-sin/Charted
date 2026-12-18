@@ -1,13 +1,23 @@
 // Shared contracts used by the web app (src/) and the backend functions (amplify/).
 // Change these only in a small PR that every lane reviews: see TASKS.md.
 //
-// The API exposes labels and categories for unvisited attractions.
+// The API exposes labels and categories only for public district attractions.
 
 export const RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY'] as const
 export type Rarity = (typeof RARITIES)[number]
 
 export const CATEGORIES = ['HERITAGE', 'MOUNTAIN', 'COAST', 'SPIRITUAL', 'WILDLIFE', 'CITY'] as const
 export type Category = (typeof CATEGORIES)[number]
+
+/**
+ * Adventure and seasonal labels on a destination, shown as badges once it's discovered and used to
+ * highlight trekking and snow places on the map. Facts about the place, never hints: a mystery
+ * ("?") never carries them. TREK: reached on foot; WINTER_TREK: a trek done in winter; SNOW: snow
+ * play or snowbound in winter; WINTER_SPECIAL: a seasonal event, shown only in winter (Dec-Feb);
+ * SEASONAL: open or reachable only part of the year.
+ */
+export const ADVENTURE_TAGS = ['TREK', 'WINTER_TREK', 'SNOW', 'WINTER_SPECIAL', 'SEASONAL'] as const
+export type AdventureTag = (typeof ADVENTURE_TAGS)[number]
 
 /** Internal two-letter code for one of India's 36 states and union territories (see shared/catalogue/states.ts). */
 export type StateCode = string
@@ -30,6 +40,8 @@ export interface Destination {
   /** Wikidata item id (for example "Q9141") the coordinates were checked against. */
   wikidataId: string
   unesco?: boolean
+  /** Adventure and seasonal badges (see ADVENTURE_TAGS). Leave out when none apply. */
+  adventure?: AdventureTag[]
   /** Shown only after discovery. Leave out rather than use an image we can't license. */
   image?: DestinationImage
 }
@@ -56,7 +68,7 @@ export interface PlaceGeometry {
   radiusM: number
 }
 
-/** Unvisited attraction. Keep the original API type for existing clients. */
+/** Without a label, geometry describes a masked search area and must never be used for navigation. */
 export interface MysteryMarker extends PlaceGeometry {
   label?: string
   kind?: Category
@@ -78,6 +90,8 @@ export interface DiscoveredPlace extends PlaceGeometry {
   rarity: Rarity
   blurb: string
   unesco: boolean
+  /** The catalogue's adventure tags; null (or absent, from an older backend) when it has none listed. */
+  adventure?: AdventureTag[] | null
   image: DestinationImage | null
   visitedAt: string
   xpAwarded: number
@@ -106,7 +120,20 @@ export interface GameMap {
   achievements: AchievementView[]
   /** Radius of the full-colour area revealed around each discovered place. */
   revealRadiusM: number
+  /** Places and discoveries per state, over the whole catalogue (even when `scoped`). */
+  stateTotals: StateTotal[]
+  /** True when `mysteries` was limited to a bounding box (getMap with bbox). */
+  scoped: boolean
 }
+
+export interface StateTotal {
+  stateCode: StateCode
+  total: number
+  discovered: number
+}
+
+/** [west, south, east, north] in degrees. */
+export type Bbox = [number, number, number, number]
 
 /** What the discover mutation sends: a position only. The server works out which place it is. */
 export interface PositionInput {

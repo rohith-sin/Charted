@@ -18,6 +18,13 @@ export const FLAG_TRAVEL_KMH = 300
 export const MAX_STAMPS_PER_DAY = 15
 export const MAX_FAILED_ATTEMPTS = 10
 export const FAILED_ATTEMPT_WINDOW_MS = 10 * 60 * 1000
+/**
+ * Probes: discover calls from inside a "?"'s search area that don't find the place yet. They
+ * are the normal way to play (the app can't know where inside the circle the place is), so they
+ * don't count as failures, but they are capped so nobody can sweep a circle with fake positions.
+ */
+export const MAX_PROBES_PER_WINDOW = 90
+export const PROBE_WINDOW_MS = 60 * 60 * 1000
 
 export interface LastStamp {
   lat: number
@@ -77,6 +84,17 @@ export function verifyPosition(dest: PlaceGeometry, input: PositionInput, nowMs:
 export function withinDiscoveryRange(place: PlaceGeometry, input: PositionInput, nowMs: number): boolean {
   const v = verifyPosition(place, input, nowMs)
   return v.ok
+}
+
+/**
+ * The app's pre-check for a "?": is this fix inside its search area, and accurate and fresh
+ * enough that asking the server could succeed? The server decides whether the place is found.
+ */
+export function inSearchArea(area: PlaceGeometry, input: PositionInput, nowMs: number): boolean {
+  const { lat, lng, accuracyM, positionTimestamp } = input
+  if (!isValidLatLng(lat, lng) || !Number.isFinite(accuracyM) || accuracyM <= 0 || accuracyM > MAX_ACCURACY_LARGE_SITE_M) return false
+  if (!Number.isFinite(positionTimestamp) || Math.abs(nowMs - positionTimestamp) > MAX_POSITION_AGE_MS) return false
+  return distanceM(lat, lng, area.lat, area.lng) <= area.radiusM
 }
 
 export type DiscoveryTarget<P extends PlaceGeometry> =
