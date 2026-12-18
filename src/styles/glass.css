@@ -142,6 +142,12 @@
   .x-ui { --tabbar-h: 0px; }
 }
 
+/* Phones: the same glass with a lighter blur. Its cost grows with the radius and is paid on every
+   frame that content scrolls under the nav or a sheet. */
+@media (pointer: coarse) {
+  .x-ui { --lg-blur: blur(14px) saturate(150%); --lg-blur-strong: blur(20px) saturate(160%); }
+}
+
 /* The page: deep charcoal, the welcome mountain as a faint, pre-blurred glow at the top, and a
    whisper of film grain. Fixed, painted once: nothing here redraws while scrolling. */
 body:has(.x-ui) { background: var(--lg-charcoal, #0c0d0e); }
@@ -463,20 +469,15 @@ body:has(.x-ui)::before, body:has(.x-ui)::after { display: none; }
 }
 .x-ui .page-header h1 { margin: 0; }
 .x-ui .page-header p { color: var(--lg-ink-2); }
-/* Each section arrives as a soft dissolve: a little rise, a little focus pull. */
-.x-ui .shell-main { animation: lg-page-in 700ms var(--ease) both; }
-@keyframes lg-page-in { from { opacity: 0; transform: translateY(12px); filter: blur(6px); } }
-.x-ui .shell-map { animation: lg-fade 600ms var(--ease) both; }
-@keyframes lg-fade { from { opacity: 0; } }
-/* Scroll reveals (useScrollReveal tags elements data-rv, then .is-in as they arrive). */
-.x-ui [data-rv]:not(.is-in) { opacity: 0; transform: translateY(18px); }
-.x-ui [data-rv].is-in { animation: lg-rise 800ms var(--ease) calc(var(--rv-i, 0) * 60ms) both; }
-@keyframes lg-rise { from { opacity: 0; transform: translateY(18px); filter: blur(4px); } }
+/* Sections switch instantly and content is simply there, like a native app: no page dissolve,
+   no scroll reveals. (Those left a `filter` on the page and every card after they played, which
+   kept an offscreen filter pass running on each scroll frame.) Motion is kept for moments that
+   mean something: discoveries, stamps, badges. */
+.x-ui .shell-main { animation: none; } /* shell.css's older page-in, which also replays on each show */
 
 /* ======================================================================= reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .lg-nav, .lg-nav-lens, .x-ui .shell-main, .x-ui .shell-map, .x-ui [data-rv] { animation: none !important; transition: none !important; }
-  .x-ui [data-rv] { opacity: 1 !important; transform: none !important; filter: none !important; }
+  .lg-nav, .lg-nav-lens { animation: none !important; transition: none !important; }
 }
 
 /* ======================================================================= navigation fixes */
