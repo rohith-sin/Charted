@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { STATES, STATE_BY_CODE } from '../../../shared/catalogue/states'
+import { STATES } from '../../../shared/catalogue/states'
 import { CATEGORIES, RARITIES, type DiscoveredPlace, type MysteryMarker } from '../../../shared/types'
-import { DemoBanner, RarityBadge } from '../../components/RarityBadge'
+import { DemoBanner } from '../../components/RarityBadge'
 import { useReadyPlayer } from '../../lib/usePlayer'
 import { RARITY_LABEL } from '../achievements/PatchArt'
 import { XpBadge } from '../rewards/XpLevel'
-import { CATEGORY_LABEL, DiscoveredStampTile, MysteryStampTile, formatFullDate } from './StampArt'
+import { CATEGORY_LABEL, DiscoveredStampTile, MysteryStampTile } from './StampArt'
+import { DestinationSheet } from '../map/DestinationSheet'
 import './passport.css'
 
 type FilterMode = 'ALL' | 'DISCOVERED' | 'UNDISCOVERED'
@@ -21,15 +22,6 @@ export default function PassportPage() {
   const totalPlaces = map.discovered.length + map.mysteries.length
   const totalPct = totalPlaces > 0 ? Math.round((map.discovered.length / totalPlaces) * 100) : 0
   const normalizedQuery = query.trim().toLowerCase()
-
-  useEffect(() => {
-    if (!selected) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelected(null)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [selected])
 
   const stateGroups = useMemo(() => {
     const discoveredByState = new Map<string, DiscoveredPlace[]>()
@@ -224,54 +216,7 @@ export default function PassportPage() {
         )}
       </main>
 
-      {selected && (
-        <div
-          className="c4-sheet-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label={selected.name}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSelected(null)
-          }}
-        >
-          <div className="c4-sheet-panel">
-            {selected.image && (
-              <>
-                <img className="c4-sheet-photo" src={selected.image.url} alt={selected.name} loading="lazy" />
-                <p className="c4-sheet-credit">
-                  {selected.image.credit} ·{' '}
-                  <a href={selected.image.sourceUrl} target="_blank" rel="noreferrer">
-                    {selected.image.license}
-                  </a>
-                </p>
-              </>
-            )}
-
-            <div>
-              <h2 style={{ margin: '0 0 4px' }}>{selected.name}</h2>
-              <p style={{ margin: 0, color: 'var(--ink-2)', fontSize: 14 }}>
-                {selected.locality}, {STATE_BY_CODE.get(selected.stateCode)?.name ?? selected.stateCode}
-              </p>
-            </div>
-
-            <div className="c4-sheet-chips">
-              <RarityBadge rarity={selected.rarity} />
-              <span className="c4-pill-stat">{CATEGORY_LABEL[selected.category]}</span>
-              <span className="c4-xp-chip">+{selected.xpAwarded} XP</span>
-            </div>
-
-            <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-2)' }}>
-              Discovered {formatFullDate(selected.visitedAt)}
-            </p>
-
-            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>{selected.blurb}</p>
-
-            <button type="button" className="btn btn-secondary" onClick={() => setSelected(null)} autoFocus>
-              Close
-            </button>
-          </div>
-        </div>
-      )}
+      {selected && <DestinationSheet place={selected} close={() => setSelected(null)} />}
     </>
   )
 }

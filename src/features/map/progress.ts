@@ -25,3 +25,9 @@ export function visibleState(visible: readonly Place[], zoom: number) {
   if (zoom < 6 || !visible.length) return ''
   return visible.every((d) => d.stateCode === visible[0].stateCode) ? visible[0].stateCode : ''
 }
+
+/** getMap returns stamps oldest first. Keep mysteries available for new explorers. */
+export function previewCards(results: Place[]) {
+  const stamps = results.filter(d => 'name' in d)
+  return stamps.length ? stamps.slice(-2).reverse() : results.slice(0, 2)
+}

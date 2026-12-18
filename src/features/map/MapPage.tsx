@@ -2,13 +2,12 @@ import { lazy, Suspense, useMemo, useState } from 'react'
 import { STATES } from '../../../shared/catalogue/states'
 import { CATEGORIES, type MysteryMarker } from '../../../shared/types'
 import { distanceM } from '../../../shared/game/geo'
-import { levelProgress } from '../../../shared/game/xp'
 import { formatDistance } from '../../lib/checkInMessages'
 import { useExploration } from '../../lib/useExploration'
 import { LOCATION_API_KEY } from '../../lib/config'
 import { useReadyPlayer } from '../../lib/usePlayer'
-import { ExploreButton } from '../../components'
-import { matches, progress, stateName, type Filter, type Place } from './progress'
+import { DemoBanner, ExploreButton, Icon, XpBadge, categoryIcon } from '../../components'
+import { matches, previewCards, progress, stateName, type Filter, type Place } from './progress'
 import { DestinationSheet } from './DestinationSheet'
 import type { Camera } from './MapCanvas'
 import './map.css'
@@ -31,7 +30,6 @@ export default function MapPage() {
   const discovery = ex.discoveries[0]
   const places = useMemo<Place[]>(() => [...map.discovered, ...map.mysteries], [map])
   const stats = useMemo(() => progress(map), [map])
-  const level = levelProgress(player.profile.xp)
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [filter, setFilter] = useState<Filter>('All')
@@ -52,7 +50,9 @@ export default function MapPage() {
     () => places.filter((d) => (!state || d.stateCode === state) && matches(d, query, category, filter)),
     [state, places, query, category, filter],
   )
-  const cards = pins.filter((d) => !scope || d.stateCode === scope)
+  const results = pins.filter((d) => !scope || d.stateCode === scope)
+
+  const cards = showList ? results : previewCards(results)
 
   function focusState(code: string) {
     setState(code)
@@ -71,23 +71,21 @@ export default function MapPage() {
   }
   return (
     <main className="atlas">
+      {player.profile.isDemo && <DemoBanner />}
       <header>
         <div className="atlas-search">
+          <Icon name="search" size={18} />
           <input
             type="search"
             aria-label="Search destinations, towns or states"
-            placeholder="Search discoveries or states"
+            placeholder="Search places"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
               if (state) focusState('')
             }}
           />
-          <span>Lvl {level.level}</span>
-          <label>
-            {player.profile.xp.toLocaleString()} XP
-            <progress max={1} value={level.ratio} />
-          </label>
+          <XpBadge xp={player.profile.xp} />
         </div>
         <div className="atlas-chips">
           {CATEGORIES.map((c) => (
@@ -96,7 +94,7 @@ export default function MapPage() {
               aria-pressed={category === c}
               onClick={() => setCategory(category === c ? '' : c)}
             >
-              {categories[c]}
+              <Icon name={categoryIcon(c)} size={18} /> {categories[c]}
             </button>
           ))}
         </div>
@@ -125,7 +123,6 @@ export default function MapPage() {
               <option key={f}>{f}</option>
             ))}
           </select>
-          {canMap && <button onClick={() => setList(!list)}>{list ? 'Map' : 'List'}</button>}
         </div>
       </header>
       {!canMap && (
@@ -173,12 +170,17 @@ export default function MapPage() {
                 setCamera({ position: [position.lng, position.lat] })
               }}
             >
-              ◎ Near me
+              <Icon name="locate" label="Near me" />
             </button>
           )}
         </div>
       )}
       <section className={'atlas-panel' + (showList ? ' full' : '')} aria-label="Discoveries">
+        {canMap && (
+          <button className="atlas-expand" aria-expanded={showList} onClick={() => setList(!list)}>
+            {showList ? 'Map' : 'View all'}
+          </button>
+        )}
         <h1>
           {scope
             ? stateName(scope)
@@ -193,6 +195,7 @@ export default function MapPage() {
               {'name' in d ? (
                 <>
                   <span className="stamped">✓</span>
+                  {d.image && <img src={d.image.url} alt="" loading="lazy" onError={e => { e.currentTarget.hidden = true }} />}
                   <strong>{d.name}</strong>
                 </>
               ) : (

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { ACHIEVEMENT_XP } from '../../../shared/game/xp'
 import { RARITIES, type Rarity } from '../../../shared/types'
-import { DemoBanner } from '../../components/RarityBadge'
+import { Chip, DemoBanner, ProgressBar, RarityBadge } from '../../components'
 import { useReadyPlayer } from '../../lib/usePlayer'
 import { formatFullDate } from '../passport/StampArt'
 import { PatchSvg, RARITY_LABEL } from './PatchArt'
@@ -45,31 +45,19 @@ export default function AchievementsPage() {
           <p className="c4-achievements-sub">
             {unlockedCount} of {map.achievements.length} badges unlocked
           </p>
+          <ProgressBar value={unlockedCount} max={map.achievements.length} label="Badges unlocked" />
         </header>
 
-        <div className="c4-chip-row" role="group" aria-label="Filter badges by rarity">
-          <button
-            type="button"
-            className={`c4-chip ${rarityFilter === 'ALL' ? 'is-active' : ''}`}
-            aria-pressed={rarityFilter === 'ALL'}
-            onClick={() => setRarityFilter('ALL')}
-          >
-            All
-          </button>
+        <div className="chip-row" role="group" aria-label="Filter badges by rarity">
+          <Chip selected={rarityFilter === 'ALL'} onClick={() => setRarityFilter('ALL')}>All</Chip>
           {RARITIES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              className={`c4-chip ${rarityFilter === r ? 'is-active' : ''}`}
-              aria-pressed={rarityFilter === r}
-              onClick={() => setRarityFilter(r)}
-            >
+            <Chip key={r} selected={rarityFilter === r} onClick={() => setRarityFilter(r)}>
               {RARITY_LABEL[r]}
-            </button>
+            </Chip>
           ))}
         </div>
 
-        {recentBadge ? (
+        {rarityFilter === 'ALL' && (recentBadge ? (
           <section className="c4-featured-badge" aria-label="Recently unlocked badge">
             <PatchSvg id={recentBadge.id} rarity={recentBadge.rarity} unlocked size={78} />
             <div className="c4-featured-badge__body">
@@ -84,51 +72,42 @@ export default function AchievementsPage() {
             </div>
           </section>
         ) : (
-          <section className="c4-empty-state" aria-label="No badges unlocked yet">
+          <section className="c4-badge-empty" aria-label="No badges unlocked yet">
             <h2>No patches sewn yet</h2>
             <p>Discover destinations across India to unlock embroidered patches and bonus XP.</p>
             <Link className="btn" to="/">Explore the map</Link>
           </section>
-        )}
+        ))}
 
-        <section className="c4-badge-grid" aria-label="All badges">
-          {filtered.map((badge) => {
-            const pct = Math.min(100, Math.round((badge.current / Math.max(1, badge.target)) * 100))
-            return (
-              <article
-                key={badge.id}
-                className={`c4-badge-card ${badge.unlocked ? 'is-unlocked' : 'is-locked'}`}
-              >
-                <PatchSvg id={badge.id} rarity={badge.rarity} unlocked={badge.unlocked} size={64} />
-                <div>
-                  <h2 className="c4-badge-card__name">{badge.name}</h2>
-                  <span className="c4-badge-card__rarity">{RARITY_LABEL[badge.rarity]}</span>
-                </div>
-                <p className="c4-badge-card__desc">{badge.description}</p>
-                <div className="c4-badge-card__status">
-                  {badge.unlocked ? (
-                    <span className="c4-badge-unlocked-pill">✓ Unlocked</span>
-                  ) : (
-                    <>
-                      <span className="c4-badge-progress-label">
-                        {badge.current} / {badge.target}
-                      </span>
-                      <div
-                        className="c4-progress-track"
-                        role="progressbar"
-                        aria-valuenow={badge.current}
-                        aria-valuemin={0}
-                        aria-valuemax={badge.target}
-                        aria-label={`${badge.name} progress: ${badge.current} of ${badge.target}`}
-                      >
-                        <div className="c4-progress-fill" style={{ width: `${pct}%` }} />
-                      </div>
-                    </>
-                  )}
-                </div>
-              </article>
-            )
-          })}
+        {filtered.length === 0 && rarityFilter !== 'ALL' && (
+          <p className="c4-badge-empty" role="status">No badges in this rarity yet.</p>
+        )}
+        <section className="c4-badge-grid" aria-label="Badges">
+          {filtered.map((badge) => (
+            <article
+              key={badge.id}
+              className={`c4-badge-card ${badge.unlocked ? 'is-unlocked' : 'is-locked'}`}
+            >
+              <PatchSvg id={badge.id} rarity={badge.rarity} unlocked={badge.unlocked} size={64} />
+              <div>
+                <h2 className="c4-badge-card__name">{badge.name}</h2>
+                <RarityBadge rarity={badge.rarity} />
+              </div>
+              <p className="c4-badge-card__desc">{badge.description}</p>
+              <div className="c4-badge-card__status">
+                {badge.unlocked ? (
+                  <span className="c4-badge-unlocked-pill">✓ Unlocked</span>
+                ) : (
+                  <>
+                    <span className="c4-badge-progress-label">
+                      {badge.current} / {badge.target}
+                    </span>
+                    <ProgressBar value={badge.current} max={badge.target} label={badge.name} tone={badge.rarity} />
+                  </>
+                )}
+              </div>
+            </article>
+          ))}
         </section>
       </main>
     </>
