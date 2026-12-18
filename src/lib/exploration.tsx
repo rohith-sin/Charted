@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { distanceM } from '../../shared/game/geo'
-import { withinDiscoveryRange } from '../../shared/game/verify'
+import { inSearchArea as insideArea } from '../../shared/game/verify'
 import type { MysteryMarker, PositionInput } from '../../shared/types'
 import { discover } from './api'
 import { checkInMessage, geoErrorMessage } from './checkInMessages'
@@ -10,12 +10,17 @@ import { ExplorationContext, type Discovery, type ExplorationState, type Explora
 // Owned by Developer 1. A consent-based exploration session:
 // - GPS runs only between start() and stop(), and only while the app is open: phone browsers
 //   pause it when the screen locks, so we keep the screen awake (Wake Lock) while tracking.
-// - Positions stay in memory. The only place one is sent is discover(), and only when the
-//   shared pre-check says a "?" is in range, so walking around costs no server calls.
-// - The server re-verifies everything; this pre-check can't award anything by itself.
+// - Positions stay in memory. The only place one is sent is discover(), and only while the
+//   position is inside a "?"'s search area, so walking elsewhere costs no server calls.
+// - A search area hides where the place is, so inside one the app "probes": it asks the server
+//   at most every PROBE_COOLDOWN_MS per area, and only after moving PROBE_MIN_MOVE_M. The server
+//   decides; this pre-check can't award anything by itself.
+// - A verified discovery is queued for the overlay and applied to the player's data FIRST; the
+//   refetch that confirms it runs in the background and can fail without losing anything.
 
 const CONSENT_KEY = 'charted.exploration-consent.v1'
-const ATTEMPT_COOLDOWN_MS = 30_000
+const PROBE_COOLDOWN_MS = 45_000
+const PROBE_MIN_MOVE_M = 40
 const RATE_LIMIT_PAUSE_MS = 10 * 60_000
 const MAX_SESSION_MS = 4 * 60 * 60_000
 const NO_FIX_STOP_MS = 15 * 60_000
@@ -44,6 +49,7 @@ export function ExplorationProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<ExplorationStatus>('idle')
   const [position, setPosition] = useState<LivePosition | null>(null)
   const [nearestMysteryM, setNearestMysteryM] = useState<number | null>(null)
+  const [inSearchArea, setInSearchArea] = useState(false)
   const [verifying, setVerifying] = useState(false)
   const [discoveries, setDiscoveries] = useState<Discovery[]>([])
   const [notice, setNotice] = useState<string | null>(null)
@@ -52,17 +58,19 @@ export function ExplorationProvider({ children }: { children: ReactNode }) {
   // Mutable session state, read from GPS callbacks without re-subscribing.
   const mysteries = useRef<MysteryMarker[]>(player.map.mysteries)
   const refresh = useRef(player.refresh)
+  const apply = useRef(player.applyDiscovery)
   const watchId = useRef<number | null>(null)
   const wakeLock = useRef<WakeLockLike | null>(null)
   const timers = useRef<{ max?: number; noFix?: number }>({})
   const inFlight = useRef(false)
-  const lastAttempt = useRef(new Map<string, number>())
+  const lastProbe = useRef(new Map<string, { at: number; lat: number; lng: number }>())
   const pausedUntil = useRef(0)
 
   useEffect(() => {
     mysteries.current = player.map.mysteries
     refresh.current = player.refresh
-  }, [player.map.mysteries, player.refresh])
+    apply.current = player.applyDiscovery
+  }, [player.map.mysteries, player.refresh, player.applyDiscovery])
 
   const stopTracking = useCallback((reason: string | null) => {
     if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current)
@@ -74,6 +82,7 @@ export function ExplorationProvider({ children }: { children: ReactNode }) {
     setStatus('idle')
     setPosition(null)
     setNearestMysteryM(null)
+    setInSearchArea(false)
     setError(reason)
   }, [])
 
@@ -87,15 +96,20 @@ export function ExplorationProvider({ children }: { children: ReactNode }) {
     inFlight.current = true
     setVerifying(true)
     const now = Date.now()
-    for (const id of markerIds) lastAttempt.current.set(id, now)
+    for (const id of markerIds) lastProbe.current.set(id, { at: now, lat: input.lat, lng: input.lng })
     try {
       const result = await discover(input)
       if (result.status === 'VERIFIED' && result.place) {
-        await refresh.current()
-        setDiscoveries((d) => [...d, { place: result.place!, result }])
+        // Announce and apply first: a failed refetch must never swallow the reveal.
+        const place = result.place
+        setDiscoveries((d) => [...d, { place, result }])
+        apply.current(result)
         setNotice(null)
+        void refresh.current()
       } else if (result.status === 'ALREADY_COLLECTED') {
-        await refresh.current() // our map was out of date
+        void refresh.current() // our map was out of date
+      } else if (result.status === 'NOTHING_NEARBY') {
+        setNotice(null) // inside a search area this is the normal "keep looking"
       } else if (result.status === 'RATE_LIMITED') {
         pausedUntil.current = Date.now() + RATE_LIMIT_PAUSE_MS
         setNotice(checkInMessage(result))
@@ -122,15 +136,20 @@ export function ExplorationProvider({ children }: { children: ReactNode }) {
 
     const now = Date.now()
     let nearest = Infinity
-    const inRange: string[] = []
+    let inside = false
+    const due: string[] = []
     for (const m of mysteries.current) {
-      nearest = Math.min(nearest, distanceM(input.lat, input.lng, m.lat, m.lng))
-      if (withinDiscoveryRange(m, input, now) && now - (lastAttempt.current.get(m.markerId) ?? 0) >= ATTEMPT_COOLDOWN_MS) {
-        inRange.push(m.markerId)
-      }
+      const toEdge = Math.max(0, distanceM(input.lat, input.lng, m.lat, m.lng) - m.radiusM)
+      nearest = Math.min(nearest, toEdge)
+      if (!insideArea(m, input, now)) continue
+      inside = true
+      const last = lastProbe.current.get(m.markerId)
+      const moved = last ? distanceM(input.lat, input.lng, last.lat, last.lng) : Infinity
+      if (!last || (now - last.at >= PROBE_COOLDOWN_MS && moved >= PROBE_MIN_MOVE_M)) due.push(m.markerId)
     }
     setNearestMysteryM(Number.isFinite(nearest) ? Math.round(nearest) : null)
-    if (inRange.length && !inFlight.current && now >= pausedUntil.current) void attempt(input, inRange)
+    setInSearchArea(inside)
+    if (due.length && !inFlight.current && now >= pausedUntil.current) void attempt(input, due)
   }, [armNoFixTimer, attempt])
 
   const start = useCallback(() => {
@@ -193,9 +212,9 @@ export function ExplorationProvider({ children }: { children: ReactNode }) {
   const dismissDiscovery = useCallback(() => setDiscoveries((d) => d.slice(1)), [])
 
   const value = useMemo<ExplorationState>(() => ({
-    consented, giveConsent, withdrawConsent, status, start, stop, position, nearestMysteryM, verifying,
+    consented, giveConsent, withdrawConsent, status, start, stop, position, nearestMysteryM, inSearchArea, verifying,
     discoveries, dismissDiscovery, notice, error,
-  }), [consented, giveConsent, withdrawConsent, status, start, stop, position, nearestMysteryM, verifying, discoveries, dismissDiscovery, notice, error])
+  }), [consented, giveConsent, withdrawConsent, status, start, stop, position, nearestMysteryM, inSearchArea, verifying, discoveries, dismissDiscovery, notice, error])
 
   return <ExplorationContext.Provider value={value}>{children}</ExplorationContext.Provider>
 }

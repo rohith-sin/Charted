@@ -2,15 +2,24 @@ import type { GameMap, DiscoveredPlace, MysteryMarker } from '../../../shared/ty
 import { STATE_BY_CODE } from '../../../shared/catalogue/states'
 export type Place = DiscoveredPlace | MysteryMarker
 export const stateName = (code: string) => STATE_BY_CODE.get(code)?.name ?? code
-export function progress(map: Pick<GameMap, 'discovered' | 'mysteries'>) {
+/**
+ * Places and discoveries per state. Uses the server's stateTotals when present (correct even when
+ * getMap was limited to a bounding box); otherwise counts the markers it was given.
+ */
+export function progress(map: Pick<GameMap, 'discovered' | 'mysteries'> & Partial<Pick<GameMap, 'stateTotals'>>) {
   const states = new Map<string, { total: number; count: number }>()
-  for (const d of [...map.discovered, ...map.mysteries]) {
-    const group = states.get(d.stateCode) ?? { total: 0, count: 0 }
-    group.total++
-    if ('name' in d) group.count++
-    states.set(d.stateCode, group)
+  if (map.stateTotals?.length) {
+    for (const t of map.stateTotals) states.set(t.stateCode, { total: t.total, count: t.discovered })
+  } else {
+    for (const d of [...map.discovered, ...map.mysteries]) {
+      const group = states.get(d.stateCode) ?? { total: 0, count: 0 }
+      group.total++
+      if ('name' in d) group.count++
+      states.set(d.stateCode, group)
+    }
   }
-  return { states, charted: [...states.values()].filter((s) => s.count).length }
+  const total = [...states.values()].reduce((s, g) => s + g.total, 0)
+  return { states, total, charted: [...states.values()].filter((s) => s.count).length }
 }
 export type Filter = 'All' | 'Visited' | 'Undiscovered'
 export function matches(d: Place, query: string, category: string, filter: Filter) {

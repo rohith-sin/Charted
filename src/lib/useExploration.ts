@@ -36,8 +36,13 @@ export interface ExplorationState {
   stop: () => void
   /** Latest GPS fix while tracking; null otherwise. */
   position: LivePosition | null
-  /** Distance to the nearest "?" in metres, for hints like "something 400 m away". */
+  /**
+   * Distance in metres to the edge of the nearest "?" search area (0 when inside one), for hints
+   * like "a search area 400 m away". Search areas hide the place's true position.
+   */
   nearestMysteryM: number | null
+  /** Inside at least one "?" search area: the place is somewhere in this circle. */
+  inSearchArea: boolean
   /** A discover call is in flight. */
   verifying: boolean
   /** Unseen discoveries, oldest first. */
@@ -53,7 +58,7 @@ const noop = () => {}
 
 export const ExplorationContext = createContext<ExplorationState>({
   consented: false, giveConsent: noop, withdrawConsent: noop, status: 'idle', start: noop, stop: noop,
-  position: null, nearestMysteryM: null, verifying: false, discoveries: [], dismissDiscovery: noop, notice: null, error: null,
+  position: null, nearestMysteryM: null, inSearchArea: false, verifying: false, discoveries: [], dismissDiscovery: noop, notice: null, error: null,
 })
 
 export function useExploration(): ExplorationState {

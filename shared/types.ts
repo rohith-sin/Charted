@@ -58,9 +58,13 @@ export interface PlaceGeometry {
   radiusM: number
 }
 
-/** An undiscovered place: a "?" on the map. Deliberately nothing that names it. */
+/**
+ * An undiscovered place: a "?" on the map. Deliberately nothing that names or pinpoints it.
+ * lat/lng/radiusM describe its SEARCH AREA, not the place: a circle (at least 1.5 km) that
+ * contains the whole discovery zone, centred at a secret offset from the true position.
+ */
 export interface MysteryMarker extends PlaceGeometry {
-  /** Opaque and stable. Not the destination id. */
+  /** Opaque and stable (an HMAC with a server secret). Not the destination id. */
   markerId: string
   /** Lets the passport show "1 of 4 discovered in Delhi". */
   stateCode: StateCode
@@ -106,7 +110,20 @@ export interface GameMap {
   achievements: AchievementView[]
   /** Radius of the full-colour area revealed around each discovered place. */
   revealRadiusM: number
+  /** Places and discoveries per state, over the whole catalogue (even when `scoped`). */
+  stateTotals: StateTotal[]
+  /** True when `mysteries` was limited to a bounding box (getMap with bbox). */
+  scoped: boolean
 }
+
+export interface StateTotal {
+  stateCode: StateCode
+  total: number
+  discovered: number
+}
+
+/** [west, south, east, north] in degrees. */
+export type Bbox = [number, number, number, number]
 
 /** What the discover mutation sends: a position only. The server works out which place it is. */
 export interface PositionInput {

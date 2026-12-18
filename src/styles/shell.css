@@ -2,6 +2,8 @@
 .shell { min-height: 100dvh; }
 
 .shell-main { min-height: 100dvh; outline: none; animation: page-in var(--dur) var(--ease); }
+/* The kept-alive Explore map: hidden (not unmounted) on other tabs. */
+.shell-main[hidden] { display: none; }
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
 
 .skip-link {

@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { CheckInResult } from '../../shared/types'
 import type { PlayerData } from './api'
 
 // The signed-in user's profile, stamps and achievements. Provided by <PlayerProvider>.
@@ -7,10 +8,16 @@ import type { PlayerData } from './api'
 export type PlayerState = (
   | { status: 'loading' }
   | { status: 'error'; error: string }
-  | ({ status: 'ready' } & PlayerData)
-) & { refresh: () => Promise<void> }
+  /** stale: showing cached or last good data because the latest load failed or is pending. */
+  | ({ status: 'ready'; stale: boolean } & PlayerData)
+) & {
+  /** Reloads from the server. Never throws; on failure the last good data stays (stale). */
+  refresh: () => Promise<void>
+  /** Puts a verified discovery into the data at once (the exploration session calls this). */
+  applyDiscovery: (result: CheckInResult) => void
+}
 
-export const PlayerContext = createContext<PlayerState>({ status: 'loading', refresh: async () => {} })
+export const PlayerContext = createContext<PlayerState>({ status: 'loading', refresh: async () => {}, applyDiscovery: () => {} })
 
 export function usePlayer(): PlayerState {
   return useContext(PlayerContext)

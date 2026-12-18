@@ -30,7 +30,8 @@ export const router = createBrowserRouter([
               {
                 element: <AppShell />,
                 children: [
-                  { index: true, lazy: page(() => import('../features/map/MapPage')) },
+                  // The map itself is rendered by AppShell and kept alive across tabs.
+                  { index: true, element: null },
                   { path: '/passport', lazy: page(() => import('../features/passport/PassportPage')) },
                   { path: '/achievements', lazy: page(() => import('../features/achievements/AchievementsPage')) },
                   { path: '/me', lazy: page(() => import('../features/profile/MePage')) },

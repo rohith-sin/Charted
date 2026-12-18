@@ -4,7 +4,8 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import type { DiscoveredPlace, GameMap, MysteryMarker } from '../../../shared/types'
 import type { LivePosition } from '../../lib/useExploration'
 import { INDIA_BOUNDS, MAP_MIN_ZOOM, MAP_MAX_ZOOM, mapStyleUrl } from '../../lib/config'
-import { dissolveFog, updateLayers, updatePosition } from './layers'
+import { circlePoints } from '../../../shared/game/fog'
+import { dissolveFog, guardMysteries, poiLayerIds, updateLayers, updatePosition } from './layers'
 import { visibleState, type Place } from './progress'
 
 export type Camera = { state: string } | { place: MysteryMarker } | { position: [number, number] }
@@ -37,6 +38,9 @@ export default function MapCanvas({
   const [ready, setReady] = useState<Map>()
   const choose = useEffectEvent(onSelect)
   const all = useEffectEvent(() => [...game.discovered, ...game.mysteries])
+  const mysteries = useEffectEvent(() => game.mysteries)
+  // POI label layers of the current style (recomputed on every style load, e.g. dark mode).
+  const pois = useRef<string[]>([])
   const region = useEffectEvent(onRegion)
   const fail = useEffectEvent(onFailure)
 
@@ -63,6 +67,8 @@ export default function MapCanvas({
     map.addControl(new NavigationControl({ showZoom: false }), 'top-right')
     map.on('style.load', () => {
       clearTimeout(timeout)
+      pois.current = poiLayerIds(map)
+      guardMysteries(map, mysteries(), pois.current)
       setReady(map)
     })
     map.on('error', (e) => {
@@ -73,6 +79,7 @@ export default function MapCanvas({
       map.setStyle(style(), { diff: false })
     }
     scheme.addEventListener('change', change)
+    map.on('move', () => guardMysteries(map, mysteries(), pois.current))
     map.on('moveend', () => {
       const bounds = map.getBounds()
       region(
@@ -92,6 +99,13 @@ export default function MapCanvas({
         ],
         { layers: ['pins', 'clusters'] },
       )
+      // A tap inside a "?" search circle (not on a pin) selects that mystery.
+      const [area] = hit ? [] : map.queryRenderedFeatures(e.point, { layers: ['areas-fill'] })
+      if (area) {
+        const m = all().find((p) => p.markerId === area.properties.id)
+        if (m) choose(m)
+        return
+      }
       if (!hit || hit.geometry.type !== 'Point') return
       const d = all().find((p) => p.markerId === hit.properties.id)
       if (d) choose(d)
@@ -114,7 +128,9 @@ export default function MapCanvas({
   }, [])
 
   useEffect(() => {
-    if (ready) updateLayers(ready, places, game, selected)
+    if (!ready) return
+    updateLayers(ready, places, game, selected)
+    guardMysteries(ready, game.mysteries, pois.current)
   }, [ready, places, game, selected])
   useEffect(() => {
     if (ready) updatePosition(ready, position)
@@ -127,11 +143,16 @@ export default function MapCanvas({
       return
     }
     if ('place' in camera) {
-      ready.flyTo({
-        center: [camera.place.lng, camera.place.lat],
-        zoom: 13,
-        offset: [0, -ready.getContainer().clientHeight * 0.17],
-      })
+      const p = camera.place
+      if ('name' in p) {
+        ready.flyTo({ center: [p.lng, p.lat], zoom: 13, offset: [0, -ready.getContainer().clientHeight * 0.17] })
+      } else {
+        // A "?": frame its search circle. Its centre is not the place, and POI labels stay
+        // hidden while it is on screen (guardMysteries), so zooming in reveals nothing.
+        const b = new LngLatBounds()
+        for (const pt of circlePoints(p.lat, p.lng, p.radiusM, 16)) b.extend(pt)
+        ready.fitBounds(b, { padding: { top: 48, left: 32, right: 32, bottom: ready.getContainer().clientHeight * 0.35 }, maxZoom: 14 })
+      }
     } else if (camera.state) {
       const bounds = new LngLatBounds()
       all()

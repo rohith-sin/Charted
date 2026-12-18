@@ -13,7 +13,9 @@ export function ExploringIndicator({ inline }: { inline?: boolean }) {
   const finding = ex.status === 'starting'
   const detail = ex.verifying
     ? 'Checking this spot…'
-    : ex.notice ?? (ex.nearestMysteryM !== null ? `Nearest ? is ${formatDistance(ex.nearestMysteryM)} away` : null)
+    : ex.notice ?? (ex.inSearchArea
+      ? 'In a search area · keep exploring'
+      : ex.nearestMysteryM !== null ? `Nearest search area ${formatDistance(ex.nearestMysteryM)} away` : null)
 
   return (
     <div className={inline ? 'exploring' : 'exploring exploring-floating'} role="status" aria-live="polite">
