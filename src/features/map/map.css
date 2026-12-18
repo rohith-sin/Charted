@@ -14,11 +14,11 @@
   min-height: 600px;
   margin-bottom: calc(var(--tabbar-h) + var(--safe-bottom));
 }
-.atlas header,
+.atlas > header,
 .atlas-panel {
   padding: 12px clamp(12px, 3vw, 32px);
 }
-.atlas header {
+.atlas > header {
   display: grid;
   gap: 8px;
   min-width: 0;
@@ -161,7 +161,7 @@
   color: var(--rust);
 }
 @media (min-width: 900px) {
-  .atlas header {
+  .atlas > header {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .atlas-tools {
@@ -172,7 +172,7 @@
   }
 }
 @media (max-height: 650px) {
-  .atlas header,
+  .atlas > header,
   .atlas-panel {
     padding-block: 6px;
   }
