@@ -21,6 +21,14 @@ export function progress(map: Pick<GameMap, 'discovered' | 'mysteries'> & Partia
   const total = [...states.values()].reduce((s, g) => s + g.total, 0)
   return { states, total, charted: [...states.values()].filter((s) => s.count).length }
 }
+/**
+ * The share of destinations discovered, as a percentage with one decimal: discovered / total × 100.
+ * This counts places, not ground covered, so the UI says "of destinations", never "of India".
+ */
+export function explorationPercent(discovered: number, total: number): string {
+  if (total <= 0) return '0.0'
+  return ((Math.min(discovered, total) / total) * 100).toFixed(1)
+}
 export type Filter = 'All' | 'Visited' | 'Undiscovered'
 export function matches(d: Place, query: string, category: string, filter: Filter) {
   const known = 'name' in d

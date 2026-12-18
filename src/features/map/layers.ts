@@ -317,3 +317,66 @@ export function updateLayers(map: Map, places: Place[], selected?: string) {
       paint: { 'text-color': '#203e32', 'text-halo-color': '#fffaf1', 'text-halo-width': 1.5 },
     })
 }
+
+/**
+ * The map half of a discovery: a disc of fog over the place that dissolves outward, its edge
+ * glowing as it goes, then a soft charted glow where it was. Drawn in its own source above the
+ * search areas and below the pins, so the new pin shows through. About 30 fps for `ms`, then
+ * the layers are removed. Under reduced motion it does nothing (the pin is simply there).
+ * Returns stop(), which also removes the layers.
+ */
+export function revealFog(map: Map, at: { lat: number; lng: number }, radiusM: number, ms = 2200) {
+  if (reducedMotion() || !map.style) return () => {}
+  const outer = radiusM * 1.35
+  const ringAt = (r: number) => {
+    const ring = circlePoints(at.lat, at.lng, Math.max(1, r))
+    return [...ring, ring[0]]
+  }
+  const shape = (k: number) => {
+    const hole = outer * k
+    const fog: number[][][] = [ringAt(outer)]
+    if (hole > 1) fog.push([...ringAt(hole)].reverse())
+    return {
+      type: 'FeatureCollection' as const,
+      features: [
+        { type: 'Feature' as const, properties: { part: 'fog' }, geometry: { type: 'Polygon' as const, coordinates: fog } },
+        { type: 'Feature' as const, properties: { part: 'edge' }, geometry: { type: 'LineString' as const, coordinates: ringAt(Math.max(hole, 1)) } },
+      ],
+    }
+  }
+  stopReveal(map)
+  const before = map.getLayer('pins-far') ? 'pins-far' : map.getLayer('pins') ? 'pins' : undefined
+  map.addSource('reveal', { type: 'geojson', data: shape(0) })
+  map.addLayer({
+    id: 'reveal-fog', type: 'fill', source: 'reveal', filter: ['==', ['get', 'part'], 'fog'],
+    paint: { 'fill-color': '#c9d3e6', 'fill-opacity': 0.8, 'fill-antialias': true },
+  }, before)
+  map.addLayer({
+    id: 'reveal-edge', type: 'line', source: 'reveal', filter: ['==', ['get', 'part'], 'edge'],
+    paint: { 'line-color': token('--ice', '#8fd3ff'), 'line-width': 3, 'line-blur': 2, 'line-opacity': 0.9 },
+  }, before)
+  const start = performance.now()
+  let done = false
+  const timer = setInterval(() => {
+    if (!map.getSource('reveal')) return finish()
+    const k = Math.min(1, (performance.now() - start) / ms)
+    const eased = 1 - (1 - k) ** 3
+    map.getSource<GeoJSONSource>('reveal')?.setData(shape(eased))
+    map.setPaintProperty('reveal-fog', 'fill-opacity', 0.8 * (1 - k) ** 1.5)
+    map.setPaintProperty('reveal-edge', 'line-opacity', 0.9 * (1 - k))
+    if (k >= 1) finish()
+  }, 33)
+  function finish() {
+    if (done) return
+    done = true
+    clearInterval(timer)
+    stopReveal(map)
+  }
+  return finish
+}
+
+function stopReveal(map: Map) {
+  if (!map.style) return
+  for (const id of ['reveal-edge', 'reveal-fog']) if (map.getLayer(id)) map.removeLayer(id)
+  if (map.getSource('reveal')) map.removeSource('reveal')
+}

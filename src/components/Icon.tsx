@@ -25,6 +25,8 @@ const PATHS = {
   stamp: <><path d="M9.5 3.5h5l-1 7h-3z" /><path d="M4.5 14.5c0-2 1.6-3.5 3.6-3.5h7.8c2 0 3.6 1.5 3.6 3.5v1.5h-15z" /><path d="M5 20h14" /></>,
   star: <path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" />,
   passport: <><rect x="5" y="3" width="14" height="18" rx="2" /><circle cx="12" cy="10.5" r="3.5" /><path d="M8.5 17h7" /></>,
+  expand: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
+  shrink: <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />,
   sparkle: <path d="M12 3.5c.6 4.4 2.1 5.9 6.5 6.5-4.4.6-5.9 2.1-6.5 6.5-.6-4.4-2.1-5.9-6.5-6.5 4.4-.6 5.9-2.1 6.5-6.5Z" />,
   // Categories (the glyph on discovered pins, stamps and chips)
   heritage: <><path d="M4 20h16M5.5 20v-8.5M18.5 20v-8.5M9.5 20v-6h5v6" /><path d="M3.5 11.5 12 5l8.5 6.5z" /><path d="M12 5V2.5" /></>,

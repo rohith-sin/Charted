@@ -249,20 +249,22 @@ Reference: `explore-map.jpg`, `destination-details.jpg`.
 
 This replaces the check-in flow and is the heart of the game. `useExploration().discoveries[0]` triggers it, the overlay is mounted once in `AppShell`, and Sachin owns the choreography.
 
-**Sequence:** about 3 s total, skippable by tapping, then waits for Continue.
+**Sequence:** about 5 s, skippable by tapping anywhere or pressing **Skip**, then waits for Continue. Every time below lives in one table, `DISCOVERY_TIMELINE` (`src/lib/discoveryTimeline.ts`), which the overlay passes to CSS as `--t-*` custom properties and `CheckInReward` uses for the XP count.
 
 | Step | Time | What happens |
 |---|---|---|
-| 1. Map moment | 0–1.2 s | If the map is visible, the map eases to the place. The fog **dissolves outward** from the place (the new hole's radius animates from 0 to 3 km with fading opacity), and the `?` **flips** (3D Y-rotation) into the discovered pin. A haptic tap where supported (`navigator.vibrate?.(30)`). |
-| 2. Banner | 0.6 s | A small-caps ribbon drops in: "**NEW DISCOVERY UNLOCKED**", in `--ink` on `--terracotta-wash` or cream on `--terracotta-ink`. Terracotta text on the wash is only 4.2:1. |
-| 3. Card | 0.9–1.8 s | A paper card rises from the bottom: the photo print slides in at a slight tilt, then the serif name types or fades in, then the rarity chip. |
-| 4. Stamp | 1.8–2.4 s | The passport stamp **thumps** onto the card: scale 1.4 → 1 with a slight rotation and an ink-bleed fade-in. |
-| 5. Rewards | 2.4–3.0 s | The XP counts up (`+250 XP`), the level bar fills, a level-up line appears if `leveledUp`, and each unlocked badge drops in as a patch. This is Devesh's `CheckInReward` content. |
-| 6. Actions | | **Continue**, and **View in passport**. |
+| 1. Fog | 0.15–2.2 s | The paper card rises with the photo print under fog: drifting clouds and a faint `?`. The clouds part outward while the photo sharpens from a blurred, washed-out state. A haptic tap where supported (`navigator.vibrate?.(30)`). |
+| 2. Landmark | 1.7–2.4 s | The print scales up slightly with a warm glow; "New landmark unlocked", the serif name, locality and state, the rarity and UNESCO chips, then the blurb fade in. |
+| 3. Stamp | 2.55–3.2 s | The passport stamp is **inked** onto the card: a round entry stamp in the rarity colour with the name, the place, the category glyph and the date ("18 DEC 2026"), worn by an SVG ink filter, landing at scale 1.55 → 1 with a slight turn and an ink-bleed halo. |
+| 4. XP | 3.15–4.1 s | `+250 XP` counts up while the total counts from the old value to the new one ("1,490 XP, was 1,240"), the level bar fills, then a single glow. |
+| 5. Notification | 4.25–4.8 s | "**Destination discovered!**" drops in at the top (sticky, so it stays in view on phones) with a gold medal, a spark burst and one sheen: the name, the XP and any badges. The level-up line and each unlocked badge (as a patch) arrive with it. |
+| 6. Actions | 4.8 s | **Continue** (focused) and **View in passport**. |
+| 7. Map | after Continue | Back on the map, the camera flies to the place and a disc of fog over it **dissolves outward** (3 km, with a glowing edge) round the new pin. |
 
-- **Reduced motion:** no flip, thump or count-up. The card simply fades in with everything visible, and the fog hole appears without animation.
-- **Several discoveries at once:** they queue; Continue shows the next.
-- **Off the map tab:** steps 2–6 only; the map catches up when opened.
+- **Rewards are never at stake:** the server stores the stamp and XP before the overlay opens and refuses a second award for a place already collected (`ALREADY_COLLECTED`); `applyDiscovery()` ignores a place already in the map. Skipping or closing early loses nothing.
+- **Reduced motion:** no fog, thump, count-up or map fog. The card is simply there with everything visible.
+- **Several discoveries at once:** they queue; Continue shows the next, and the map clears their fog one after another.
+- **Off the map tab:** steps 1–6 now; the map's step 7 plays when Explore is next opened.
 - **Accessibility:** the overlay is a focus-trapped dialog, announced as "New discovery unlocked: Taj Mahal, Uncommon, plus 250 XP".
 
 ---
