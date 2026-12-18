@@ -2,12 +2,17 @@ import { expect, test } from '@playwright/test'
 
 // Signed-out app shell: works against a build with stub Amplify outputs (no backend calls).
 
-test('a signed-out visitor is sent to the welcome page', async ({ page }) => {
+test('a signed-out visitor lands on the Earth, and Explore leads to sign in', async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveURL(/\/welcome$/)
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await expect(page.getByRole('link', { name: /create your passport/i })).toBeVisible()
-  await expect(page.getByRole('link', { name: /^sign in$/i })).toBeVisible()
+  // The landing screen is only the Earth (one canvas), space and the Explore button.
+  await expect(page.locator('canvas.earth-canvas')).toBeVisible()
+  await expect(page.locator('main.landing')).toHaveCSS('background-color', 'rgb(0, 0, 0)')
+  await expect(page.getByRole('button')).toHaveCount(1)
+  await expect(page.getByRole('link')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Explore' }).click()
+  await expect(page).toHaveURL(/\/signin$/)
+  await expect(page.getByText(/welcome back, explorer/i)).toBeVisible()
 })
 
 test('unknown routes show the 404 screen', async ({ page }) => {

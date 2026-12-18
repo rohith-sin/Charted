@@ -1,57 +1,36 @@
+import { useState } from 'react'
 import { useAuthenticator } from '@aws-amplify/ui-react'
-import { Navigate } from 'react-router'
-import { Icon, LinkButton, Snowfall, Starfield } from '../../components'
-import { AtlasArt } from './AtlasArt'
+import { useNavigate } from 'react-router'
+import { EarthScene } from './EarthScene'
 import './welcome.css'
 
-// Owned by Developer 2 (Sachin). The first screen a signed-out visitor sees: the idea of
-// the game in one screen, then sign up or sign in.
-
-const STEPS = [
-  { title: 'Start exploring', body: 'Turn on live exploring when you head out. It only runs while Charted is open.' },
-  { title: 'Walk up to a ?', body: 'Hidden places sit under the fog. Get close and the place reveals itself, no button needed.' },
-  { title: 'Keep the stamp', body: 'Each discovery adds a passport stamp and XP, and can unlock badges.' },
-]
+// Owned by Developer 2 (Sachin). The landing screen: the Earth from orbit on black, and one
+// Explore button. Signed-out visitors go on to sign in or create a passport; signed-in explorers
+// go straight to their map. Everything else about the game is explained after sign-in.
 
 export default function WelcomePage() {
   const { authStatus } = useAuthenticator((ctx) => [ctx.authStatus])
-  if (authStatus === 'authenticated') return <Navigate to="/" replace />
+  const navigate = useNavigate()
+  const [leaving, setLeaving] = useState(false)
+
+  function explore() {
+    const to = authStatus === 'authenticated' ? '/' : '/signin'
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return navigate(to)
+    setLeaving(true)
+    setTimeout(() => navigate(to), 650)
+  }
+
   return (
-    <main className="welcome">
-      <div className="welcome-sky" aria-hidden="true">
-        <Starfield density={0.8} twinkles={18} />
-        <Snowfall flakes={28} />
-      </div>
-      <p className="brand-mark welcome-brand"><Icon name="compass" size={28} />Charted</p>
-
-      <div className="welcome-art">
-        <AtlasArt />
-      </div>
-
-      <div className="welcome-copy">
-        <h1 className="welcome-title">The world is yours to unlock.</h1>
-        <p className="welcome-lede">
-          Places across India are hidden under fog on your map. Travel there for real and they reveal themselves:
-          the photo, the story and a stamp for your passport.
-        </p>
-
-        <ol className="welcome-steps">
-          {STEPS.map((s, i) => (
-            <li key={s.title}>
-              <span className="welcome-step-num" aria-hidden="true">{i + 1}</span>
-              <span>
-                <strong>{s.title}</strong>
-                <span className="welcome-step-body">{s.body}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-
-        <div className="welcome-actions">
-          <LinkButton to="/signin?mode=signup" size="lg" block>Create your passport</LinkButton>
-          <LinkButton to="/signin" variant="secondary" size="lg" block>Sign in</LinkButton>
-        </div>
-      </div>
+    <main className={'landing' + (leaving ? ' leaving' : '')}>
+      <h1 className="visually-hidden">Charted: unlock the places of India by visiting them</h1>
+      <EarthScene />
+      <button className="landing-explore" onClick={explore} disabled={leaving}>
+        Explore
+      </button>
+      <p className="visually-hidden">
+        Earth imagery: NASA Blue Marble and NASA/NOAA City Lights (public domain); clouds by Solar
+        System Scope (CC BY 4.0).
+      </p>
     </main>
   )
 }
