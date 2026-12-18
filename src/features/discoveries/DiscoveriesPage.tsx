@@ -26,8 +26,9 @@ export default function DiscoveriesPage() {
   const places = useMemo(() => [...map.discovered].sort((a, b) => b.visitedAt.localeCompare(a.visitedAt)), [map.discovered])
   const categories = useMemo(() => [...new Set(places.map((p) => p.category))], [places])
   const states = new Set(places.map((p) => p.stateCode)).size
-  const hidden = map.stateTotals.length
-    ? map.stateTotals.reduce((n, t) => n + Math.max(0, t.total - t.discovered), 0)
+  const totals = map.stateTotals ?? []
+  const hidden = totals.length
+    ? totals.reduce((n, t) => n + Math.max(0, t.total - t.discovered), 0)
     : map.mysteries.length
 
   const q = query.trim().toLowerCase()

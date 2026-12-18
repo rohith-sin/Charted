@@ -15,7 +15,7 @@ export function applyDiscovery(data: PlayerData, result: CheckInResult): PlayerD
   const achievements = data.map.achievements.map((a) =>
     unlocked.has(a.id) && !a.unlocked ? { ...a, unlocked: true, unlockedAt: place.visitedAt, current: a.target } : a,
   )
-  const stateTotals = data.map.stateTotals.map((t) =>
+  const stateTotals = (data.map.stateTotals ?? []).map((t) =>
     t.stateCode === place.stateCode ? { ...t, discovered: Math.min(t.total, t.discovered + 1) } : t,
   )
   const profile = data.profile && {
