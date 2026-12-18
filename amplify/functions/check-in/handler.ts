@@ -28,6 +28,7 @@ import { buildGameMap, discoveredPlace, inAnySearchArea, type AchievementRow, ty
 
 type Profile = {
   userId: string
+  isDemo?: boolean
   xp: number
   level: number
   stampCount: number
@@ -138,6 +139,9 @@ async function attempt(
     TableName: tables.profile, Key: { userId }, ConsistentRead: true,
   }))).Item as Profile | undefined
   if (!profile) return done(baseResult('NO_PROFILE'))
+  // The demo account is shared, so its seeded passport stays exactly as seeded. Checked before
+  // any counter is touched: a refused demo attempt writes nothing but the log line.
+  if (profile.isDemo) return done(baseResult('DEMO_READ_ONLY', profile))
 
   // Too many failed attempts recently, or the daily cap reached.
   const windowStart = profile.failedWindowStart ? Date.parse(profile.failedWindowStart) : 0

@@ -19,7 +19,7 @@ The demo account's 12 stamps are **simulated** and labelled as such on every scr
 Discovery needs your real position, so to try it from a laptop, emulate one in Chrome:
 
 1. Open the live app and choose **Create Account**. Cognito emails you a verification code; check spam if it doesn't arrive.
-   > **If no code arrives:** sign-up emails come from Cognito's built-in sender, which allows only 50 emails a day across all users, so on a busy judging day the limit can run out. Sign in with the demo login above instead to look around every screen. Please don't discover new places with it: the demo account is shared by every judge, so its stamps would change for everyone.
+   > **If no code arrives:** sign-up emails come from Cognito's built-in sender, which allows only 50 emails a day across all users, so on a busy judging day the limit can run out. Sign in with the demo login above instead to look around every screen. It's read-only: every judge shares it, so the server refuses its discoveries and its 12 stamps stay as they are.
 2. Finish onboarding (a handle, a name and your home state).
 3. Open DevTools, then **⋮ → More tools → Sensors**. Under *Location*, choose *Other…* and enter latitude `28.6129` and longitude `77.2295` (India Gate, New Delhi). If your Chrome version shows an *Accuracy* field, set it to `10`: Charted rejects a fix coarser than 100 m with "Your GPS signal is too weak".
 4. On the map, tap **Start Exploration**, then **Allow and start**. Allow location if the browser asks.

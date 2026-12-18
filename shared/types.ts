@@ -162,6 +162,8 @@ export const CHECK_IN_STATUSES = [
   'NO_PROFILE',
   /** discover only: no place's discovery radius contains the position. */
   'NOTHING_NEARBY',
+  /** The demo account is shared by every judge, so it can look around but never collects a stamp. */
+  'DEMO_READ_ONLY',
 ] as const
 export type CheckInStatus = (typeof CHECK_IN_STATUSES)[number]
 
