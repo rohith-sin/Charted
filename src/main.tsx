@@ -11,6 +11,8 @@ import { registerServiceWorker } from './pwa/register'
 import './styles/tokens.css'
 import './styles/global.css'
 import './styles/cosmos.css'
+// The signed-in app's design (scoped to .x-ui; the landing page is outside it).
+import './styles/expedition.css'
 
 Amplify.configure(outputs)
 registerServiceWorker()

@@ -351,3 +351,33 @@ The app ships with the **Cosmos** theme: `<html data-theme="cosmos">` in `index.
 - **Glass and glow, used sparingly.** Glass is only for floating chrome: the tab bar, map panels, sheets and map controls. Glow is only for focus, the primary action, the active tab and trekking places.
 - **Trekking and winter places.** A destination can carry `adventure` tags in the catalogue (`TREK`, `WINTER_TREK`, `SNOW`, `WINTER_SPECIAL`, `SEASONAL`; see `shared/types.ts`). Once discovered, it gets an ice-blue mountain pin with a slowly breathing glow, a hover tooltip, and badges in the place sheet and list (`features/map/adventure.ts`). Winter Special is an event badge and only appears in winter. Mysteries never show tags, since a "?" must not hint at what it hides. To badge a new place, add tags in `shared/catalogue/destinations.ts` and sync the catalogue; no UI change is needed.
 - **Motion.** All of it stops under `prefers-reduced-motion`: no snow, static stars, no glow pulse, and no flight from orbit.
+
+---
+
+## Design: Expedition (the signed-in app)
+
+The app after **Explore** wears this design. It is inspired by AdHoc Studio's direction (heavy uppercase display type with compressed leading, mono labels, a floating top bar whose labels flip in 3D, curtain page transitions, notched frames) but uses none of its branding, copy or layouts. It lives in `src/styles/expedition.css`, loaded after Cosmos.
+
+**Scope and what is protected.** Everything hangs off the `.x-ui` class, which only the signed-in screens carry: `AppShell`, Wrapped, onboarding and public profiles. Three things stay exactly as they were:
+- the Earth landing page (`WelcomePage`, `EarthScene`, `earthShader.ts`, the landing rules in `welcome.css`, `public/earth`), which sits outside `.x-ui`;
+- the `:root` values of `--ease`, `--font-body` and `--pill`, which the landing page reads;
+- the globe in the app (MapLibre, `layers.ts`, the Starfield behind it), whose colours come from `:root`.
+
+Every rule is visual. No handler, route or calculation depends on this file.
+
+| | |
+|---|---|
+| **Palette** | Space `#060606`, type `#f2efe8`, atmospheric blue `#7ba7d9` (Earth), electric cyan `#41e3ff` (interactive geography: selection, active nav, Start Exploration, progress), warm orange `#ff6b2c` (rewards: XP, level, badges, Wrapped). |
+| **Type** | Archivo (variable width and weight) for display and navigation: 800–900, `font-stretch` 104–118%, uppercase, line-height 0.82–0.9, tracking −0.03 to −0.05em. Inter for supporting text (unchanged, the landing page uses it). Geist Mono for compact labels and numbers, uppercase, +0.04–0.08em. |
+| **Shape** | Radii 4–6 px, no pills, hairline rules (`rgb(242 239 232 / .13)`) instead of shadowed cards, notched corners (the map stage and the Menu box). No glassmorphism, no gradients on chrome. |
+| **Motion** | One ease, `cubic-bezier(.32,.72,0,1)`. Flip labels 0.4–0.55 s; route curtain 0.78 s; scroll reveals 0.9 s, staggered 70 ms; all off under reduced motion. |
+
+**Top bar** (`src/app/TopBar.tsx`). A floating bar inset from the edges: the wordmark on the left; Explore, Discoveries and Achievements in the middle, numbered 01–03, with a cyan indicator that slides to the active one; the level and Profile (initials avatar) on the right. Labels flip on hover and focus (`FlipLabel`): the plain face tips away on the X axis and a cyan face tips in. The bar drops in when the app opens, turns solid once the page scrolls, tucks away while scrolling down and returns on the way up. Below 900 px the sections move into a notched **Menu** box that opens a full-screen curtain menu (a modal `<dialog>`: focus stays inside, Escape closes it). The fullscreen globe sits above the bar.
+
+**Motion system.** On tab changes a black panel with curved edges sweeps up through the screen and the page rises in behind it (`.x-curtain` in `AppShell`). `useScrollReveal` (one IntersectionObserver, no library) reveals sections, cards, stamps and badges as they scroll in. Headings wipe up from a mask and photos open from a clipped strip.
+
+**Compositions.** These keep the same components and data:
+- Explore has an editorial row of giant stats, a notched globe frame, a huge headline and a numbered gallery of discoveries.
+- Discoveries treats each state as a chapter (a rule, a big name, a mono count).
+- Achievements has the latest badge as an orange block and every badge in one hairline grid.
+- Profile has a giant name, a row of giant numbers, an orange recap block and editorial action rows.

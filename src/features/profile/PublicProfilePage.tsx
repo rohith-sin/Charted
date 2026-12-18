@@ -37,7 +37,7 @@ export default function PublicProfilePage() {
 
   if (state.status === 'loading') {
     return (
-      <main className="center-screen" aria-busy="true">
+      <main className="center-screen x-ui" aria-busy="true">
         <p>Opening explorer passport…</p>
       </main>
     )
@@ -45,7 +45,7 @@ export default function PublicProfilePage() {
 
   if (state.status !== 'ready') {
     return (
-      <main className="center-screen">
+      <main className="center-screen x-ui">
         <h1>{state.status === 'missing' ? 'No public passport here' : "Couldn't load this passport"}</h1>
         <p style={{ color: 'var(--ink-2)', maxWidth: 360 }}>
           {state.status === 'missing'
@@ -71,7 +71,7 @@ export default function PublicProfilePage() {
   return (
     <>
       {p.isDemo && <DemoBanner />}
-      <main className="page c4-profile-page">
+      <main className="page c4-profile-page x-ui">
         <header className="c4-profile-header">
           <div className="c4-profile-identity">
             <div className="c4-avatar" aria-hidden="true">
