@@ -286,7 +286,7 @@ export function updateLayers(map: Map, places: Place[], selected?: string) {
     minzoom: 8,
     paint: {
       'circle-radius': ['case', ['get', 'selected'], 10, 6],
-      'circle-color': ['case', ['get', 'visited'], '#205C38', '#fffaf1'],
+      'circle-color': ['case', ['get', 'visited'], '#4C197F', '#fffaf1'],
       'circle-stroke-color': ['case', ['get', 'visited'], '#fffaf1', '#925136'],
       'circle-stroke-width': 2,
     },

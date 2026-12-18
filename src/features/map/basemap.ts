@@ -15,7 +15,7 @@ const NAVY_SEA = '#0c1830'
 const LABEL = '#c9d4ee'
 const LABEL_DIM = '#8d9abb'
 const HALO = '#0b1230'
-const EXPLORED = '#a6f0d4'
+const EXPLORED = '#F2E7FF'
 
 /** Navy land and sea, lighter borders and labels: easier to read against the starfield. */
 export function tuneBasemap(map: Map) {
@@ -66,5 +66,5 @@ export function highlightStates(map: Map, totals: readonly StateTotal[]) {
   const pick = (explored: string, other: string) =>
     (names.length ? ['match', name, names, explored, other] : other) as Paint
   paint(map, 'admin_label_region', 'text-color', pick(EXPLORED, LABEL_DIM))
-  paint(map, 'admin_label_region', 'text-halo-color', pick('rgba(40, 150, 120, 0.55)', HALO))
+  paint(map, 'admin_label_region', 'text-halo-color', pick('rgba(74, 28, 121, 0.55)', HALO))
 }

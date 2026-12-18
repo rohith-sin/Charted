@@ -1,5 +1,6 @@
+import { DISTRICT_ZOOM, STATE_ZOOM } from './stateProgress'
 import type { Map as Atlas } from 'maplibre-gl'
-import { districts, regionProgress } from '../../../shared/catalogue/atlas'
+import { districts, regionProgress, palette } from '../../../shared/catalogue/atlas'
 
 export const boundaryUrl =
   'https://raw.githubusercontent.com/datta07/INDIAN-SHAPEFILES/master/STATES/TAMIL%20NADU/TAMIL%20NADU_DISTRICTS.geojson'
@@ -43,26 +44,34 @@ async function load(signal: AbortSignal) {
   }
   throw Error('District boundaries unavailable')
 }
-export function watchDistricts(map: Atlas, report: (message: string) => void) {
+export function stateInView(map: Atlas) {
+  return map.getBounds().intersects([
+    [76, 8],
+    [80.5, 13.7],
+  ])
+}
+
+export function watchDistricts(
+  map: Atlas,
+  report: (message: string) => void,
+  onLoaded: (data: ReturnType<typeof normalize>) => void,
+) {
   const controller = new AbortController()
   let busy = false
   function request() {
-    if (
-      busy ||
-      map.getZoom() < 5 ||
-      !map.getBounds().intersects([
-        [76, 8],
-        [80.5, 13.7],
-      ])
-    )
-      return
+    if (busy || map.getZoom() < STATE_ZOOM || !stateInView(map)) return
     busy = true
     load(controller.signal)
       .then((data) => {
         if (!data || controller.signal.aborted) return
         const before = map
           .getStyle()
-          .layers.find((l) => l.type === 'line' || l.type === 'symbol' || l.id === 'pins')?.id
+          .layers.find(
+            (l) =>
+              l.type === 'symbol' ||
+              l.id === 'pins' ||
+              (l.type === 'line' && /road|water|river|admin|transport|rail/i.test(l.id)),
+          )?.id
         map.addSource('districts', {
           type: 'geojson',
           data,
@@ -71,15 +80,44 @@ export function watchDistricts(map: Atlas, report: (message: string) => void) {
           maxzoom: 13,
           attribution: 'Districts: datta07 / INDIAN-SHAPEFILES',
         })
+        // Paint the state's districts as one continuous area at country scale.
+        map.addLayer(
+          {
+            id: 'state-fill',
+            source: 'districts',
+            type: 'fill',
+            minzoom: STATE_ZOOM,
+            maxzoom: DISTRICT_ZOOM,
+            paint: {
+              'fill-color': palette[0],
+              'fill-color-transition': { duration: 460 },
+              'fill-antialias': false,
+              'fill-opacity': 0.82,
+            },
+          },
+          before,
+        )
         map.addLayer(
           {
             id: 'district-fill',
             source: 'districts',
             type: 'fill',
-            minzoom: 5.5,
+            minzoom: DISTRICT_ZOOM,
             paint: {
               'fill-color': ['coalesce', ['feature-state', 'color'], '#B9B3A7'],
-              'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5.5, 0.26, 8, 0.78, 13, 0.28, 17, 0.12],
+              'fill-opacity': [
+                'interpolate',
+                ['linear'],
+                ['zoom'],
+                DISTRICT_ZOOM,
+                0.82,
+                9,
+                0.82,
+                13,
+                0.44,
+                17,
+                0.22,
+              ],
             },
           },
           before,
@@ -89,11 +127,12 @@ export function watchDistricts(map: Atlas, report: (message: string) => void) {
             id: 'district-edge',
             source: 'districts',
             type: 'line',
-            minzoom: 5.5,
-            paint: { 'line-color': '#596759', 'line-width': 1, 'line-opacity': 0.7 },
+            minzoom: DISTRICT_ZOOM,
+            paint: { 'line-color': '#54446B', 'line-width': 1, 'line-opacity': 0.7 },
           },
           before,
         )
+        onLoaded(data)
         report('')
       })
       .catch(() => {

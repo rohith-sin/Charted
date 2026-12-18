@@ -88,9 +88,8 @@ export const attractions: Attraction[] = [
   ),
 ]
 
-/* 0%, then 1-19% … 100%. Each step is darker than the last, and 1-19% is clearly green, so a
-   district's first discovery stands out from an untouched one, even at low opacity on the dark map. */
-export const palette = ['#D9DDD8', '#B4DCA9', '#92C68C', '#6FB277', '#4E9A60', '#327D4A', '#1D5A35']
+// Violet contrasts with terrain greens and water blues.
+export const palette = ['#D9D9E0', '#E7D4FF', '#CDA6FA', '#AF7CE9', '#9054CE', '#7034A9', '#4C197F']
 export function progressFor(ids: Iterable<string>, visited: Set<string>) {
   const unique = [...new Set(ids)]
   const total = unique.length
