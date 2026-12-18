@@ -1,6 +1,6 @@
 import type { Map } from 'maplibre-gl'
 import { STATES } from '../../../shared/catalogue/states'
-import type { StateCode, StateTotal } from '../../../shared/types'
+import type { DiscoveredPlace, StateCode, StateTotal } from '../../../shared/types'
 
 // Recolours layers of Amazon Location's own base map for the night globe. Nothing here draws a
 // shape: borders and state names still come only from the India political view (TASKS.md rule 9).
@@ -50,8 +50,16 @@ const ALIASES: Partial<Record<StateCode, string[]>> = {
  * a short code ("KL"), which for every Indian state is the same as ours; around India no other
  * region label uses these codes.
  */
-export function exploredNames(totals: readonly StateTotal[]): string[] {
-  const codes = new Set(totals.filter((t) => t.discovered > 0).map((t) => t.stateCode))
+export function exploredNames(
+  totals: readonly StateTotal[] | null | undefined,
+  discovered: readonly Pick<DiscoveredPlace, 'stateCode'>[] | null | undefined = [],
+): string[] {
+  // A state counts as explored when its totals say so or when a discovered place lies in it, so a
+  // response without stateTotals (old outputs or sandbox) still lights up the right labels.
+  const codes = new Set([
+    ...(totals ?? []).filter((t) => t?.discovered > 0).map((t) => t.stateCode),
+    ...(discovered ?? []).map((d) => d?.stateCode),
+  ])
   return STATES.filter((s) => codes.has(s.code)).flatMap((s) => [s.code, s.name, ...(ALIASES[s.code] ?? [])])
 }
 
@@ -59,9 +67,13 @@ export function exploredNames(totals: readonly StateTotal[]): string[] {
  * Lights up the base map's own name label of each state the player has discovered a place in.
  * Uses real progress (stateTotals), and draws no state shape.
  */
-export function highlightStates(map: Map, totals: readonly StateTotal[]) {
+export function highlightStates(
+  map: Map,
+  totals: readonly StateTotal[] | null | undefined,
+  discovered: readonly Pick<DiscoveredPlace, 'stateCode'>[] | null | undefined = [],
+) {
   if (!map.getLayer('admin_label_region')) return
-  const names = exploredNames(totals)
+  const names = exploredNames(totals, discovered)
   const name = ['coalesce', ['get', 'name:en'], ['get', 'name']]
   const pick = (explored: string, other: string) =>
     (names.length ? ['match', name, names, explored, other] : other) as Paint
