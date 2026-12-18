@@ -13,6 +13,7 @@ export type Camera =
   | { state: string }
   | { place: MysteryMarker }
   | { position: [number, number] }
+  | { world: true }
 
 const SKY = {
   'sky-color': '#0a1233',
@@ -29,7 +30,7 @@ interface Props {
   places: Place[]
   game: GameMap
   onDistrict: (id: string, name: string) => void
-  onZoom: (z: number) => void
+  onZoom?: (z: number) => void
   position: LivePosition | null
   selected?: string
   camera: Camera
@@ -59,7 +60,7 @@ export default function MapCanvas({
     isActive.current = active
   }, [active])
   const district = useEffectEvent(onDistrict)
-  const zoom = useEffectEvent(onZoom)
+  const zoom = useEffectEvent((z: number) => onZoom?.(z))
   const [warning, report] = useState('')
   const root = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState<Map>()
@@ -222,6 +223,8 @@ export default function MapCanvas({
             : Math.min(13, Math.log2(6000000 / camera.place.radiusM)),
         offset: [0, -ready.getContainer().clientHeight * 0.17],
       })
+    } else if ('world' in camera) {
+      ready.flyTo({ center: [60, 16], zoom: 0 })
     } else if (camera.state) {
       const bounds = new LngLatBounds()
       all()
@@ -229,7 +232,8 @@ export default function MapCanvas({
         .forEach((d) => bounds.extend([d.lng, d.lat]))
       ready.fitBounds(bounds, { padding: 48, maxZoom: 9 })
     } else {
-      ready.flyTo({ center: [60, 16], zoom: 0 })
+      // All India frames India, not the whole globe; the World button shows the globe.
+      ready.fitBounds(INDIA_BOUNDS, { padding: 24 })
     }
   }, [ready, camera])
 

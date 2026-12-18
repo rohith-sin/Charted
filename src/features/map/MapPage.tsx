@@ -8,7 +8,7 @@ import { formatDistance } from '../../lib/checkInMessages'
 import { useExploration } from '../../lib/useExploration'
 import { LOCATION_API_KEY } from '../../lib/config'
 import { useReadyPlayer } from '../../lib/usePlayer'
-import { DemoBanner, ExploreButton, Icon, Snowfall, Starfield, XpBadge, categoryIcon } from '../../components'
+import { DemoBanner, ExploreButton, Icon, Snowfall, Starfield, categoryIcon } from '../../components'
 import { matches, previewCards, progress, stateName, type Filter, type Place } from './progress'
 import { DestinationSheet } from './DestinationSheet'
 import { WinterBanner } from './WinterBanner'
@@ -37,11 +37,8 @@ export default function MapPage({ active = true }: { active?: boolean }) {
   const { map } = player
   const ex = useExploration()
   const [area, setArea] = useState<{ id: string; name: string }>()
-  const [zoom, setZoom] = useState(0)
   const visited = new Set(map.discovered.map((p) => p.id))
   const pilot = districts[0]
-  const level = zoom < 3 ? 'world' : zoom < 5 ? pilot.country : zoom < 7 ? pilot.state : pilot.id
-  const summary = regionProgress(level, visited)
   const current = regionProgress(area?.id ?? '', visited)
   const discovery = ex.discoveries[0]
   const places = useMemo<Place[]>(() => [...map.discovered, ...map.mysteries], [map])
@@ -70,7 +67,11 @@ export default function MapPage({ active = true }: { active?: boolean }) {
   )
   const results = pins.filter((d) => !scope || d.stateCode === scope)
 
-  const cards = showList ? results : previewCards(results)
+  const cards = showList ? results : previewCards(results, 4)
+  // One count for the map pill and the panel heading, so their percentages always agree.
+  const found = group?.count ?? map.discovered.length
+  const total = group?.total ?? stats.total
+  const percent = total ? ((found / total) * 100).toFixed(1) : '0.0'
 
   function focusState(code: string) {
     setState(code)
@@ -83,6 +84,11 @@ export default function MapPage({ active = true }: { active?: boolean }) {
     setQuery('')
     setFilter('All')
   }
+  function showWorld() {
+    setState('')
+    setRegion('')
+    setCamera({ world: true })
+  }
   function select(d: MysteryMarker) {
     setSelected(d.markerId)
     setCamera({ place: d })
@@ -91,19 +97,49 @@ export default function MapPage({ active = true }: { active?: boolean }) {
     <main className="atlas">
       {player.profile.isDemo && <DemoBanner />}
       <header>
-        <div className="atlas-search">
-          <Icon name="search" size={18} />
-          <input
-            type="search"
-            aria-label="Search destinations, towns or states"
-            placeholder="Search places"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value)
-              if (state) focusState('')
-            }}
-          />
-          <XpBadge xp={player.profile.xp} />
+        <div className="atlas-bar">
+          <div className="atlas-search">
+            <Icon name="search" size={18} />
+            <input
+              type="search"
+              aria-label="Search destinations, towns or states"
+              placeholder="Search places"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                if (state) focusState('')
+              }}
+            />
+          </div>
+          <div className="atlas-tools">
+            <select
+              aria-label="Focus state or union territory"
+              value={scope}
+              onChange={(e) => {
+                setQuery('')
+                focusState(e.target.value)
+              }}
+            >
+              <option value="">All India</option>
+              {STATES.filter((s) => stats.states.has(s.code)).map((s) => (
+                <option key={s.code} value={s.code}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Visit status"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value as Filter)}
+            >
+              {filters.map((f) => (
+                <option key={f}>{f}</option>
+              ))}
+            </select>
+          </div>
+          <div className="atlas-go">
+            <ExploreButton />
+          </div>
         </div>
         <div className="atlas-chips">
           {CATEGORIES.map((c) => (
@@ -116,32 +152,20 @@ export default function MapPage({ active = true }: { active?: boolean }) {
             </button>
           ))}
         </div>
-        <div className="atlas-tools">
-          <select
-            aria-label="Focus state or union territory"
-            value={scope}
-            onChange={(e) => {
-              setQuery('')
-              focusState(e.target.value)
-            }}
-          >
-            <option value="">All India</option>
-            {STATES.filter((s) => stats.states.has(s.code)).map((s) => (
-              <option key={s.code} value={s.code}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Visit status"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value as Filter)}
-          >
-            {filters.map((f) => (
-              <option key={f}>{f}</option>
-            ))}
-          </select>
-        </div>
+        {(ex.status !== 'idle' || ex.error || ex.notice) && (
+          <div className="atlas-session">
+            {ex.status !== 'idle' && (
+              <span role="status">
+                {ex.status === 'starting' ? 'Locating…' : 'Exploring'}
+                {ex.inSearchArea
+                  ? ' · in a search area'
+                  : ex.nearestMysteryM != null && ' · nearest search area ' + formatDistance(ex.nearestMysteryM)}
+                {ex.verifying && ' · verifying…'}
+              </span>
+            )}
+            {(ex.error ?? ex.notice) && <p role="status">{ex.error ?? ex.notice}</p>}
+          </div>
+        )}
       </header>
       {!canMap && (
         <div className="atlas-notice" role="status">
@@ -153,41 +177,6 @@ export default function MapPage({ active = true }: { active?: boolean }) {
           {failed && <button onClick={() => setFailed(false)}>Retry map</button>}
         </div>
       )}
-      <section className="atlas-session">
-        {ex.status !== 'idle' && (
-          <span role="status">
-            {ex.status === 'starting' ? 'Locating…' : 'Exploring'}
-            {ex.inSearchArea
-              ? ' · in a search area'
-              : ex.nearestMysteryM != null && ' · nearest search area ' + formatDistance(ex.nearestMysteryM)}
-            {ex.verifying && ' · verifying…'}
-          </span>
-        )}
-        <ExploreButton />
-        {(ex.error ?? ex.notice) && <p role="status">{ex.error ?? ex.notice}</p>}
-      </section>
-      <div className="atlas-key">
-        <button
-          aria-label="Explore Coimbatore district"
-          onClick={() => {
-            setList(false)
-            setState('')
-            setCamera({ district: pilot.bounds })
-            setArea(pilot)
-          }}
-        >
-          {zoom < 3 ? 'World · India' : zoom < 5 ? 'India' : zoom < 7 ? 'Tamil Nadu' : 'District'} ·{' '}
-          {summary.percent?.toFixed(2)}% · Coimbatore ↗
-        </button>
-        <div aria-label="District progress">
-          {palette.map((c, i) => (
-            <span key={c} style={{ borderColor: c }}>
-              {['0', '1-19', '20-39', '40-59', '60-79', '80-99', '100%'][i]}
-            </span>
-          ))}
-          <span style={{ borderColor: '#B9B3A7' }}>No data</span>
-        </div>
-      </div>
       {!showList && (
         <div className="atlas-stage">
           <Starfield />
@@ -196,7 +185,6 @@ export default function MapPage({ active = true }: { active?: boolean }) {
               places={pins}
               game={map}
               onDistrict={(id, name) => setArea({ id, name })}
-              onZoom={setZoom}
               position={position}
               selected={selected}
               camera={camera}
@@ -207,9 +195,31 @@ export default function MapPage({ active = true }: { active?: boolean }) {
             />
           </Suspense>
           {active && <Snowfall flakes={16} className="atlas-snow" />}
-          <button className="atlas-home" onClick={reset}>
-            ↖ World
-          </button>
+          <div className="atlas-crumbs">
+            <button className="atlas-world" onClick={showWorld}>
+              World
+            </button>
+            <button
+              className="atlas-where"
+              aria-label={`${scope ? stateName(scope) : 'India'}: ${percent}% discovered. Explore Coimbatore district`}
+              onClick={() => {
+                setList(false)
+                setState('')
+                setCamera({ district: pilot.bounds })
+                setArea(pilot)
+              }}
+            >
+              {scope ? stateName(scope) : 'India'} <span className="num">{percent}%</span> · Coimbatore ↗
+            </button>
+          </div>
+          <div className="atlas-legend" aria-label="District progress">
+            {palette.map((c, i) => (
+              <span key={c} style={{ borderColor: c }}>
+                {['0', '1-19', '20-39', '40-59', '60-79', '80-99', '100%'][i]}
+              </span>
+            ))}
+            <span style={{ borderColor: '#B9B3A7' }}>No data</span>
+          </div>
           {position && (
             <button
               className="atlas-near"
@@ -235,16 +245,19 @@ export default function MapPage({ active = true }: { active?: boolean }) {
             : stats.charted + (stats.charted === 1 ? ' state or UT charted' : ' states and UTs charted')}
         </h1>
         <p>
-          {group?.count ?? map.discovered.length} of {group?.total ?? stats.total} destinations discovered
+          {found} of {total} destinations discovered · {percent}% complete
         </p>
         <WinterBanner charted={adventures} />
         <div className="atlas-cards">
-          {cards.map((d) => (
-            <button key={d.markerId} onClick={() => select(d)}>
-              {'name' in d ? (
-                <>
-                  <span className="stamped">✓</span>
-                  {d.image && (
+          {cards.map((d) => {
+            const stamped = 'name' in d
+            const kind = stamped ? d.category : d.kind
+            return (
+              <button key={d.markerId} className="atlas-card" onClick={() => select(d)}>
+                <span className="atlas-card-thumb">
+                  {/* The icon sits under the photo, so a photo that fails to load leaves the icon. */}
+                  <Icon name={kind ? categoryIcon(kind) : 'compass'} size={30} />
+                  {stamped && d.image && (
                     <img
                       src={d.image.url}
                       alt=""
@@ -254,18 +267,21 @@ export default function MapPage({ active = true }: { active?: boolean }) {
                       }}
                     />
                   )}
-                  <strong>{d.name}</strong>
-                  <TrekLine tags={adventureBadges(d)} />
-                </>
-              ) : (
-                <>
-                  <span aria-hidden="true">○</span>
-                  <strong>{d.label ?? 'Search area'}</strong>
-                </>
-              )}
-              <small>{stateName(d.stateCode)}</small>
-            </button>
-          ))}
+                  <span className={'atlas-card-badge' + (stamped ? ' stamped' : '')}>
+                    {stamped ? <Icon name="check" size={14} label="Discovered" /> : <span aria-label="Not yet discovered">?</span>}
+                  </span>
+                </span>
+                <span className="atlas-card-body">
+                  <strong>{stamped ? d.name : (d.label ?? 'Search area')}</strong>
+                  <small>
+                    {stateName(d.stateCode)}
+                    {kind && ' · ' + categories[kind]}
+                  </small>
+                  {stamped && <TrekLine tags={adventureBadges(d)} />}
+                </span>
+              </button>
+            )
+          })}
           {!cards.length && <button onClick={reset}>No matches · Clear filters</button>}
         </div>
       </section>

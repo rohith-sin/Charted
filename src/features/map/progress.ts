@@ -37,7 +37,8 @@ export function visibleState(visible: readonly Place[], zoom: number) {
 }
 
 /** getMap returns stamps oldest first. Keep mysteries available for new explorers. */
-export function previewCards(results: Place[]) {
+/** The newest stamps first (or the first places, before any stamp): `count` of them. */
+export function previewCards(results: Place[], count = 2) {
   const stamps = results.filter(d => 'name' in d)
-  return stamps.length ? stamps.slice(-2).reverse() : results.slice(0, 2)
+  return stamps.length ? stamps.slice(-count).reverse() : results.slice(0, count)
 }

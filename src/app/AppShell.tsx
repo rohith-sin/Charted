@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
-import { ExploringIndicator, Icon, type IconName } from '../components'
+import { ExploringIndicator, Icon, XpBadge, type IconName } from '../components'
+import { useReadyPlayer } from '../lib/usePlayer'
 import { DiscoveryOverlay } from '../components/DiscoveryOverlay'
 import { Splash } from './fallbacks'
 
@@ -11,6 +12,7 @@ const MapPage = lazy(() => import('../features/map/MapPage'))
 // - Phones: a bottom tab bar (64 px plus the safe area).
 // - From 900 px: a left side rail. --tabbar-h becomes 0 and pages are offset by --rail-w,
 //   so features size themselves with var(--tabbar-h) and never need a media query for it.
+// - From 900 px the player's level and XP sit at the foot of the rail (not on phones: no room).
 // - The "Exploring" pill floats above the tab bar on every tab while a session runs.
 // - The "New Discovery Unlocked" overlay is mounted here once, so it plays on any tab.
 // - The Explore map is mounted here, not by the router: after the first visit it stays mounted
@@ -27,6 +29,7 @@ const TABS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
 
 export function AppShell() {
   const { pathname } = useLocation()
+  const { profile } = useReadyPlayer()
   const onMap = pathname === '/'
   // Mount the map the first time Explore is shown, then keep it.
   const [mapMounted, setMapMounted] = useState(onMap)
@@ -44,6 +47,9 @@ export function AppShell() {
             <span className="tab-label">{t.label}</span>
           </NavLink>
         ))}
+        <div className="rail-xp">
+          <XpBadge xp={profile.xp} />
+        </div>
       </nav>
       {mapMounted && (
         <div id={onMap ? 'main' : undefined} className="shell-main shell-map" hidden={!onMap} tabIndex={-1}>

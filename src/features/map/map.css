@@ -7,12 +7,12 @@
   background: var(--bg);
   color: var(--ink);
 }
+/* The page scrolls: header, then the map (the hero), then the discoveries grid. */
 .atlas {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - var(--tabbar-h) - var(--safe-bottom));
-  min-height: 600px;
-  margin-bottom: calc(var(--tabbar-h) + var(--safe-bottom));
+  min-height: calc(100dvh - var(--tabbar-h) - var(--safe-bottom));
+  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom));
 }
 .atlas > header,
 .atlas-panel {
@@ -20,11 +20,11 @@
 }
 .atlas > header {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
-  grid-template-columns: minmax(0, 1fr);
 }
-.atlas :is(button, select, input):not(.maplibregl-map *, .atlas-session *) {
+/* Generic controls. Not the shared Button (.btn) or what sits inside the map. */
+.atlas :is(button, select, input):not(.maplibregl-map *, .atlas-go *, .btn) {
   border: 1px solid var(--edge);
   border-radius: 12px;
   background: var(--paper);
@@ -36,90 +36,196 @@
   min-height: 44px;
   min-width: 0;
 }
-.atlas .atlas-search input[type='search'] {
-  border: 0;
-  flex: 1;
-  cursor: text;
-  font-size: 16px;
-}
-.atlas-search,
-.atlas-chips,
-.atlas-tools,
-.atlas-cards {
+
+/* ---------- Header: search, region, status, Start Exploration on one row; chips below ---------- */
+.atlas-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 .atlas-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 240px;
+  max-width: 420px;
+  min-width: 0;
   border: 1px solid var(--edge);
   border-radius: 14px;
   padding: 2px 10px;
   background: var(--surface);
   box-shadow: var(--shadow);
 }
-.atlas-cards span {
-  background: var(--primary);
-  color: #fffaf0;
-  border-radius: 20px;
-  padding: 3px 8px;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
+.atlas .atlas-search input[type='search'] {
+  border: 0;
+  flex: 1;
+  cursor: text;
+  font-size: 16px;
 }
-.atlas-chips,
-.atlas-cards {
+.atlas-tools {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+/* Each dropdown as wide as its chosen label, where the browser can size it so. */
+.atlas-tools select {
+  field-sizing: content;
+  max-width: 14rem;
+}
+.atlas-go {
+  margin-left: auto;
+  flex: none;
+}
+.atlas-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   overflow-x: auto;
   scrollbar-width: thin;
   padding: 4px;
   margin: -4px;
 }
-.atlas-chips button {
-  flex: none;
-}
 .atlas .atlas-chips button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: var(--pill);
   background: var(--wash);
 }
-.atlas .atlas-chips [aria-pressed='true'],
-.atlas-cards .stamped {
+.atlas .atlas-chips [aria-pressed='true'] {
   background: var(--forest);
   color: #fff;
 }
-.atlas-tools select {
-  flex: 1;
+.atlas-session {
+  text-align: center;
+  font-size: 14px;
 }
-.atlas-tools select:nth-child(2) {
-  flex: 0 1 138px;
+.atlas-session span[role='status'] {
+  display: block;
 }
+.atlas-session p {
+  margin: 4px 0 0;
+}
+@media (max-width: 599px) {
+  /* Phones: search on its own line, then the dropdowns and the button. */
+  .atlas-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .atlas-tools {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .atlas-tools select {
+    flex: 1 1 0;
+    max-width: none;
+  }
+  /* The button fills what's left of its row, or a row of its own on narrow phones. */
+  .atlas-go {
+    flex: 1 1 auto;
+  }
+  .atlas-go .btn {
+    width: 100%;
+  }
+}
+
+/* ---------- The map: the hero, with its breadcrumb and legend inside it ---------- */
 .atlas-stage {
   position: relative;
   isolation: isolate;
-  flex: 1;
-  min-height: 190px;
+  height: clamp(280px, 52vh, 460px);
+  margin: 0 clamp(12px, 3vw, 32px);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
   background: var(--wash);
+}
+@media (min-width: 900px) {
+  .atlas-stage {
+    height: 460px;
+  }
 }
 .atlas-stage .atlas-map {
   position: absolute;
   inset: 0;
 }
-.atlas-stage .atlas-near,
-.atlas-stage .atlas-home {
+.atlas-crumbs {
   position: absolute;
-  box-shadow: var(--shadow);
-}
-.atlas-near {
-  bottom: 38px;
-  right: 12px;
-}
-.atlas-home {
+  z-index: 2;
   top: 12px;
   left: 12px;
+  max-width: calc(100% - 84px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.atlas .atlas-crumbs button,
+.atlas .atlas-near {
+  box-shadow: var(--shadow);
+  border-radius: var(--pill);
+  font-size: 13px;
+  min-height: 36px;
+  padding: 6px 12px;
+}
+.atlas-where .num {
+  font-weight: 700;
+  color: var(--forest);
+}
+.atlas .atlas-near {
+  position: absolute;
+  z-index: 2;
+  top: 64px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
 }
 .atlas .maplibregl-ctrl-compass {
   width: 44px;
   height: 44px;
 }
+.atlas-legend {
+  position: absolute;
+  z-index: 2;
+  right: 10px;
+  bottom: 40px; /* above MapLibre's attribution button */
+  display: flex;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  max-width: calc(100% - 20px);
+}
+.atlas-legend span {
+  width: 34px;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 10px;
+  border-top: 6px solid;
+  padding-top: 3px;
+}
+@media (max-width: 420px) {
+  .atlas-legend span {
+    width: 28px;
+    font-size: 9px;
+  }
+}
+.atlas-notice {
+  padding: 8px 14px;
+  color: var(--rust);
+}
+
+/* ---------- Discoveries: a responsive grid of cards, photo on top ---------- */
 .atlas-panel {
-  border-top: 1px solid var(--edge);
+  margin-top: 16px;
 }
 .atlas-panel h1 {
   font: var(--text-h2);
@@ -127,49 +233,88 @@
 }
 .atlas-panel p {
   font-size: 14px;
-  margin: 0 0 10px;
+  margin: 0 0 12px;
+  color: var(--ink-2);
 }
-.atlas .atlas-cards button {
-  flex: none;
-  text-align: left;
-  scroll-snap-align: start;
+.atlas .atlas-expand {
+  float: right;
+  color: var(--terracotta-ink);
+  font-weight: 600;
 }
 .atlas-cards {
-  scroll-snap-type: x proximity;
-}
-.atlas-cards strong,
-.atlas-cards small {
-  display: block;
-  margin-right: 8px;
-}
-.atlas-cards span {
-  grid-column: 3;
-  grid-row: 1 / span 3;
-  align-self: start;
-  margin-left: 12px;
-}
-.atlas-panel.full {
-  overflow-y: auto;
-  flex: 1;
-}
-.full .atlas-cards {
+  clear: both;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(285px, 100%), 1fr));
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
 }
-.atlas-notice {
-  padding: 8px 14px;
-  color: var(--rust);
+@media (min-width: 768px) {
+  .atlas-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
-@media (min-width: 900px) {
-  .atlas > header {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+@media (min-width: 1024px) {
+  .atlas-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .atlas-tools {
-    grid-area: 1 / 2;
-  }
-  .atlas-chips {
-    grid-column: 1 / -1;
-  }
+}
+.atlas .atlas-cards .atlas-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.atlas-card-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 128px;
+  color: var(--ink-2);
+  background: var(--wash);
+}
+.atlas-card-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.atlas-card-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font: 700 13px/1 var(--font-body);
+  background: var(--terracotta-wash);
+  color: var(--terracotta-ink);
+}
+.atlas-card-badge.stamped {
+  background: var(--forest);
+  color: #fff;
+}
+.atlas-card-body {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px 12px;
+}
+/* Names wrap between words only: never mid-word ("Kov|alam"). */
+.atlas-card-body strong {
+  font: 600 17px/1.3 var(--font-display);
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+.atlas-card-body small {
+  color: var(--ink-2);
+}
+.atlas .atlas-cards > button:not(.atlas-card) {
+  grid-column: 1 / -1;
 }
 @media (max-height: 650px) {
   .atlas > header,
@@ -180,120 +325,13 @@
     font-size: 20px;
   }
 }
-
-.atlas-session {
-  padding: 4px 14px;
-  text-align: center;
-  background: var(--wash);
-}
-.atlas-session span[role='status'] {
-  display: block;
-}
-
-.atlas .atlas-chips button,
-.atlas .atlas-near {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border-radius: var(--pill);
-}
-.atlas .atlas-near {
-  width: 46px;
-  height: 46px;
-}
-.atlas-panel {
-  background: var(--surface);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  box-shadow: var(--shadow-lift);
-}
-.atlas .atlas-expand {
-  float: right;
-  color: var(--terracotta-ink);
-  font-weight: 600;
-}
-.atlas-cards {
-  clear: both;
-}
-/* Photo | name, trek line and state | check. A grid, not floats: with floats the card was
-   sized as if the photo and check took no room, so names broke mid-word ("Kov|alam"). */
-.atlas .atlas-cards button {
-  background: var(--surface-2);
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  max-width: min(280px, 78vw);
-  overflow-wrap: break-word;
-}
-.atlas .full .atlas-cards button {
-  max-width: none;
-}
-.atlas-cards strong,
-.atlas-cards small,
-.atlas-cards .atlas-card-trek {
-  grid-column: 2;
-}
-.atlas-cards img {
-  grid-column: 1;
-  grid-row: 1 / span 3;
-  width: 46px;
-  height: 46px;
-  object-fit: cover;
-  border-radius: 8px;
-  margin-right: 10px;
-}
-.atlas-cards strong {
-  font: 600 17px/1.4 var(--font-display);
-}
-.atlas-cards small,
-.atlas-panel p {
-  color: var(--ink-2);
-}
-
 @media (max-width: 420px) {
-  .atlas-search .xp-meter {
-    width: 68px;
-  }
-  .atlas-search .xp-total {
-    font-size: 11px;
-  }
   .atlas .atlas-search input[type='search'] {
     padding-inline: 0;
   }
   .atlas-panel h1 {
     font: var(--text-h3);
   }
-}
-
-.atlas-key {
-  padding: 6px 14px 10px;
-  display: flex;
-  align-items: center;
-  gap: 8px 20px;
-  flex-wrap: wrap;
-  justify-content: space-between;
-}
-.atlas .atlas-key button {
-  font-size: 13px;
-  min-height: 32px;
-  background: var(--wash);
-  color: var(--pine);
-  padding: 5px 12px;
-}
-.atlas-key div {
-  display: flex;
-  gap: 2px;
-  flex: 1;
-  max-width: 400px;
-  min-width: min(285px, 100%);
-}
-.atlas-key span {
-  flex: 1;
-  text-align: center;
-  white-space: nowrap;
-  font-size: 10px;
-  border-top: 7px solid;
-  padding-top: 3px;
 }
 .district-info progress {
   width: 100%;
