@@ -1,0 +1,64 @@
+/* Embroidered patch art (PatchSvg). Imported by PatchArt.tsx so patches are styled on every page that uses them. */
+.c4-patch__bg {
+  fill: var(--surface-2);
+  stroke: var(--line);
+  stroke-width: 2;
+}
+.c4-patch__stitch {
+  fill: none;
+  stroke: var(--stitch, var(--ink-2));
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2.5;
+}
+.c4-patch__laurel {
+  fill: none;
+  stroke: var(--gold, #be934c);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.c4-patch__emblem {
+  color: var(--ink-2);
+}
+.c4-patch__lock-bg {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: 1.2;
+}
+.c4-patch.is-locked {
+  opacity: 0.72;
+}
+.c4-patch.is-unlocked.c4-patch--common .c4-patch__bg {
+  fill: color-mix(in srgb, var(--r-common) 18%, var(--surface));
+  stroke: var(--r-common);
+}
+.c4-patch.is-unlocked.c4-patch--common .c4-patch__emblem {
+  color: var(--ink);
+}
+.c4-patch.is-unlocked.c4-patch--uncommon .c4-patch__bg {
+  fill: color-mix(in srgb, var(--r-uncommon) 18%, var(--surface));
+  stroke: var(--r-uncommon);
+}
+.c4-patch.is-unlocked.c4-patch--uncommon .c4-patch__emblem {
+  color: var(--r-uncommon);
+}
+.c4-patch.is-unlocked.c4-patch--rare .c4-patch__bg {
+  fill: color-mix(in srgb, var(--r-rare) 18%, var(--surface));
+  stroke: var(--r-rare);
+}
+.c4-patch.is-unlocked.c4-patch--rare .c4-patch__emblem {
+  color: var(--r-rare);
+}
+.c4-patch.is-unlocked.c4-patch--epic .c4-patch__bg {
+  fill: color-mix(in srgb, var(--r-epic) 18%, var(--surface));
+  stroke: var(--r-epic);
+}
+.c4-patch.is-unlocked.c4-patch--epic .c4-patch__emblem {
+  color: var(--r-epic);
+}
+.c4-patch.is-unlocked.c4-patch--legendary .c4-patch__bg {
+  fill: color-mix(in srgb, var(--r-legendary) 22%, var(--surface));
+  stroke: var(--r-legendary);
+}
+.c4-patch.is-unlocked.c4-patch--legendary .c4-patch__emblem {
+  color: var(--gold-ink, #7a6331);
+}
