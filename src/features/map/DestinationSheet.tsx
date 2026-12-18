@@ -2,6 +2,8 @@
 import { CATEGORY_LABEL, Icon, RarityBadge, Sheet, categoryIcon } from '../../components'
 import { formatDistance } from '../../lib/checkInMessages'
 import { stateName, type Place } from './progress'
+import { AdventureBadges } from './AdventureBadges'
+import { adventureBadges } from './adventure'
 import './destination.css'
 
 export function DestinationSheet({ place, close, distance }: {
@@ -38,6 +40,7 @@ export function DestinationSheet({ place, close, distance }: {
               {place.stateCode} · {new Date(place.visitedAt).getFullYear()}
             </span>
           </div>
+          <AdventureBadges tags={adventureBadges(place)} />
           <div className="destination-tags">
             <RarityBadge variant="pill" rarity={place.rarity} />
             <span>{CATEGORY_LABEL[place.category]}</span>

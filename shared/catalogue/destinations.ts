@@ -112,7 +112,7 @@ export const DESTINATIONS: readonly Destination[] = [
   },
   {
     id: 'jog-falls', name: 'Jog Falls', stateCode: 'KA', locality: 'Shivamogga',
-    lat: 14.23, lng: 74.81277777777778, radiusM: 1200, category: 'MOUNTAIN', rarity: 'RARE',
+    lat: 14.23, lng: 74.81277777777778, radiusM: 1200, category: 'MOUNTAIN', rarity: 'RARE', adventure: ['TREK'],
     blurb: 'The Sharavathi drops over a long cliff in separate ribbons of water.',
     wikidataId: 'Q672241',
     image: {
@@ -233,7 +233,7 @@ export const DESTINATIONS: readonly Destination[] = [
   },
   {
     id: 'tawang-monastery', name: 'Tawang Monastery', stateCode: 'AR', locality: 'Tawang',
-    lat: 27.586388888888887, lng: 91.8575, radiusM: 500, category: 'SPIRITUAL', rarity: 'EPIC',
+    lat: 27.586388888888887, lng: 91.8575, radiusM: 500, category: 'SPIRITUAL', rarity: 'EPIC', adventure: ['SNOW', 'WINTER_SPECIAL'],
     blurb: 'White walls and golden roofs overlook the high valley of Tawang.',
     wikidataId: 'Q3349882',
     image: {
@@ -244,7 +244,7 @@ export const DESTINATIONS: readonly Destination[] = [
   },
   {
     id: 'nathu-la', name: 'Nathu La', stateCode: 'SK', locality: 'East Sikkim',
-    lat: 27.386805555555554, lng: 88.83094444444444, radiusM: 1000, category: 'MOUNTAIN', rarity: 'LEGENDARY',
+    lat: 27.386805555555554, lng: 88.83094444444444, radiusM: 1000, category: 'MOUNTAIN', rarity: 'LEGENDARY', adventure: ['SNOW', 'WINTER_SPECIAL'],
     blurb: 'A high pass on the old trade route through Sikkim. Access requires permission.',
     wikidataId: 'Q499714',
     image: {
@@ -255,7 +255,7 @@ export const DESTINATIONS: readonly Destination[] = [
   },
   {
     id: 'rohtang-pass', name: 'Rohtang Pass', stateCode: 'HP', locality: 'Manali',
-    lat: 32.371388888889, lng: 77.246388888889, radiusM: 1300, category: 'MOUNTAIN', rarity: 'EPIC',
+    lat: 32.371388888889, lng: 77.246388888889, radiusM: 1300, category: 'MOUNTAIN', rarity: 'EPIC', adventure: ['SNOW', 'SEASONAL'],
     blurb: 'The road climbs from the Kullu valley to the windswept divide with Lahaul.',
     wikidataId: 'Q633415',
     image: {
@@ -266,7 +266,7 @@ export const DESTINATIONS: readonly Destination[] = [
   },
   {
     id: 'shanti-stupa', name: 'Shanti Stupa', stateCode: 'LA', locality: 'Leh',
-    lat: 34.17361111, lng: 77.57472222, radiusM: 350, category: 'MOUNTAIN', rarity: 'RARE',
+    lat: 34.17361111, lng: 77.57472222, radiusM: 350, category: 'MOUNTAIN', rarity: 'RARE', adventure: ['TREK'],
     blurb: 'A white dome crowns the ridge above the old town of Leh.',
     wikidataId: 'Q2090440',
     image: {
@@ -277,7 +277,7 @@ export const DESTINATIONS: readonly Destination[] = [
   },
   {
     id: 'kedarnath-temple', name: 'Kedarnath Temple', stateCode: 'UK', locality: 'Rudraprayag',
-    lat: 30.733335, lng: 79.066659, radiusM: 400, category: 'SPIRITUAL', rarity: 'LEGENDARY',
+    lat: 30.733335, lng: 79.066659, radiusM: 400, category: 'SPIRITUAL', rarity: 'LEGENDARY', adventure: ['TREK', 'SEASONAL'],
     blurb: 'A long mountain pilgrimage ends at a stone shrine below the snow line.',
     wikidataId: 'Q866014',
     image: {

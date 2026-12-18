@@ -124,6 +124,7 @@ const schema = a.schema({
     rarity: a.string().required(),
     blurb: a.string().required(),
     unesco: a.boolean().required(),
+    adventure: a.string().required().array(),
     image: a.ref('DestinationImage'),
     visitedAt: a.string().required(),
     xpAwarded: a.integer().required(),

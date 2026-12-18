@@ -17,5 +17,6 @@ export function mapStyleUrl(colorScheme: 'Light' | 'Dark' = 'Light'): string {
 
 /** Keeps the map (and tile spend) on India: [west, south], [east, north]. */
 export const INDIA_BOUNDS: [[number, number], [number, number]] = [[66, 5], [99, 38]]
-export const MAP_MIN_ZOOM = 3.5
+/** Low enough to see the whole globe floating in space (the map uses the globe projection). */
+export const MAP_MIN_ZOOM = 1.4
 export const MAP_MAX_ZOOM = 15

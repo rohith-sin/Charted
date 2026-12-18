@@ -1,0 +1,424 @@
+/* "Cosmos": Space x Winter x Adventure theme (docs/DESIGN.md, Theme: Cosmos).
+   Turned on by <html data-theme="cosmos"> in index.html. Remove the attribute to get the original
+   parchment atlas back: every rule here is scoped to it, and features only ever use tokens.
+   Effects are used sparingly: glass for floating chrome (tab bar, map panels, sheets), glow for
+   focus, the primary action and trekking places, frost on cards. All text pairs pass WCAG AA. */
+
+/* Theme-independent tokens used by the map's trekking markers (MapLibre reads them at runtime). */
+:root {
+  --ice: #8fd3ff;
+  --ice-ink: #2f6f99;
+  --ice-glow: rgb(143 211 255 / 0.5);
+  --snow: #f2f9ff;
+  --night: #0b1330;
+}
+
+:root[data-theme='cosmos'] {
+  color-scheme: dark;
+
+  /* Deep space surfaces */
+  --bg: #070b1a;
+  --surface: #111a33;
+  --surface-2: #18223f;
+  --line: rgb(156 184 255 / 0.16);
+  --stitch: rgb(156 184 255 / 0.3);
+  --ink: #e8eefc;
+  --ink-2: #a6b3d1;
+  --track: #1d2a50;
+
+  /* Accents: a warm beacon ("?", danger of the unknown) against cold space and ice. */
+  --terracotta: #ff8a5c;
+  --terracotta-ink: #ffa585;
+  --terracotta-wash: #3a2133;
+  --sage: #5fbfa6;
+  --sage-ink: #93d4c0;
+  --sage-wash: #142b3a;
+  --on-sage: #06101c;
+  --forest: #22366e;
+  --forest-2: #2b3f7d;
+  --gold: #f0c674;
+  --gold-ink: #f0d08f;
+  --cream: #f4f7ff;
+  --danger: #ff8a80;
+  --violet: #8c7bff;
+
+  /* Primary action: a deep cobalt-to-violet, white text (5.6:1). */
+  --primary: #3d57d6;
+  --on-primary: #f5f8ff;
+
+  /* Rarity, brightened for a dark sky */
+  --r-common: #9aa4bd;
+  --r-uncommon: #6cc28a;
+  --r-rare: #4fc3d6;
+  --r-epic: #ff8a5c;
+  --r-legendary: #f0c674;
+  --r-common-ink: #c1c8d8;
+  --r-uncommon-ink: #9ad9ae;
+  --r-rare-ink: #7fd3e0;
+  --r-epic-ink: #ff9f7a;
+  --r-legendary-ink: #f0d08f;
+
+  /* Map: frost over the unexplored, an ice-blue "you" */
+  --fog: rgb(132 160 214 / 0.3);
+  --fog-edge: #8fa6d6;
+  --marker-mystery: var(--terracotta);
+  --you: #6fd3ff;
+
+  /* Ice and glass */
+  --ice: #9fdcff;
+  --ice-ink: #9fdcff;
+  --glass: rgb(13 20 42 / 0.66);
+  --glass-strong: rgb(11 17 36 / 0.86);
+  --glass-edge: rgb(176 206 255 / 0.18);
+  --glass-blur: blur(16px) saturate(140%);
+  --frost: linear-gradient(180deg, rgb(200 225 255 / 0.07), rgb(200 225 255 / 0) 40%);
+  --glow-ice: 0 0 0 1px rgb(159 220 255 / 0.35), 0 0 18px rgb(120 190 255 / 0.28);
+  --glow-primary: 0 0 0 1px rgb(140 160 255 / 0.4), 0 6px 24px rgb(80 100 240 / 0.45);
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(1 4 18 / 0.4);
+  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.45), 0 18px 44px rgb(1 4 18 / 0.6);
+  --focus: 2px solid var(--ice);
+}
+
+/* ---------- Page: deep space with a faint star tile and two nebulae ---------- */
+[data-theme='cosmos'] body {
+  background-color: var(--bg);
+  background-image: none;
+}
+[data-theme='cosmos'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1px 1px at 23px 41px, rgb(255 255 255 / 0.55), transparent 70%),
+    radial-gradient(1px 1px at 131px 87px, rgb(214 232 255 / 0.45), transparent 70%),
+    radial-gradient(1.5px 1.5px at 201px 163px, rgb(255 255 255 / 0.6), transparent 70%),
+    radial-gradient(1px 1px at 77px 211px, rgb(220 210 255 / 0.4), transparent 70%),
+    radial-gradient(1px 1px at 251px 19px, rgb(255 255 255 / 0.35), transparent 70%),
+    radial-gradient(1px 1px at 173px 251px, rgb(186 214 255 / 0.4), transparent 70%);
+  background-size: 280px 280px;
+  -webkit-mask-image: linear-gradient(180deg, #000, rgb(0 0 0 / 0.55));
+  mask-image: linear-gradient(180deg, #000, rgb(0 0 0 / 0.55));
+}
+[data-theme='cosmos'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 55% at 88% -8%, rgb(108 86 230 / 0.22), transparent 65%),
+    radial-gradient(ellipse 65% 50% at -6% 108%, rgb(40 130 210 / 0.18), transparent 65%),
+    linear-gradient(180deg, #070b1a, #0a1026);
+}
+[data-theme='cosmos'] ::selection { background: rgb(143 211 255 / 0.35); }
+/* Plain text links only: styled links (.btn, .tab, .brand-mark) keep their own colours. */
+[data-theme='cosmos'] a:not([class]) { color: var(--ice); }
+
+/* ---------- Glass chrome (only floating surfaces) ---------- */
+[data-theme='cosmos'] :is(.tabbar, .atlas-panel, .sheet-body, .exploring-floating, .atlas header .atlas-search) {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-color: var(--glass-edge);
+}
+[data-theme='cosmos'] .tabbar { box-shadow: 0 -10px 30px rgb(1 4 18 / 0.5); }
+[data-theme='cosmos'] .sheet-foot { background: transparent; }
+[data-theme='cosmos'] dialog.sheet::backdrop { background: rgb(3 6 18 / 0.55); }
+@media (min-width: 900px) {
+  [data-theme='cosmos'] dialog.sheet::backdrop { background: rgb(3 6 18 / 0.3); }
+  [data-theme='cosmos'] .rail-mark { color: var(--ice); filter: drop-shadow(0 0 8px rgb(143 211 255 / 0.5)); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-theme='cosmos'] :is(.tabbar, .atlas-panel, .sheet-body, .exploring-floating, .atlas header .atlas-search) { background: var(--glass-strong); }
+}
+
+/* Navigation: the active tab glows faintly, the rest stay quiet. */
+[data-theme='cosmos'] .tab.active .tab-icon {
+  background: linear-gradient(135deg, rgb(61 87 214 / 0.55), rgb(140 123 255 / 0.4));
+  color: var(--snow);
+  box-shadow: 0 0 14px rgb(110 140 255 / 0.35);
+}
+[data-theme='cosmos'] .tab:hover .tab-icon { background: rgb(156 184 255 / 0.1); }
+
+/* ---------- Frosted cards ---------- */
+[data-theme='cosmos'] .card,
+[data-theme='cosmos'] .discovery-card {
+  background-color: rgb(17 26 51 / 0.82);
+  background-image: var(--frost);
+  border-color: var(--line);
+  box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+[data-theme='cosmos'] .card-featured { background-color: rgb(24 34 63 / 0.88); }
+[data-theme='cosmos'] .card-dark {
+  background-color: #17245a;
+  border-color: rgb(140 160 255 / 0.25);
+  outline-color: rgb(159 220 255 / 0.3);
+}
+[data-theme='cosmos'] .card-dark .btn-secondary { background: var(--snow); color: var(--night); }
+[data-theme='cosmos'] .card-dark .btn-secondary:hover:not(:disabled) { background: #dceeff; }
+@media (hover: hover) {
+  [data-theme='cosmos'] :is(a, button).card:hover { border-color: rgb(159 220 255 / 0.35); transform: translateY(-1px); }
+}
+
+/* ---------- Buttons, chips, fields ---------- */
+[data-theme='cosmos'] :is(.btn, .btn-primary):not(.btn-secondary, .btn-ghost) {
+  background: linear-gradient(135deg, #3d57d6, #5a45d0);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 4px 14px rgb(40 60 200 / 0.3);
+  transition: box-shadow var(--dur) var(--ease), filter var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+[data-theme='cosmos'] :is(.btn, .btn-primary):not(.btn-secondary, .btn-ghost):hover:not(:disabled) {
+  background: linear-gradient(135deg, #3d57d6, #5a45d0);
+  filter: brightness(1.1);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), var(--glow-primary);
+}
+[data-theme='cosmos'] .btn-secondary { background: rgb(24 34 63 / 0.7); border-color: var(--glass-edge); }
+[data-theme='cosmos'] .btn-secondary:hover:not(:disabled) { background: rgb(36 50 92 / 0.8); border-color: rgb(159 220 255 / 0.35); }
+[data-theme='cosmos'] .btn-ghost { color: var(--ice); }
+[data-theme='cosmos'] .btn-ghost:hover:not(:disabled) { background: rgb(143 211 255 / 0.1); }
+[data-theme='cosmos'] .icon-btn { background: var(--glass-strong); border-color: var(--glass-edge); }
+[data-theme='cosmos'] .icon-btn:hover { background: var(--surface-2); box-shadow: var(--glow-ice); }
+[data-theme='cosmos'] .chip { background: rgb(17 26 51 / 0.7); border-color: var(--glass-edge); }
+[data-theme='cosmos'] .chip:hover { border-color: rgb(159 220 255 / 0.35); }
+[data-theme='cosmos'] :focus-visible { box-shadow: 0 0 0 4px rgb(143 211 255 / 0.2); }
+[data-theme='cosmos'] :is(.input, .field input:not([type='checkbox']), .field select, .field textarea) {
+  background: rgb(10 16 34 / 0.7);
+  border-color: var(--glass-edge);
+}
+[data-theme='cosmos'] .progress-fill { box-shadow: 0 0 10px color-mix(in srgb, var(--bar, var(--sage)) 50%, transparent); }
+
+/* ---------- Discovery: the reveal happens in space ---------- */
+[data-theme='cosmos'] dialog.discovery::backdrop {
+  background:
+    radial-gradient(ellipse at 50% 28%, rgb(70 90 220 / 0.55), transparent 60%),
+    radial-gradient(ellipse at 50% 100%, rgb(120 90 230 / 0.3), transparent 60%),
+    rgb(4 7 20 / 0.96);
+}
+[data-theme='cosmos'] .discovery-print { background: var(--snow); box-shadow: 0 4px 18px rgb(0 0 0 / 0.5), 0 0 30px rgb(143 211 255 / 0.15); }
+
+/* ---------- Explore: the map stage is open space ---------- */
+[data-theme='cosmos'] .atlas { background: transparent; }
+[data-theme='cosmos'] .atlas-stage {
+  background:
+    radial-gradient(ellipse 60% 50% at 78% 18%, rgb(106 82 220 / 0.28), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 15% 85%, rgb(36 120 200 / 0.22), transparent 70%),
+    radial-gradient(circle at 50% 50%, #0b1230, #04060f 75%);
+  overflow: hidden;
+}
+[data-theme='cosmos'] .atlas :is(button, select):not(.maplibregl-map *, .atlas-session *, .winter-banner *) {
+  background: rgb(17 26 51 / 0.72);
+  border-color: var(--glass-edge);
+  transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), box-shadow var(--dur) var(--ease);
+}
+@media (hover: hover) {
+  [data-theme='cosmos'] .atlas :is(button, select):not(.maplibregl-map *, .atlas-session *, .winter-banner *):hover {
+    border-color: rgb(159 220 255 / 0.4);
+  }
+}
+[data-theme='cosmos'] .atlas .atlas-chips [aria-pressed='true'] {
+  background: linear-gradient(135deg, rgb(61 87 214 / 0.9), rgb(90 69 208 / 0.9));
+  border-color: rgb(140 160 255 / 0.5);
+  box-shadow: 0 0 14px rgb(90 110 255 / 0.35);
+}
+[data-theme='cosmos'] .atlas-cards .stamped { background: var(--forest); }
+[data-theme='cosmos'] .atlas-cards span:not(.stamped) { background: var(--terracotta-wash); color: var(--terracotta-ink); }
+[data-theme='cosmos'] :is(.atlas-home, .atlas-near) {
+  background: var(--glass) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+[data-theme='cosmos'] .atlas-session { background: transparent; }
+[data-theme='cosmos'] .atlas-panel { border-top-color: var(--glass-edge); }
+[data-theme='cosmos'] .atlas-opening { position: relative; z-index: 1; color: var(--ink-2); text-align: center; padding-top: 24px; }
+
+/* MapLibre controls and attribution in glass */
+[data-theme='cosmos'] .maplibregl-ctrl-group {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--shadow);
+}
+[data-theme='cosmos'] .maplibregl-ctrl-group button + button { border-top-color: var(--glass-edge); }
+[data-theme='cosmos'] .maplibregl-ctrl button .maplibregl-ctrl-icon { filter: invert(1) hue-rotate(180deg) brightness(1.2); }
+[data-theme='cosmos'] .maplibregl-ctrl.maplibregl-ctrl-attrib,
+[data-theme='cosmos'] .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact { background: rgb(7 11 26 / 0.6); color: var(--ink-2); }
+[data-theme='cosmos'] .maplibregl-ctrl-attrib a { color: var(--ink-2); }
+[data-theme='cosmos'] .maplibregl-ctrl-attrib-button { filter: invert(1); }
+
+/* ---------- Starfield (components/Starfield.tsx) ---------- */
+.starfield { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.starfield canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.starfield .twinkle {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 30%, rgb(190 220 255 / 0.6) 45%, transparent 70%);
+  box-shadow: 0 0 6px 1px rgb(190 220 255 / 0.45);
+  animation: twinkle var(--dur) ease-in-out var(--delay) infinite;
+  will-change: opacity, transform;
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.7); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+/* The map draws on top of space; its canvas is transparent outside the globe. */
+.atlas-stage .atlas-map { z-index: 1; }
+
+/* ---------- Snowfall (components/Snowfall.tsx) ---------- */
+.snowfall { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; container-type: size; }
+.snowfall .flake {
+  position: absolute;
+  top: -16px;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: rgb(240 248 255 / var(--alpha));
+  box-shadow: 0 0 4px rgb(220 238 255 / 0.5);
+  animation: snow-fall var(--fall) linear var(--delay) infinite;
+  will-change: transform;
+}
+.snowfall .flake.crystal {
+  width: auto;
+  height: auto;
+  background: none;
+  box-shadow: none;
+  color: rgb(225 242 255 / var(--alpha));
+  font-size: var(--size);
+  line-height: 1;
+  text-shadow: 0 0 6px rgb(160 215 255 / 0.6);
+}
+@keyframes snow-fall {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(var(--drift), 55cqh, 0) rotate(120deg); }
+  to { transform: translate3d(calc(var(--drift) * -0.4), calc(100cqh + 24px), 0) rotate(240deg); }
+}
+.atlas-snow .flake { --alpha: 0.4; }
+@media (prefers-reduced-motion: reduce) {
+  .snowfall { display: none; }
+  .starfield .twinkle { animation: none; opacity: 0.7; }
+}
+
+/* ---------- Trekking and winter badges ---------- */
+.adventure-badges { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; padding: 0; }
+.adventure-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: var(--pill);
+  font: 600 13px/1.1 var(--font-body);
+  color: var(--ice-ink);
+  background: color-mix(in srgb, var(--ice) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ice) 45%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--ice) 18%, transparent);
+}
+.adventure-winter_special {
+  color: var(--snow);
+  background: linear-gradient(135deg, rgb(61 87 214 / 0.75), rgb(140 123 255 / 0.6));
+  border-color: rgb(180 200 255 / 0.5);
+}
+:root:not([data-theme='cosmos']) .adventure-winter_special { color: #fff; }
+.adventure-badges.compact .adventure-badge { padding: 3px 6px; }
+.atlas-cards .atlas-card-trek {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 2px;
+  font: 600 12px/1.2 var(--font-body); font-style: normal; color: var(--ice-ink);
+}
+
+/* Hover tooltip on trekking pins (MapLibre Popup, className trek-tip) */
+.trek-tip .maplibregl-popup-content {
+  display: grid; gap: 4px; padding: 10px 12px;
+  border-radius: 12px;
+  background: rgb(11 17 36 / 0.9);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgb(159 220 255 / 0.35);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45), 0 0 16px rgb(120 190 255 / 0.25);
+  color: #e8eefc;
+  font: 500 13px/1.35 var(--font-body);
+  animation: fade-up var(--dur) var(--ease);
+}
+.trek-tip .maplibregl-popup-content > div { display: grid; gap: 4px; }
+.trek-tip strong { font: 600 16px/1.2 var(--font-display); color: #fff; }
+.trek-tip span { color: #bfe6ff; }
+.trek-tip .maplibregl-popup-tip { border-top-color: rgb(11 17 36 / 0.9); }
+
+/* ---------- Winter Expedition banner (features/map/WinterBanner.tsx) ---------- */
+.winter-banner {
+  position: relative;
+  display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center;
+  margin: 0 0 10px; padding: 10px 8px 10px 12px;
+  border-radius: var(--radius);
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 0% 0%, rgb(159 220 255 / 0.22), transparent 60%),
+    linear-gradient(135deg, rgb(34 54 110 / 0.75), rgb(70 52 150 / 0.55));
+  border: 1px solid rgb(159 220 255 / 0.28);
+  overflow: hidden;
+}
+:root:not([data-theme='cosmos']) .winter-banner { color: #f4f7ff; background: linear-gradient(135deg, #22366e, #463496); }
+.winter-banner p { margin: 0; font: var(--text-small); color: inherit !important; }
+.winter-banner strong { display: block; font: 600 15px/1.3 var(--font-display); letter-spacing: 0.01em; }
+.winter-banner-icon {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  color: var(--snow); background: rgb(159 220 255 / 0.16);
+  box-shadow: 0 0 14px rgb(143 211 255 / 0.35);
+  animation: frost-spin 24s linear infinite;
+}
+@keyframes frost-spin { to { transform: rotate(360deg); } }
+.atlas .winter-banner-close,
+.winter-banner-close {
+  display: grid; place-items: center;
+  width: 36px; height: 36px; min-height: 36px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer;
+}
+.winter-banner-close:hover { background: rgb(255 255 255 / 0.1); }
+
+/* ---------- Welcome: the first view of space ---------- */
+.welcome-sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.welcome-sky .starfield,
+.welcome-sky .snowfall { position: absolute; }
+[data-theme='cosmos'] .welcome > :not(.welcome-sky) { position: relative; z-index: 1; }
+[data-theme='cosmos'] .welcome-art {
+  background: radial-gradient(circle at 50% 40%, #16224a, #0a1026 70%);
+  border-color: var(--glass-edge);
+  outline-color: rgb(159 220 255 / 0.25);
+  box-shadow: var(--shadow-lift), 0 0 60px rgb(90 110 255 / 0.18);
+}
+[data-theme='cosmos'] .welcome-title {
+  background: linear-gradient(180deg, #ffffff, #bcd8ff 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[data-theme='cosmos'] .welcome-step-num { border-color: var(--ice); color: var(--ice); box-shadow: 0 0 10px rgb(143 211 255 / 0.25); }
+[data-theme='cosmos'] .brand-mark svg { color: var(--ice); filter: drop-shadow(0 0 6px rgb(143 211 255 / 0.55)); }
+
+/* ---------- Sign-in (Amplify Authenticator, themed through tokens in welcome.css) ---------- */
+[data-theme='cosmos'] .auth-theme[data-amplify-theme] {
+  --amplify-colors-primary-90: #34499f;
+  --amplify-colors-primary-100: #2b3d86;
+  --amplify-colors-font-interactive: var(--ice);
+  --amplify-colors-font-hover: var(--snow);
+  --amplify-colors-font-focus: var(--ice);
+  --amplify-colors-font-active: var(--ice);
+  --amplify-colors-border-focus: var(--ice);
+  --amplify-components-tabs-item-active-border-color: var(--ice);
+  --amplify-components-tabs-item-active-color: var(--ink);
+  --amplify-components-authenticator-router-background-color: var(--glass-strong);
+  --amplify-colors-background-primary: rgb(17 26 51 / 0.9);
+}
+
+/* Cream "paper" islands (Wrapped cards) keep the parchment palette, so text inside them stays dark. */
+[data-theme='cosmos'] .c4-wrapped-paper {
+  color-scheme: light;
+  --ink: #2e2e25;
+  --ink-2: #6f6a5d;
+  --line: #d9d0be;
+  --surface: #fbf7ec;
+  --surface-2: #f4ebda;
+  --terracotta-ink: #a94e2c;
+  --sage-ink: #5e6e4e;
+  --gold-ink: #7a6331;
+}

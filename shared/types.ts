@@ -11,6 +11,16 @@ export type Rarity = (typeof RARITIES)[number]
 export const CATEGORIES = ['HERITAGE', 'MOUNTAIN', 'COAST', 'SPIRITUAL', 'WILDLIFE', 'CITY'] as const
 export type Category = (typeof CATEGORIES)[number]
 
+/**
+ * Adventure and seasonal labels on a destination, shown as badges once it's discovered and used to
+ * highlight trekking and snow places on the map. Facts about the place, never hints: a mystery
+ * ("?") never carries them. TREK: reached on foot; WINTER_TREK: a trek done in winter; SNOW: snow
+ * play or snowbound in winter; WINTER_SPECIAL: a seasonal event, shown only in winter (Dec-Feb);
+ * SEASONAL: open or reachable only part of the year.
+ */
+export const ADVENTURE_TAGS = ['TREK', 'WINTER_TREK', 'SNOW', 'WINTER_SPECIAL', 'SEASONAL'] as const
+export type AdventureTag = (typeof ADVENTURE_TAGS)[number]
+
 /** Internal two-letter code for one of India's 36 states and union territories (see shared/catalogue/states.ts). */
 export type StateCode = string
 
@@ -32,6 +42,8 @@ export interface Destination {
   /** Wikidata item id (for example "Q9141") the coordinates were checked against. */
   wikidataId: string
   unesco?: boolean
+  /** Adventure and seasonal badges (see ADVENTURE_TAGS). Leave out when none apply. */
+  adventure?: AdventureTag[]
   /** Shown only after discovery. Leave out rather than use an image we can't license. */
   image?: DestinationImage
 }
@@ -82,6 +94,8 @@ export interface DiscoveredPlace extends PlaceGeometry {
   rarity: Rarity
   blurb: string
   unesco: boolean
+  /** The catalogue's adventure tags; null (or absent, from an older backend) when it has none listed. */
+  adventure?: AdventureTag[] | null
   image: DestinationImage | null
   visitedAt: string
   xpAwarded: number

@@ -1,11 +1,11 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { Map, Marker, NavigationControl, LngLatBounds, type GeoJSONSource } from 'maplibre-gl'
+import { Map, Marker, NavigationControl, LngLatBounds, Popup, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { DiscoveredPlace, GameMap, MysteryMarker } from '../../../shared/types'
 import type { LivePosition } from '../../lib/useExploration'
 import { INDIA_BOUNDS, MAP_MIN_ZOOM, MAP_MAX_ZOOM, mapStyleUrl } from '../../lib/config'
 import { circlePoints } from '../../../shared/game/fog'
-import { dissolveFog, guardMysteries, poiLayerIds, updateLayers, updatePosition } from './layers'
+import { dissolveFog, guardMysteries, poiLayerIds, pulseGlow, updateLayers, updatePosition } from './layers'
 import { visibleState, type Place } from './progress'
 
 export type Camera = { state: string } | { place: MysteryMarker } | { position: [number, number] }
@@ -20,7 +20,20 @@ interface Props {
   onSelect: (d: MysteryMarker) => void
   onRegion: (code: string) => void
   onFailure: () => void
+  /** False while the Explore tab is hidden (AppShell keeps it mounted): pauses animation. */
+  active?: boolean
 }
+
+/** Space around the globe: an ice-blue atmosphere at the limb that fades out as you zoom in. */
+const SKY = {
+  'sky-color': '#0a1233',
+  'horizon-color': '#6fa8ff',
+  'fog-color': '#0b1638',
+  'sky-horizon-blend': 0.7,
+  'horizon-fog-blend': 0.6,
+  'fog-ground-blend': 0.85,
+  'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 4, 0.8, 7, 0],
+} as const
 
 export default function MapCanvas({
   places,
@@ -33,6 +46,7 @@ export default function MapCanvas({
 
   onRegion,
   onFailure,
+  active = true,
 }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState<Map>()
@@ -43,18 +57,26 @@ export default function MapCanvas({
   const pois = useRef<string[]>([])
   const region = useEffectEvent(onRegion)
   const fail = useEffectEvent(onFailure)
+  const isActive = useRef(active)
+  useEffect(() => {
+    isActive.current = active
+  }, [active])
+  // The first "all of India" view flies in from orbit; later ones jump.
+  const arrived = useRef(false)
 
   useEffect(() => {
     const scheme = matchMedia('(prefers-color-scheme: dark)')
-    const style = () => mapStyleUrl(scheme.matches ? 'Dark' : 'Light')
+    // The space theme is always night; the original atlas theme follows the system.
+    const night = () => document.documentElement.dataset.theme === 'cosmos' || scheme.matches
+    const style = () => mapStyleUrl(night() ? 'Dark' : 'Light')
     let map: Map
     try {
       map = new Map({
         container: root.current!,
         style: style(),
-        center: [82, 22],
+        center: [80, 18],
         zoom: MAP_MIN_ZOOM,
-        maxBounds: INDIA_BOUNDS,
+        // No maxBounds: on a globe you can zoom out to see the whole Earth in space.
         minZoom: MAP_MIN_ZOOM,
         maxZoom: MAP_MAX_ZOOM,
         renderWorldCopies: false,
@@ -67,6 +89,8 @@ export default function MapCanvas({
     map.addControl(new NavigationControl({ showZoom: false }), 'top-right')
     map.on('style.load', () => {
       clearTimeout(timeout)
+      map.setProjection({ type: 'globe' })
+      map.setSky(SKY as unknown as Parameters<Map['setSky']>[0])
       pois.current = poiLayerIds(map)
       guardMysteries(map, mysteries(), pois.current)
       setReady(map)
@@ -80,6 +104,28 @@ export default function MapCanvas({
     }
     scheme.addEventListener('change', change)
     map.on('move', () => guardMysteries(map, mysteries(), pois.current))
+    // Hover tooltips for trekking and snow places (pointer devices; a tap opens the sheet).
+    const tip = new Popup({ closeButton: false, closeOnClick: false, className: 'trek-tip', offset: [0, -40], maxWidth: '260px' })
+    map.on('mousemove', 'pins', (e) => {
+      map.getCanvas().style.cursor = 'pointer'
+      const f = e.features?.[0]
+      if (!f?.properties.adventure || f.geometry.type !== 'Point') {
+        tip.remove()
+        return
+      }
+      const body = document.createElement('div')
+      const name = document.createElement('strong')
+      name.textContent = String(f.properties.name)
+      const badges = document.createElement('span')
+      badges.textContent = String(f.properties.badges)
+      body.append(name, badges)
+      tip.setLngLat(f.geometry.coordinates as [number, number]).setDOMContent(body).addTo(map)
+    })
+    map.on('mouseleave', 'pins', () => {
+      map.getCanvas().style.cursor = ''
+      tip.remove()
+    })
+    const stopGlow = pulseGlow(map, () => isActive.current)
     map.on('moveend', () => {
       const bounds = map.getBounds()
       region(
@@ -121,6 +167,8 @@ export default function MapCanvas({
     observer.observe(root.current!)
     return () => {
       clearTimeout(timeout)
+      stopGlow()
+      tip.remove()
       observer.disconnect()
       scheme.removeEventListener('change', change)
       map.remove()
@@ -160,7 +208,9 @@ export default function MapCanvas({
         .forEach((d) => bounds.extend([d.lng, d.lat]))
       ready.fitBounds(bounds, { padding: 48, maxZoom: 9 })
     } else {
-      ready.fitBounds(INDIA_BOUNDS, { duration: 0 })
+      const fly = !arrived.current && !matchMedia('(prefers-reduced-motion: reduce)').matches
+      arrived.current = true
+      ready.fitBounds(INDIA_BOUNDS, fly ? { duration: 3200, essential: true, padding: 16 } : { duration: 0, padding: 16 })
     }
   }, [ready, camera])
 

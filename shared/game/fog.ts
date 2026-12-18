@@ -7,8 +7,11 @@ import { difference, union } from 'polyclip-ts'
 /** Radius of the full-colour area around each discovered place. */
 export const REVEAL_RADIUS_M = 3000
 
-/** Fog covers a little more than the map's maxBounds, so panning never shows an edge. */
-export const FOG_BOUNDS: [[number, number], [number, number]] = [[60, 0], [105, 42]]
+/**
+ * Fog covers the whole Earth: the map is a globe you can zoom out from, so a regional box would
+ * show its edge. (Web Mercator's latitude limit, about 85°, is as far as the map draws.)
+ */
+export const FOG_BOUNDS: [[number, number], [number, number]] = [[-180, -85], [180, 85]]
 
 type Ring = [number, number][] // [lng, lat], closed (first point repeated last)
 
