@@ -217,7 +217,7 @@ dialog.discovery::backdrop {
 .discovery-ribbon {
   display: inline-flex; align-items: center; gap: 8px; margin: 0;
   padding: 8px 18px; border-radius: 4px;
-  background: var(--terracotta-wash); color: #2e2e25;
+  background: var(--terracotta-wash); color: var(--ink);
   font: 600 13px/1 var(--font-body); letter-spacing: 0.1em; text-transform: uppercase;
   box-shadow: var(--shadow-lift);
   clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%, 10px 50%);
