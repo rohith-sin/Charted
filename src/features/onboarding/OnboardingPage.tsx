@@ -4,6 +4,7 @@ import { STATES } from '../../../shared/catalogue/states'
 import { Button, Card, Icon } from '../../components'
 import { saveProfile, type SaveProfileError } from '../../lib/api'
 import { usePlayer } from '../../lib/usePlayer'
+import { WelcomeBackdrop } from '../welcome/WelcomeBackdrop'
 import './onboarding.css'
 
 // Owned by Developer 2 (Sachin). Two steps:
@@ -71,6 +72,7 @@ export default function OnboardingPage() {
 
   return (
     <main className="onboard x-ui">
+      <WelcomeBackdrop quiet />
       <p className="onboard-progress">
         <span className="visually-hidden">Step {step} of 2</span>
         <span className="onboard-dots" aria-hidden="true">
