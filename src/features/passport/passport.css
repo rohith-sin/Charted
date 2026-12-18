@@ -92,7 +92,8 @@
 .c4-chip.is-active {
   background: var(--sage-ink, #5e6e4e);
   border-color: var(--sage-ink, #5e6e4e);
-  color: #fbf7ec;
+  /* The theme's text colour for a teal fill: cream text was unreadable on cosmos's light teal. */
+  color: var(--on-sage, #fbf7ec);
 }
 
 /* Breakdown & state summary card */
