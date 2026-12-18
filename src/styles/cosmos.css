@@ -181,7 +181,8 @@
 [data-theme='cosmos'] .btn-ghost:hover:not(:disabled) { background: rgb(143 211 255 / 0.1); }
 [data-theme='cosmos'] .icon-btn { background: var(--glass-strong); border-color: var(--glass-edge); }
 [data-theme='cosmos'] .icon-btn:hover { background: var(--surface-2); box-shadow: var(--glow-ice); }
-[data-theme='cosmos'] .chip { background: rgb(17 26 51 / 0.7); border-color: var(--glass-edge); }
+/* Unselected only: a selected chip keeps its tone's fill and text colour (.chip-sage, .chip-terracotta). */
+[data-theme='cosmos'] .chip:not([aria-pressed='true']) { background: rgb(17 26 51 / 0.7); border-color: var(--glass-edge); }
 [data-theme='cosmos'] .chip:hover { border-color: rgb(159 220 255 / 0.35); }
 [data-theme='cosmos'] :focus-visible { box-shadow: 0 0 0 4px rgb(143 211 255 / 0.2); }
 [data-theme='cosmos'] :is(.input, .field input:not([type='checkbox']), .field select, .field textarea) {

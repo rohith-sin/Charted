@@ -143,7 +143,9 @@
   margin-right: 8px;
 }
 .atlas-cards span {
-  float: right;
+  grid-column: 3;
+  grid-row: 1 / span 3;
+  align-self: start;
   margin-left: 12px;
 }
 .atlas-panel.full {
@@ -213,13 +215,27 @@
 .atlas-cards {
   clear: both;
 }
+/* Photo | name, trek line and state | check. A grid, not floats: with floats the card was
+   sized as if the photo and check took no room, so names broke mid-word ("Kov|alam"). */
 .atlas .atlas-cards button {
   background: var(--surface-2);
-  max-width: 100%;
-  overflow-wrap: anywhere;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  max-width: min(280px, 78vw);
+  overflow-wrap: break-word;
+}
+.atlas .full .atlas-cards button {
+  max-width: none;
+}
+.atlas-cards strong,
+.atlas-cards small,
+.atlas-cards .atlas-card-trek {
+  grid-column: 2;
 }
 .atlas-cards img {
-  float: left;
+  grid-column: 1;
+  grid-row: 1 / span 3;
   width: 46px;
   height: 46px;
   object-fit: cover;
