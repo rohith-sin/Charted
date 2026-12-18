@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react'
 
-// Deep space behind the globe (and the welcome screen): nebula gradients in CSS, a few hundred
+// Deep space behind the globe: nebula gradients in CSS, a few hundred
 // stars painted once to a canvas (repainted only on resize), and a handful of DOM stars that
 // twinkle with compositor-only CSS animation. Nothing here redraws per frame. Decorative.
 

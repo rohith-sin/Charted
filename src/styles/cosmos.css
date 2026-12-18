@@ -375,24 +375,7 @@
 }
 .winter-banner-close:hover { background: rgb(255 255 255 / 0.1); }
 
-/* ---------- Welcome: the first view of space ---------- */
-.welcome-sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
-.welcome-sky .starfield,
-.welcome-sky .snowfall { position: absolute; }
-[data-theme='cosmos'] .welcome > :not(.welcome-sky) { position: relative; z-index: 1; }
-[data-theme='cosmos'] .welcome-art {
-  background: radial-gradient(circle at 50% 40%, #16224a, #0a1026 70%);
-  border-color: var(--glass-edge);
-  outline-color: rgb(159 220 255 / 0.25);
-  box-shadow: var(--shadow-lift), 0 0 60px rgb(90 110 255 / 0.18);
-}
-[data-theme='cosmos'] .welcome-title {
-  background: linear-gradient(180deg, #ffffff, #bcd8ff 85%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-[data-theme='cosmos'] .welcome-step-num { border-color: var(--ice); color: var(--ice); box-shadow: 0 0 10px rgb(143 211 255 / 0.25); }
+/* ---------- Brand mark ---------- */
 [data-theme='cosmos'] .brand-mark svg { color: var(--ice); filter: drop-shadow(0 0 6px rgb(143 211 255 / 0.55)); }
 
 /* ---------- Sign-in (Amplify Authenticator, themed through tokens in welcome.css) ---------- */

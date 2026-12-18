@@ -1,62 +1,43 @@
 /* Welcome and sign-in. Owned by Developer 2 (Sachin). */
 
-/* ---------- Welcome ---------- */
-.welcome {
-  min-height: 100dvh; max-width: 1100px; margin: 0 auto;
-  padding: calc(20px + var(--safe-top)) 20px calc(28px + var(--safe-bottom));
-  display: grid; gap: 20px; align-content: start;
+/* ---------- Landing: Earth from orbit, then one button ---------- */
+/* Deliberately outside every theme: real space is black (#000), whatever the app's palette. */
+.landing {
+  position: fixed; inset: 0; overflow: hidden;
+  background: #000; color: #f3f6fb;
+  transition: opacity 700ms var(--ease);
 }
-.welcome-brand { font-size: 24px; }
-
-.welcome-art {
-  border-radius: var(--radius-lg); overflow: hidden;
-  border: 1px solid var(--line); box-shadow: var(--shadow-lift);
-  outline: 1.5px dashed var(--stitch); outline-offset: 6px; margin: 6px;
-  background: var(--surface-2);
+.landing.leaving { opacity: 0; }
+.earth-scene, .earth-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.earth-canvas { display: block; background: #000; }
+/* No WebGL2: a still Earth from the same photograph, lit from the upper left. */
+.earth-fallback {
+  position: absolute; left: 50%; top: 45%;
+  width: min(84vw, 68vh); aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 30%, transparent 35%, rgb(0 0 0 / 0.55) 62%, #000 74%),
+    url('/earth/day-2k.webp') 38% 40% / 200% 100%;
+  box-shadow: 0 0 24px rgb(80 140 255 / 0.18);
 }
-.atlas-art { display: block; width: 100%; height: auto; color: var(--ink); }
-
-.welcome-title {
-  font: 700 clamp(40px, 11vw, 64px)/0.98 var(--font-display);
-  letter-spacing: -0.02em; margin: 4px 0 14px; max-width: 12ch;
+.landing-explore {
+  position: absolute; left: 50%; bottom: max(44px, 8vh, calc(env(safe-area-inset-bottom) + 28px));
+  transform: translateX(-50%);
+  min-height: 48px; padding: 0 44px;
+  border: 1px solid rgb(255 255 255 / 0.32); border-radius: var(--pill);
+  background: rgb(0 0 0 / 0.35); color: rgb(240 246 255 / 0.92);
+  font: 500 13px/1 var(--font-body); letter-spacing: 0.42em; text-indent: 0.42em; text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 400ms var(--ease), color 400ms var(--ease), box-shadow 500ms var(--ease), background-color 400ms var(--ease);
+  animation: landing-in 1600ms var(--ease) 900ms both;
 }
-.welcome-lede { font-size: 17px; line-height: 26px; color: var(--ink-2); max-width: 44ch; margin-bottom: 24px; }
-
-.welcome-steps { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 16px; max-width: 46ch; }
-.welcome-steps li { display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: start; }
-.welcome-step-num {
-  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
-  border: 1.5px dashed var(--terracotta); color: var(--terracotta-ink);
-  font: 700 17px/1 var(--font-display);
+.landing-explore:hover, .landing-explore:focus-visible {
+  border-color: rgb(255 255 255 / 0.75); color: #fff; background: rgb(255 255 255 / 0.04);
+  box-shadow: 0 0 22px rgb(190 215 255 / 0.18), inset 0 0 12px rgb(190 215 255 / 0.06);
 }
-.welcome-steps strong { display: block; font: var(--text-h3); font-size: 18px; margin-bottom: 2px; }
-.welcome-step-body { display: block; color: var(--ink-2); font: var(--text-small); }
-
-.welcome-actions { display: grid; gap: 10px; max-width: 420px; }
-
-@media (min-width: 900px) {
-  .welcome {
-    grid-template-columns: 1.1fr 1fr; grid-template-rows: auto 1fr;
-    column-gap: 56px; align-items: center; padding-top: 32px;
-  }
-  .welcome-brand { grid-column: 1 / -1; }
-  .welcome-art { grid-column: 1; grid-row: 2; }
-  .welcome-copy { grid-column: 2; grid-row: 2; }
-}
-
-/* The one orchestrated moment: the fog parts, then the "?" turns into a pin. */
-.atlas-art-hole { transform-box: fill-box; transform-origin: center; animation: fog-part 1.4s var(--ease) 0.4s both; }
-.atlas-art-rim { transform-box: fill-box; transform-origin: center; animation: fog-part 1.4s var(--ease) 0.4s both; }
-.atlas-art-flip-out { transform-box: fill-box; transform-origin: 50% 100%; animation: flip-out 0.35s ease-in 1.2s both; }
-.atlas-art-flip-in { transform-box: fill-box; transform-origin: 50% 100%; animation: flip-in 0.45s var(--ease) 1.55s both; }
-@keyframes fog-part { from { transform: scale(0); } }
-@keyframes flip-out { to { transform: scaleX(0); } }
-@keyframes flip-in { from { transform: scaleX(0); } }
-
-@media (prefers-reduced-motion: reduce) {
-  .atlas-art-hole, .atlas-art-rim, .atlas-art-flip-in { animation: none; }
-  .atlas-art-flip-out { animation: none; display: none; }
-}
+.landing-explore:focus-visible { outline: 1px solid rgb(255 255 255 / 0.9); outline-offset: 4px; }
+.landing-explore:active { transform: translateX(-50%) translateY(1px); }
+@keyframes landing-in { from { opacity: 0; } }
 
 /* ---------- Sign in ---------- */
 .signin {
