@@ -18,11 +18,12 @@ The demo account's 12 stamps are **simulated** and labelled as such on every scr
 
 Discovery needs your real position, so to try it from a laptop, emulate one in Chrome:
 
-1. Open the live app and choose **Create Account**. Cognito emails you a verification code; check spam if it doesn't arrive. If sign-up is slow, use the demo login above to look around instead.
+1. Open the live app and choose **Create Account**. Cognito emails you a verification code; check spam if it doesn't arrive.
+   > **If no code arrives:** sign-up emails come from Cognito's built-in sender, which allows only 50 emails a day across all users, so on a busy judging day the limit can run out. Sign in with the demo login above instead to look around every screen. Please don't discover new places with it: the demo account is shared by every judge, so its stamps would change for everyone.
 2. Finish onboarding (a handle, a name and your home state).
 3. Open DevTools, then **⋮ → More tools → Sensors**. Under *Location*, choose *Other…* and enter latitude `28.6129` and longitude `77.2295` (India Gate, New Delhi). If your Chrome version shows an *Accuracy* field, set it to `10`: Charted rejects a fix coarser than 100 m with "Your GPS signal is too weak".
-4. On the map, tap **Start exploring**, then **Allow and start**. Allow location if the browser asks.
-5. Within a few seconds the server verifies the position: the fog clears around the place, its `?` flips into a marker and **New Discovery Unlocked** plays. The stamp, XP and any badges appear in Discoveries, Achievements and Profile, and stay there on any device you sign in from.
+4. On the map, tap **Start Exploration**, then **Allow and start**. Allow location if the browser asks.
+5. Within a few seconds the server verifies the position: the place's `?` flips into a marker and **New Discovery Unlocked** plays. The stamp, XP and any badges appear in Discoveries, Achievements and Profile, and stay there on any device you sign in from.
 
 The same verification runs for everyone, so the server's rules apply: the position must be recent and reasonably accurate, travel between stamps must be physically possible, and each account gets at most 15 stamps a day.
 
