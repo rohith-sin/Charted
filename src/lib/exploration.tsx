@@ -142,6 +142,7 @@ export function ExplorationProvider({ children }: { children: ReactNode }) {
     setError(null)
     setNotice(null)
     setStatus('starting')
+    try{
     watchId.current = navigator.geolocation.watchPosition(
       onPosition,
       (err) => {
@@ -150,6 +151,7 @@ export function ExplorationProvider({ children }: { children: ReactNode }) {
       },
       { enableHighAccuracy: true, maximumAge: 5_000, timeout: 30_000 },
     )
+    } catch {stopTracking(geoErrorMessage('UNAVAILABLE'));return}
     timers.current.max = window.setTimeout(() => stopTracking('Exploring stopped after 4 hours. Start again any time.'), MAX_SESSION_MS)
     armNoFixTimer()
     void requestWakeLock().then((wl) => { wakeLock.current = wl })
@@ -160,13 +162,14 @@ export function ExplorationProvider({ children }: { children: ReactNode }) {
   // The browser drops the wake lock when the page is hidden; take it again on return.
   useEffect(() => {
     const onVisible = () => {
+      if(document.hidden && watchId.current!==null) return stopTracking('Exploration paused while away.')
       if (document.visibilityState === 'visible' && watchId.current !== null && !wakeLock.current) {
         void requestWakeLock().then((wl) => { wakeLock.current = wl })
       }
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [])
+  }, [stopTracking])
 
   // Sign-out or leaving the app shell ends the session.
   useEffect(() => () => stopTracking(null), [stopTracking])

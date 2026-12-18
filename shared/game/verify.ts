@@ -30,6 +30,8 @@ export type VerifyOutcome =
   | { ok: false; status: Exclude<CheckInStatus, 'VERIFIED'>; distanceM?: number; allowedM?: number }
 
 export function allowedDistanceM(dest: Pick<PlaceGeometry, 'radiusM'>, accuracyM: number): number {
+  // For small sites the uncertainty circle must fit inside the site.
+  if(dest.radiusM<=100) return Math.max(0,dest.radiusM-accuracyM)
   return dest.radiusM + Math.min(Math.max(accuracyM, 0), ACCURACY_ALLOWANCE_CAP_M)
 }
 

@@ -1,18 +1,24 @@
+import { watchDistricts, paintDistricts } from './districts'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { Map, Marker, NavigationControl, LngLatBounds, type GeoJSONSource } from 'maplibre-gl'
+import { Map, NavigationControl, LngLatBounds } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import type { DiscoveredPlace, GameMap, MysteryMarker } from '../../../shared/types'
+import type { GameMap, MysteryMarker } from '../../../shared/types'
 import type { LivePosition } from '../../lib/useExploration'
-import { INDIA_BOUNDS, MAP_MIN_ZOOM, MAP_MAX_ZOOM, mapStyleUrl } from '../../lib/config'
-import { dissolveFog, updateLayers, updatePosition } from './layers'
+import { MAP_MIN_ZOOM, MAP_MAX_ZOOM, mapStyleUrl } from '../../lib/config'
+import { updateLayers, updatePosition } from './layers'
 import { visibleState, type Place } from './progress'
 
-export type Camera = { state: string } | { place: MysteryMarker } | { position: [number, number] }
+export type Camera =
+  | { district: readonly [number, number, number, number] }
+  | { state: string }
+  | { place: MysteryMarker }
+  | { position: [number, number] }
 
 interface Props {
   places: Place[]
   game: GameMap
-  unlocked?: DiscoveredPlace
+  onDistrict: (id: string, name: string) => void
+  onZoom: (z: number) => void
   position: LivePosition | null
   selected?: string
   camera: Camera
@@ -24,7 +30,8 @@ interface Props {
 export default function MapCanvas({
   places,
   game,
-  unlocked,
+  onDistrict,
+  onZoom,
   position,
   selected,
   camera,
@@ -33,6 +40,9 @@ export default function MapCanvas({
   onRegion,
   onFailure,
 }: Props) {
+  const district = useEffectEvent(onDistrict)
+  const zoom = useEffectEvent(onZoom)
+  const [warning, report] = useState('')
   const root = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState<Map>()
   const choose = useEffectEvent(onSelect)
@@ -48,9 +58,9 @@ export default function MapCanvas({
       map = new Map({
         container: root.current!,
         style: style(),
-        center: [82, 22],
+        center: [60, 16],
         zoom: MAP_MIN_ZOOM,
-        maxBounds: INDIA_BOUNDS,
+
         minZoom: MAP_MIN_ZOOM,
         maxZoom: MAP_MAX_ZOOM,
         renderWorldCopies: false,
@@ -74,6 +84,7 @@ export default function MapCanvas({
     }
     scheme.addEventListener('change', change)
     map.on('moveend', () => {
+      zoom(map.getZoom())
       const bounds = map.getBounds()
       region(
         visibleState(
@@ -82,7 +93,7 @@ export default function MapCanvas({
         ),
       )
     })
-    map.on('click', async (e) => {
+    map.on('click', (e) => {
       if (!map.getLayer('pins')) return
       const { x, y } = e.point
       const [hit] = map.queryRenderedFeatures(
@@ -90,18 +101,17 @@ export default function MapCanvas({
           [x - 8, y - 8],
           [x + 8, y + 8],
         ],
-        { layers: ['pins', 'clusters'] },
+        { layers: ['pins'] },
       )
-      if (!hit || hit.geometry.type !== 'Point') return
+      if (!hit) {
+        if (map.getLayer('district-fill')) {
+          const f = map.queryRenderedFeatures(e.point, { layers: ['district-fill'] })[0]
+          if (f) district(f.properties.id, f.properties.name)
+        }
+        return
+      }
       const d = all().find((p) => p.markerId === hit.properties.id)
       if (d) choose(d)
-      else if (hit.properties.cluster) {
-        const center = hit.geometry.coordinates as [number, number]
-        const src = map.getSource<GeoJSONSource>('charted')
-        if (!src) return
-        const zoom = await src.getClusterExpansionZoom(hit.properties.cluster_id).catch(() => null)
-        if (zoom && root.current) map.easeTo({ center, zoom })
-      }
     })
     const observer = new ResizeObserver(() => map.resize())
     observer.observe(root.current!)
@@ -114,7 +124,7 @@ export default function MapCanvas({
   }, [])
 
   useEffect(() => {
-    if (ready) updateLayers(ready, places, game, selected)
+    if (ready) updateLayers(ready, places, selected)
   }, [ready, places, game, selected])
   useEffect(() => {
     if (ready) updatePosition(ready, position)
@@ -122,8 +132,15 @@ export default function MapCanvas({
 
   useEffect(() => {
     if (!ready) return
+    if ('district' in camera) {
+      ready.fitBounds([...camera.district] as [number, number, number, number], {
+        padding: 32,
+        duration: 2100,
+      })
+      return
+    }
     if ('position' in camera) {
-      ready.flyTo({ center: camera.position, zoom: 12 })
+      ready.flyTo({ center: camera.position, zoom: 15, duration: 3500 })
       return
     }
     if ('place' in camera) {
@@ -139,31 +156,45 @@ export default function MapCanvas({
         .forEach((d) => bounds.extend([d.lng, d.lat]))
       ready.fitBounds(bounds, { padding: 48, maxZoom: 9 })
     } else {
-      ready.fitBounds(INDIA_BOUNDS, { duration: 0 })
+      ready.flyTo({ center: [60, 16], zoom: 0 })
     }
   }, [ready, camera])
 
+  const located = useRef(false)
   useEffect(() => {
-    if (!ready || !unlocked) return
-    const center: [number, number] = [unlocked.lng, unlocked.lat]
-    ready.easeTo({ center, zoom: 12 })
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const stopFog = dissolveFog(ready, unlocked, game.revealRadiusM)
-    const element = document.createElement('div')
-    const face = document.createElement('div')
-    face.className = 'atlas-flip'
-    face.textContent = '?'
-    element.append(face)
-    const marker = new Marker({ element, anchor: 'bottom' }).setLngLat(center).addTo(ready)
-    const flip = setTimeout(() => (face.textContent = '✓'), 300)
-    const finish = setTimeout(() => marker.remove(), 750)
-    return () => {
-      stopFog()
-      clearTimeout(flip)
-      clearTimeout(finish)
-      marker.remove()
+    if (!position) {
+      located.current = false
+      return
     }
-  }, [ready, unlocked, game.revealRadiusM])
-
-  return <div className="atlas-map" ref={root} aria-label="India destination map" />
+    if (ready && !located.current) {
+      located.current = true
+      ready.flyTo({ center: [position.lng, position.lat], zoom: 15, duration: 3800 })
+    }
+  }, [ready, position])
+  useEffect(() => (ready ? watchDistricts(ready, report) : undefined), [ready])
+  useEffect(() => {
+    if (!ready) return
+    const visited = new Set(game.discovered.map((d) => d.id))
+    let stop: (() => void) | undefined
+    const paint = () => {
+      stop?.()
+      stop = paintDistricts(ready, visited)
+    }
+    ready.on('idle', paint)
+    paint()
+    return () => {
+      stop?.()
+      ready.off('idle', paint)
+    }
+  }, [ready, game.discovered])
+  return (
+    <>
+      <div className="atlas-map" ref={root} aria-label="World travel atlas" />
+      {warning && (
+        <small className="atlas-warning" role="status">
+          {warning}
+        </small>
+      )}
+    </>
+  )
 }

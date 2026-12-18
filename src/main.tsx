@@ -19,3 +19,7 @@ createRoot(document.getElementById('root')!).render(
     </Authenticator.Provider>
   </StrictMode>,
 )
+
+if(import.meta.env.PROD && 'serviceWorker' in navigator){
+ void navigator.serviceWorker.register('/atlas-sw.js').catch(()=>{/* Storage unavailable */})
+}

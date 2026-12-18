@@ -9,8 +9,7 @@ import { profile } from '../functions/profile/resource'
 //   input and writes DynamoDB itself (see amplify/backend.ts for the table grants).
 // - Other people's data is served only by getPublicProfile, which honours isPublic and
 //   never returns coordinates.
-// - The destination catalogue never ships to the app: getMap returns undiscovered places as
-//   "?" markers (position and radius only) and unlocks a place's details once discovered.
+// - Unvisited attractions include public labels, categories and geometry.
 
 const schema = a.schema({
   Rarity: a.enum(['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY']),
@@ -103,6 +102,7 @@ const schema = a.schema({
 
   /** An undiscovered place: deliberately nothing that names it. */
   MysteryMarker: a.customType({
+    label: a.string(), kind: a.string(),
     markerId: a.string().required(),
     lat: a.float().required(),
     lng: a.float().required(),

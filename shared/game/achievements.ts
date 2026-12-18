@@ -1,3 +1,4 @@
+import { milestones } from '../catalogue/atlas'
 import { DESTINATION_BY_ID } from '../catalogue/destinations'
 import type { Category, Rarity, Stamp, StateCode } from '../types'
 
@@ -9,6 +10,7 @@ import type { Category, Rarity, Stamp, StateCode } from '../types'
 // generic description until it is unlocked.
 
 export type AchievementRule =
+ | {kind:'region';destinationIds:string[];min:number}
   | { kind: 'stamps'; min: number }
   | { kind: 'states'; min: number }
   | { kind: 'category'; category: Category; min: number }
@@ -29,7 +31,11 @@ export interface Achievement {
 }
 
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'first-stamp', name: 'First Stamp', description: 'Collect your first stamp.', rarity: 'COMMON', rule: { kind: 'stamps', min: 1 } },
+  { id: 'first-stamp', name: 'First Steps', description: 'Collect your first stamp.', rarity: 'COMMON', rule: { kind: 'stamps', min: 1 } },
+  ...milestones.map(({id,title,label,threshold,ids,min}):Achievement=>({
+    id,name:title+' · '+label,description:'Visit '+threshold+'% of tracked attractions in '+label+'.',
+    rarity:threshold===100?'EPIC':'UNCOMMON',rule:{kind:'region',destinationIds:ids,min}
+  })),
   { id: 'five-stamps', name: 'Stamp Collector', description: 'Collect 5 stamps.', rarity: 'UNCOMMON', rule: { kind: 'stamps', min: 5 } },
   { id: 'state-hopper', name: 'State Hopper', description: 'Collect stamps in 3 states or union territories.', rarity: 'UNCOMMON', rule: { kind: 'states', min: 3 } },
   { id: 'coast-chaser', name: 'Coast Chaser', description: 'Collect 2 coast stamps.', rarity: 'UNCOMMON', rule: { kind: 'category', category: 'COAST', min: 2 } },
@@ -61,9 +67,10 @@ export function achievementProgress(a: Achievement, stamps: readonly StampLike[]
       return { current: stamps.filter((s) => s.rarity === r.rarity).length, target: r.min }
     case 'unesco':
       return { current: stamps.filter((s) => DESTINATION_BY_ID.get(s.destinationId)?.unesco).length, target: r.min }
+    case 'region':
     case 'allOf': {
       const have = new Set(stamps.map((s) => s.destinationId))
-      return { current: r.destinationIds.filter((id) => have.has(id)).length, target: r.destinationIds.length }
+      return { current: r.destinationIds.filter((id) => have.has(id)).length, target: r.kind==='region'?r.min:r.destinationIds.length }
     }
     case 'eachState': {
       const have = new Set(stamps.map((s) => s.stateCode))

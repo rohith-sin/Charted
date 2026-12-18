@@ -3,9 +3,6 @@ import { ACHIEVEMENTS, achievementProgress } from '../../../shared/game/achievem
 import { REVEAL_RADIUS_M } from '../../../shared/game/fog'
 import type { AchievementView, Destination, DiscoveredPlace, GameMap, MysteryMarker, Stamp } from '../../../shared/types'
 
-// Builds what the app may know (owned by Developer 1). Pure, so the redaction rules are unit
-// tested: an undiscovered place is a "?" with an opaque id, never its name, rarity or photo.
-
 /** Opaque, stable marker id. Not reversible without guessing the destination id. */
 export function markerId(destinationId: string): string {
   return createHash('sha256').update(`charted-marker:${destinationId}`).digest('base64url').slice(0, 12)
@@ -28,8 +25,8 @@ export function discoveredPlace(d: Destination, v: Pick<VisitRow, 'visitedAt' | 
 }
 
 export function mysteryMarker(d: Destination): MysteryMarker {
-  // Explicit fields only: adding a field to Destination must never leak it here.
-  return { markerId: markerId(d.id), lat: d.lat, lng: d.lng, radiusM: d.radiusM, stateCode: d.stateCode }
+  // Explicit fields only: keep private catalogue metadata off the map.
+  return { label:d.name, kind:d.category, markerId: markerId(d.id), lat: d.lat, lng: d.lng, radiusM: d.radiusM, stateCode: d.stateCode }
 }
 
 export function buildGameMap(

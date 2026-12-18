@@ -17,15 +17,12 @@ describe('buildGameMap', () => {
     expect(map.mysteries).toHaveLength(DESTINATIONS.length - 2)
   })
 
-  it('gives a mystery nothing that names it', () => {
-    for (const m of map.mysteries) {
-      expect(Object.keys(m).sort()).toEqual(['lat', 'lng', 'markerId', 'radiusM', 'stateCode'])
-      expect(DESTINATIONS.some((d) => d.id === m.markerId)).toBe(false)
-    }
-    const text = JSON.stringify(map.mysteries)
-    for (const d of DESTINATIONS.filter((x) => !['india-gate', 'qutub-minar'].includes(x.id))) {
-      expect(text).not.toContain(d.name)
-      expect(text).not.toContain(d.id)
+  it('publishes attraction labels and preserves opaque keys',()=>{
+    for(const m of map.mysteries){
+      const d=DESTINATIONS.find(d=>markerId(d.id)===m.markerId)!
+      expect(m.label).toBe(d.name)
+      expect(m.kind).toBe(d.category)
+      expect(m).not.toHaveProperty('id')
     }
   })
 

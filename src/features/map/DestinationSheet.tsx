@@ -11,7 +11,7 @@ export function DestinationSheet({ place, close, distance }: {
 }) {
   const [failedPhoto, setFailedPhoto] = useState<string>()
   const known = 'name' in place
-  const title = known ? place.name : 'Undiscovered place'
+  const title = known ? place.name : place.label ?? 'Attraction'
   return (
     <Sheet open onClose={close} title={title} side="right" className="destination">
       {known ? (
@@ -47,10 +47,11 @@ export function DestinationSheet({ place, close, distance }: {
         </>
       ) : (
         <>
-          <p>Somewhere in {stateName(place.stateCode)}</p>
+          <p>{stateName(place.stateCode)}</p>
           <p>Explore within about {formatDistance(place.radiusM)} to discover it.</p>
         </>
       )}
+      <a href={'https://www.google.com/maps/dir/?api=1&destination='+place.lat+','+place.lng} target="_blank" rel="noreferrer">Directions</a>
       {distance !== undefined && <p>{formatDistance(distance)} away</p>}
     </Sheet>
   )

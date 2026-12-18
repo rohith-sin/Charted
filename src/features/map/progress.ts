@@ -16,8 +16,9 @@ export type Filter = 'All' | 'Visited' | 'Undiscovered'
 export function matches(d: Place, query: string, category: string, filter: Filter) {
   const known = 'name' in d
   if (filter !== 'All' && (filter === 'Visited') !== known) return false
-  if (category && (!known || d.category !== category)) return false
+  if (category && (known ? d.category : d.kind) !== category) return false
   const fields = [stateName(d.stateCode)]
+  if (!known && d.label) fields.push(d.label)
   if (known) fields.push(d.name, d.locality)
   return fields.some((s) => s.toLowerCase().includes(query.trim().toLowerCase()))
 }

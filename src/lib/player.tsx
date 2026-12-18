@@ -8,6 +8,25 @@ import { PlayerContext } from './usePlayer'
 
 type Loaded = { status: 'loading' } | { status: 'error'; error: string } | ({ status: 'ready' } & PlayerData)
 
+async function cachedPlayer(user: string) {
+  const key = 'charted:v2:' + user
+  let data: PlayerData
+  try {
+    data = await loadPlayer(user)
+    try {
+      localStorage.setItem(key, JSON.stringify(data))
+    } catch {
+      /* storage may be disabled */
+    }
+  } catch (error) {
+    const saved = localStorage.getItem(key)
+    if (!saved || navigator.onLine) throw error
+    data = JSON.parse(saved)
+  }
+  if (import.meta.env.DEV) return (await import('../features/map/simulate')).preview(data, user)
+  return data
+}
+
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const { user } = useAuthenticator((ctx) => [ctx.user])
   const userId = user?.userId
@@ -16,7 +35,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const load = useCallback(
     (onResult: (l: Loaded) => void) =>
       userId
-        ? loadPlayer(userId).then(
+        ? cachedPlayer(userId).then(
             (data) => onResult({ status: 'ready', ...data }),
             (e: unknown) => onResult({ status: 'error', error: e instanceof Error ? e.message : String(e) }),
           )
