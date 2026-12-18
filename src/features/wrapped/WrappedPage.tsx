@@ -107,7 +107,7 @@ export default function WrappedPage() {
       }
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') return
-      setShareNote("Couldn't export image on this browser. Try copying your profile link below.")
+      setShareNote("Couldn't export image on this browser. Please try again.")
     } finally {
       setSharing(false)
     }
@@ -121,6 +121,7 @@ export default function WrappedPage() {
       window.setTimeout(() => setCopied(false), 2000)
     } catch {
       setCopied(false)
+      setShareNote(url)
     }
   }
 
@@ -301,6 +302,7 @@ export default function WrappedPage() {
           {slide === 4 && (
             <>
               <div ref={shareCardRef} className="c4-wrapped-capture-wrap">
+                {profile.isDemo && <strong>Demo account &middot; Simulated discoveries</strong>}
                 <div className="c4-wrapped-hero">
                   <h1>Your 2026, Charted</h1>
                   <p>{profile.displayName} · @{profile.handle}</p>
@@ -363,9 +365,11 @@ export default function WrappedPage() {
                 <button type="button" className="c4-wrapped-share-btn" onClick={handleShareImage} disabled={sharing}>
                   {sharing ? 'Preparing Card…' : 'Share Summary Card'}
                 </button>
-                <button type="button" className="c4-wrapped-link-btn" onClick={handleCopyLink}>
-                  {copied ? 'Profile Link Copied!' : `Copy /u/${profile.handle} Link`}
-                </button>
+                {profile.isPublic && (
+                  <button type="button" className="c4-wrapped-link-btn" onClick={handleCopyLink}>
+                    {copied ? 'Profile Link Copied!' : `Copy /u/${profile.handle} Link`}
+                  </button>
+                )}
                 {shareNote && (
                   <p style={{ margin: 0, textAlign: 'center', fontSize: 13, color: 'rgb(251 247 236 / 0.9)' }}>
                     {shareNote}
