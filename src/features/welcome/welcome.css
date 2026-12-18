@@ -1,52 +1,64 @@
 /* Welcome and sign-in. Owned by Developer 2 (Sachin). */
 
-/* ---------- Landing: Earth from orbit, then one button ---------- */
-/* Deliberately outside every theme: real space is black (#000), whatever the app's palette. */
-.landing {
-  position: fixed; inset: 0; overflow: hidden;
-  background: #000; color: #f3f6fb;
-  transition: opacity 700ms var(--ease);
+/* ---------- Landing ---------- */
+.welcome {
+  position: fixed; inset: 0; overflow: hidden; isolation: isolate;
+  display: grid; grid-template-rows: 1fr auto auto; justify-items: center;
+  padding: calc(var(--safe-top) + clamp(40px, 9vh, 96px)) 24px calc(var(--safe-bottom) + clamp(32px, 6vh, 64px));
+  color: var(--lg-ink); text-align: center;
 }
-.landing.leaving { opacity: 0; }
-.earth-scene, .earth-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.earth-canvas { display: block; background: #000; }
-/* No WebGL2: a still Earth from the same photograph, lit from the upper left. */
-.earth-fallback {
-  position: absolute; left: 50%; top: 45%;
-  width: min(84vw, 68vh); aspect-ratio: 1; transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 32% 30%, transparent 35%, rgb(0 0 0 / 0.55) 62%, #000 74%),
-    url('/earth/day-2k.webp') 38% 40% / 200% 100%;
-  box-shadow: 0 0 24px rgb(80 140 255 / 0.18);
+.welcome > :not(.welcome-backdrop) { position: relative; z-index: 1; }
+.welcome-mark { align-self: start; display: grid; justify-items: center; gap: 6px; animation: welcome-rise 1400ms var(--ease) 200ms both; }
+.welcome-star {
+  width: clamp(64px, 16vw, 92px); height: auto;
+  filter: drop-shadow(0 0 18px rgb(190 215 255 / 0.45)) drop-shadow(0 4px 12px rgb(0 0 0 / 0.5));
 }
-.landing-explore {
-  position: absolute; left: 50%; bottom: max(44px, 8vh, calc(env(safe-area-inset-bottom) + 28px));
-  transform: translateX(-50%);
-  min-height: 48px; padding: 0 44px;
-  border: 1px solid rgb(255 255 255 / 0.32); border-radius: var(--pill);
-  background: rgb(0 0 0 / 0.35); color: rgb(240 246 255 / 0.92);
-  font: 500 13px/1 var(--font-body); letter-spacing: 0.42em; text-indent: 0.42em; text-transform: uppercase;
-  cursor: pointer;
-  transition: border-color 400ms var(--ease), color 400ms var(--ease), box-shadow 500ms var(--ease), background-color 400ms var(--ease);
-  animation: landing-in 1600ms var(--ease) 900ms both;
+.x-ui .welcome-wordmark {
+  margin: 0; font: italic 400 clamp(22px, 5vw, 28px)/1 var(--font-display); letter-spacing: 0.01em;
+  text-shadow: 0 2px 16px rgb(0 0 0 / 0.5);
 }
-.landing-explore:hover, .landing-explore:focus-visible {
-  border-color: rgb(255 255 255 / 0.75); color: #fff; background: rgb(255 255 255 / 0.04);
-  box-shadow: 0 0 22px rgb(190 215 255 / 0.18), inset 0 0 12px rgb(190 215 255 / 0.06);
+.x-ui .welcome-title {
+  margin: 0 0 clamp(28px, 5vh, 44px);
+  font: 400 clamp(40px, 13.4vw, 128px)/0.9 var(--font-display);
+  letter-spacing: 0.26em; text-indent: 0.26em; text-transform: uppercase;
+  color: #fbf6ec; text-shadow: 0 6px 40px rgb(0 0 0 / 0.45);
+  animation: welcome-title-in 2000ms var(--ease) 500ms both;
 }
-.landing-explore:focus-visible { outline: 1px solid rgb(255 255 255 / 0.9); outline-offset: 4px; }
-.landing-explore:active { transform: translateX(-50%) translateY(1px); }
-@keyframes landing-in { from { opacity: 0; } }
+.welcome-actions { display: grid; justify-items: center; gap: 18px; width: min(100%, 360px); animation: welcome-rise 1400ms var(--ease) 1100ms both; }
+.welcome-cta { width: 100%; min-height: 58px; font-size: 17px; letter-spacing: 0.01em; }
+.welcome-cta:hover .icon { transform: translateX(4px); }
+.welcome-login {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px;
+  color: var(--lg-ink-2); font: 400 15px/1 var(--font-body); text-decoration: none; border-radius: var(--pill);
+}
+.welcome-login span { color: var(--lg-ink); font-weight: 600; text-decoration: underline; text-decoration-color: rgb(234 208 159 / 0.55); text-underline-offset: 4px; }
+.welcome-login:hover span { text-decoration-color: var(--lg-gold-ink); }
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .welcome { grid-template-rows: auto 1fr auto auto; }
+  .welcome-mark { grid-row: 1; }
+  .welcome-title { grid-row: 3; }
+  .welcome-actions { grid-row: 4; }
+}
+@keyframes welcome-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes welcome-title-in { from { opacity: 0; letter-spacing: 0.42em; text-indent: 0.42em; filter: blur(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .welcome-mark, .welcome-title, .welcome-actions { animation: none; }
+}
 
 /* ---------- Sign in ---------- */
 .signin {
-  min-height: 100dvh; display: grid; justify-items: center; align-content: start;
-  padding: calc(28px + var(--safe-top)) 16px calc(28px + var(--safe-bottom)); text-align: center;
+  position: relative; isolation: isolate; min-height: 100dvh;
+  display: grid; justify-items: center; align-content: start;
+  padding: calc(28px + var(--safe-top)) 16px calc(28px + var(--safe-bottom)); text-align: center; color: var(--lg-ink);
 }
-.signin-brand { text-decoration: none; font-size: 24px; margin-bottom: 28px; }
-.signin-title { margin: 0; }
-.signin-lede { color: var(--ink-2); margin: 4px 0 20px; }
+.signin > :not(.welcome-backdrop) { position: relative; z-index: 1; }
+.signin-brand {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: clamp(20px, 5vh, 48px);
+  color: var(--lg-ink); text-decoration: none; font: italic 400 24px/1 var(--font-display); border-radius: var(--pill); padding: 0 10px;
+}
+.signin-brand img { width: 40px; height: 40px; filter: drop-shadow(0 0 10px rgb(190 215 255 / 0.4)); }
+.x-ui .signin-title { margin: 0; font: 400 clamp(32px, 7vw, 46px)/1.08 var(--font-display); }
+.signin-lede { color: var(--lg-ink-2); margin: 8px 0 24px; }
 .signin .auth-theme { width: 100%; max-width: 440px; text-align: left; }
 
 /* Amplify declares its theme on [data-amplify-theme]; these win on our wrapper, and its
@@ -93,3 +105,63 @@
 .auth-theme .amplify-tabs__item { font-family: var(--font-display); font-size: 18px; font-weight: 600; }
 .auth-theme .amplify-button--primary { min-height: 48px; font-weight: 600; box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.12); }
 .auth-theme .amplify-input, .auth-theme .amplify-field-group__outer-end .amplify-button { min-height: 48px; background: var(--surface); }
+
+/* ---------- The Authenticator as a pane of glass (Liquid Glass, dark) ---------- */
+.x-ui .auth-theme[data-amplify-theme] {
+  --amplify-colors-primary-10: rgb(214 180 122 / 0.12);
+  --amplify-colors-primary-20: rgb(214 180 122 / 0.18);
+  --amplify-colors-primary-40: var(--lg-gold);
+  --amplify-colors-primary-60: var(--lg-gold-ink);
+  --amplify-colors-primary-80: var(--lg-ink);
+  --amplify-colors-primary-90: #ffffff;
+  --amplify-colors-primary-100: #ffffff;
+  --amplify-colors-font-interactive: var(--lg-gold-ink);
+  --amplify-colors-font-hover: #f6e3bd;
+  --amplify-colors-font-focus: #f6e3bd;
+  --amplify-colors-font-active: #f6e3bd;
+  --amplify-colors-font-error: #ffb4a6;
+  --amplify-colors-background-primary: transparent;
+  --amplify-colors-background-secondary: rgb(255 255 255 / 0.05);
+  --amplify-colors-background-tertiary: rgb(255 255 255 / 0.08);
+  --amplify-colors-background-error: rgb(255 120 100 / 0.14);
+  --amplify-colors-border-focus: var(--lg-gold-ink);
+  --amplify-colors-border-primary: rgb(255 255 255 / 0.16);
+  --amplify-components-authenticator-router-background-color: var(--lg-glass-strong);
+  --amplify-components-authenticator-router-border-color: var(--lg-edge);
+  --amplify-components-authenticator-router-box-shadow: var(--lg-lift);
+  --amplify-components-authenticator-state-inactive-background-color: transparent;
+  --amplify-components-tabs-item-active-border-color: var(--lg-gold-ink);
+  --amplify-components-tabs-border-color: rgb(255 255 255 / 0.1);
+  --amplify-components-button-primary-color: var(--lg-charcoal);
+  --amplify-components-button-primary-background-color: var(--lg-ink);
+  --amplify-components-button-primary-hover-background-color: #ffffff;
+  --amplify-components-button-primary-focus-background-color: #ffffff;
+  --amplify-components-button-primary-active-background-color: #e9e2d6;
+  --amplify-components-button-link-color: var(--lg-gold-ink);
+  --amplify-components-button-link-hover-background-color: rgb(255 255 255 / 0.06);
+  --amplify-components-button-link-hover-color: #f6e3bd;
+  --amplify-components-button-color: var(--lg-ink);
+  --amplify-components-button-border-color: rgb(255 255 255 / 0.18);
+  --amplify-components-button-hover-background-color: rgb(255 255 255 / 0.06);
+  --amplify-components-button-hover-border-color: rgb(255 255 255 / 0.3);
+  --amplify-components-button-hover-color: var(--lg-ink);
+  --amplify-components-fieldcontrol-color: var(--lg-ink);
+  --amplify-components-fieldcontrol-border-color: rgb(255 255 255 / 0.16);
+  --amplify-components-fieldcontrol-focus-border-color: var(--lg-gold-ink);
+  --amplify-components-fieldcontrol-focus-box-shadow: 0 0 0 2px rgb(214 180 122 / 0.35);
+  --amplify-components-field-label-color: var(--lg-ink-2);
+  --amplify-radii-small: 14px;
+  --amplify-radii-medium: 14px;
+}
+.x-ui .auth-theme [data-amplify-router] {
+  border-radius: var(--radius-lg);
+  -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur);
+  background-image: var(--lg-sheen);
+}
+.x-ui .auth-theme .amplify-tabs__item { font: 400 19px/1.2 var(--font-display); }
+.x-ui .auth-theme .amplify-tabs__item--active { color: var(--lg-ink); }
+.x-ui .auth-theme .amplify-input { background: rgb(0 0 0 / 0.22); color: var(--lg-ink); }
+.x-ui .auth-theme .amplify-field-group__outer-end .amplify-button { background: rgb(0 0 0 / 0.22); color: var(--lg-ink-2); }
+.x-ui .auth-theme .amplify-button--primary { min-height: 50px; border-radius: var(--pill); font-weight: 600; box-shadow: 0 10px 24px -12px rgb(244 239 230 / 0.6); }
+.x-ui .auth-theme :is(.amplify-heading, .amplify-text) { color: var(--lg-ink); }
+.x-ui .auth-theme .amplify-alert--error { color: #ffd2c9; border-radius: 12px; }

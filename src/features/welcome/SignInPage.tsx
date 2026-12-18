@@ -1,6 +1,6 @@
 import { Authenticator, useAuthenticator } from '@aws-amplify/ui-react'
 import { Link, Navigate, useSearchParams } from 'react-router'
-import { Icon } from '../../components'
+import { WelcomeBackdrop } from './WelcomeBackdrop'
 import './welcome.css'
 
 // Owned by Developer 2 (Sachin). Keeps Amplify's Authenticator (sign-up, email codes and
@@ -13,10 +13,14 @@ export default function SignInPage() {
   if (authStatus === 'authenticated') return <Navigate to="/" replace />
   const signUp = params.get('mode') === 'signup'
   return (
-    <main className="signin">
-      <Link to="/welcome" className="brand-mark signin-brand"><Icon name="compass" size={28} />Charted</Link>
+    <main className="x-ui signin">
+      <WelcomeBackdrop quiet />
+      <Link to="/welcome" className="signin-brand">
+        <img src="/brand/star-192.webp" alt="" width="40" height="40" />
+        <span>Charted</span>
+      </Link>
       <h1 className="signin-title">{signUp ? 'Create your passport' : 'Welcome back, explorer'}</h1>
-      <p className="signin-lede">The world is yours to unlock.</p>
+      <p className="signin-lede">{signUp ? 'Every place you reach becomes a stamp.' : 'Your map is where you left it.'}</p>
       <div className="auth-theme" data-amplify-theme="charted">
         <Authenticator signUpAttributes={['email']} initialState={signUp ? 'signUp' : 'signIn'} />
       </div>

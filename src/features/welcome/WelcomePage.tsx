@@ -1,36 +1,40 @@
-import { useState } from 'react'
 import { useAuthenticator } from '@aws-amplify/ui-react'
-import { useNavigate } from 'react-router'
-import { EarthScene } from './EarthScene'
+import { Link } from 'react-router'
+import { Icon } from '../../components'
+import { WelcomeBackdrop } from './WelcomeBackdrop'
 import './welcome.css'
 
-// Owned by Developer 2 (Sachin). The landing screen: the Earth from orbit on black, and one
-// Explore button. Signed-out visitors go on to sign in or create a passport; signed-in explorers
-// go straight to their map. Everything else about the game is explained after sign-in.
+// Owned by Developer 2 (Sachin). The landing screen: a mountain at first light, the star, and
+// the one word that is the whole game. Signed-out visitors create a passport or log in;
+// signed-in explorers go straight to their map. Everything else is explained after sign-in.
+// (EarthScene.tsx and earthShader.ts are kept, unreferenced, for a future orbit intro.)
 
 export default function WelcomePage() {
   const { authStatus } = useAuthenticator((ctx) => [ctx.authStatus])
-  const navigate = useNavigate()
-  const [leaving, setLeaving] = useState(false)
-
-  function explore() {
-    const to = authStatus === 'authenticated' ? '/' : '/signin'
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return navigate(to)
-    setLeaving(true)
-    setTimeout(() => navigate(to), 650)
-  }
+  const signedIn = authStatus === 'authenticated'
 
   return (
-    <main className={'landing' + (leaving ? ' leaving' : '')}>
-      <h1 className="visually-hidden">Charted: unlock the places of India by visiting them</h1>
-      <EarthScene />
-      <button className="landing-explore" onClick={explore} disabled={leaving}>
-        Explore
-      </button>
-      <p className="visually-hidden">
-        Earth imagery: NASA Blue Marble and NASA/NOAA City Lights (public domain); clouds by Solar
-        System Scope (CC BY 4.0).
-      </p>
+    <main className="x-ui welcome">
+      <WelcomeBackdrop />
+      <div className="welcome-mark">
+        <img className="welcome-star" src="/brand/star-512.webp" alt="" width="512" height="512" />
+        <p className="welcome-wordmark">Charted</p>
+      </div>
+      <h1 className="welcome-title">
+        <span aria-hidden="true">Explore</span>
+        <span className="visually-hidden">Charted: unlock the places of India by visiting them</span>
+      </h1>
+      <div className="welcome-actions">
+        <Link className="btn btn-primary btn-gold welcome-cta" to={signedIn ? '/' : '/signin?mode=signup'}>
+          {signedIn ? 'Continue exploring' : 'Get started'}
+          <Icon name="arrow" size={20} />
+        </Link>
+        {!signedIn && (
+          <Link className="welcome-login" to="/signin">
+            Already exploring? <span>Log in</span>
+          </Link>
+        )}
+      </div>
     </main>
   )
 }

@@ -9,7 +9,7 @@ import { RARITY_LABEL } from './helpers'
 import { Icon } from './Icon'
 import { RarityBadge } from './RarityBadge'
 
-// Shared UI. Owned by Developer 2 (Sachin). The "New Discovery Unlocked" moment.
+// Shared UI. Owned by Developer 2 (Sachin). The "Discovery unlocked" moment.
 // Mounted once in AppShell, so it shows on any tab. Driven by useExploration().discoveries[0];
 // several discoveries queue and Continue shows the next, so two reveals never compete.
 //
@@ -77,6 +77,8 @@ function DiscoveryDialog({ discovery, remaining, onDone }: { discovery: Discover
   return (
     <dialog ref={ref} className={skipped ? 'discovery discovery-skipped' : 'discovery'} aria-label={label}
       style={timelineCssVars() as CSSProperties} onClick={() => setSkipped(true)}>
+      {/* The place itself fills the screen behind everything, softened, once the fog has cleared. */}
+      {showPhoto && <img className="discovery-ambient" src={place.image!.url} alt="" aria-hidden="true" decoding="async" />}
       {!done && !landed && (
         <button type="button" className="discovery-skip" onClick={(e) => { e.stopPropagation(); setSkipped(true) }}>
           Skip
@@ -120,7 +122,7 @@ function DiscoveryDialog({ discovery, remaining, onDone }: { discovery: Discover
               </a>{' · '}{place.image!.license}
             </p>
           )}
-          <p className="discovery-kicker caps">New landmark unlocked</p>
+          <p className="discovery-kicker caps">Discovery unlocked</p>
           <h2 className="discovery-name">{place.name}</h2>
           <p className="discovery-where"><Icon name="pin" size={15} />{place.locality}, {stateName(place.stateCode)}</p>
           <div className="discovery-chips">
@@ -129,7 +131,7 @@ function DiscoveryDialog({ discovery, remaining, onDone }: { discovery: Discover
           </div>
 
           {/* 3–4, and the badges of 5: stamp, XP, level-up, badges. */}
-          <div className="discovery-reward">
+          <div className="discovery-reward discovery-panel">
             <CheckInReward place={place} result={result} onClose={onDone} />
           </div>
         </article>
