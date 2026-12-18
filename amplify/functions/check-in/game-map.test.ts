@@ -22,15 +22,16 @@ describe('buildGameMap', () => {
     expect(map.mysteries).toHaveLength(DESTINATIONS.length - 2)
   })
 
-  it('gives a mystery nothing that names it', () => {
-    for (const m of map.mysteries) {
-      expect(Object.keys(m).sort()).toEqual(['lat', 'lng', 'markerId', 'radiusM', 'stateCode'])
-      expect(DESTINATIONS.some((d) => d.id === m.markerId)).toBe(false)
-    }
-    const text = JSON.stringify(map.mysteries)
-    for (const d of DESTINATIONS.filter((x) => !['india-gate', 'qutub-minar'].includes(x.id))) {
-      expect(text).not.toContain(d.name)
-      expect(text).not.toContain(d.id)
+  it('publishes attraction labels and preserves opaque keys',()=>{
+    for(const m of map.mysteries){
+      const d=DESTINATIONS.find(d=>markerId(d.id, SECRET)===m.markerId)!
+      if ('districtId' in d) {
+        expect(m).toMatchObject({label:d.name,kind:d.category,lat:d.lat,lng:d.lng,radiusM:d.radiusM})
+      } else {
+        expect(m.label).toBeUndefined()
+        expect(m.kind).toBeUndefined()
+      }
+      expect(m).not.toHaveProperty('id')
     }
   })
 
@@ -45,7 +46,7 @@ describe('buildGameMap', () => {
   })
 
   it('never sends a mystery true position', () => {
-    for (const m of map.mysteries) {
+    for (const m of map.mysteries.filter(m => !m.label)) {
       expect(DESTINATIONS.some((d) => d.lat === m.lat && d.lng === m.lng)).toBe(false)
     }
   })

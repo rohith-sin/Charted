@@ -62,7 +62,9 @@ export function achievementProblems(a: unknown, destinationIds: ReadonlySet<stri
     case 'rarity':
       if (!min() || !(RARITIES as readonly unknown[]).includes(r.rarity)) p.push('rule needs a rarity and min')
       break
+    case 'region':
     case 'allOf':
+      if (r.kind === 'region' && (!min() || (Array.isArray(r.destinationIds) && Number(r.min) > new Set(r.destinationIds).size))) p.push('invalid region threshold')
       if (!Array.isArray(r.destinationIds) || !r.destinationIds.length) p.push('rule.destinationIds is empty')
       else for (const id of r.destinationIds) if (!destinationIds.has(id as string)) p.push(`unknown destination ${String(id)}`)
       break

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { distanceM } from '../../shared/game/geo'
-import { inSearchArea as insideArea } from '../../shared/game/verify'
+import { withinDiscoveryRange, inSearchArea as insideArea } from '../../shared/game/verify'
 import type { MysteryMarker, PositionInput } from '../../shared/types'
 import { discover } from './api'
 import { checkInMessage, geoErrorMessage } from './checkInMessages'
@@ -141,7 +141,8 @@ export function ExplorationProvider({ children }: { children: ReactNode }) {
     for (const m of mysteries.current) {
       const toEdge = Math.max(0, distanceM(input.lat, input.lng, m.lat, m.lng) - m.radiusM)
       nearest = Math.min(nearest, toEdge)
-      if (!insideArea(m, input, now)) continue
+      const isNearby = m.label ? withinDiscoveryRange : insideArea
+      if (!isNearby(m, input, now)) continue
       inside = true
       const last = lastProbe.current.get(m.markerId)
       const moved = last ? distanceM(input.lat, input.lng, last.lat, last.lng) : Infinity
@@ -161,6 +162,7 @@ export function ExplorationProvider({ children }: { children: ReactNode }) {
     setError(null)
     setNotice(null)
     setStatus('starting')
+    try{
     watchId.current = navigator.geolocation.watchPosition(
       onPosition,
       (err) => {
@@ -169,6 +171,7 @@ export function ExplorationProvider({ children }: { children: ReactNode }) {
       },
       { enableHighAccuracy: true, maximumAge: 5_000, timeout: 30_000 },
     )
+    } catch {stopTracking(geoErrorMessage('UNAVAILABLE'));return}
     timers.current.max = window.setTimeout(() => stopTracking('Exploring stopped after 4 hours. Start again any time.'), MAX_SESSION_MS)
     armNoFixTimer()
     void requestWakeLock().then((wl) => { wakeLock.current = wl })
@@ -179,13 +182,14 @@ export function ExplorationProvider({ children }: { children: ReactNode }) {
   // The browser drops the wake lock when the page is hidden; take it again on return.
   useEffect(() => {
     const onVisible = () => {
+      if(document.hidden && watchId.current!==null) return stopTracking('Exploration paused while away.')
       if (document.visibilityState === 'visible' && watchId.current !== null && !wakeLock.current) {
         void requestWakeLock().then((wl) => { wakeLock.current = wl })
       }
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [])
+  }, [stopTracking])
 
   // Sign-out or leaving the app shell ends the session.
   useEffect(() => () => stopTracking(null), [stopTracking])

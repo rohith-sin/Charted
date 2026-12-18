@@ -1,3 +1,4 @@
+import { attractions } from './atlas'
 import type { Destination } from '../types'
 
 // Owned by Developer 3 (maps and catalogue). Target: 30–50 destinations across many states.
@@ -9,6 +10,7 @@ import type { Destination } from '../types'
 // - Write blurbs ourselves; do not copy text from Wikipedia or travel sites.
 // - Rarity reflects effort to get there: COMMON city landmark ... LEGENDARY remote and hard.
 export const DESTINATIONS: readonly Destination[] = [
+  ...attractions,
   {
     id: 'taj-mahal', name: 'Taj Mahal', stateCode: 'UP', locality: 'Agra',
     lat: 27.175, lng: 78.04194444444444, radiusM: 400, category: 'HERITAGE', rarity: 'UNCOMMON',

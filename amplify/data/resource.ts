@@ -9,9 +9,7 @@ import { profile } from '../functions/profile/resource'
 //   input and writes DynamoDB itself (see amplify/backend.ts for the table grants).
 // - Other people's data is served only by getPublicProfile, which honours isPublic and
 //   never returns coordinates.
-// - The destination catalogue never ships to the app: getMap returns undiscovered places as
-//   "?" markers whose position and radius are a SEARCH AREA (a secret offset circle that
-//   contains the place), and unlocks a place's details once discovered.
+// - Only public district sites expose labels and precise geometry. Other sites retain masked search areas.
 
 const schema = a.schema({
   Rarity: a.enum(['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY']),
@@ -102,8 +100,10 @@ const schema = a.schema({
     license: a.string().required(),
   }),
 
-  /** An undiscovered place: deliberately nothing that names it. lat/lng/radiusM are its search area. */
+  /** Unlabelled entries carry a masked search area. Labelled entries are public district sites. */
   MysteryMarker: a.customType({
+    label: a.string(),
+    kind: a.string(),
     markerId: a.string().required(),
     lat: a.float().required(),
     lng: a.float().required(),
