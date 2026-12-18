@@ -1,8 +1,52 @@
-import type { Map, GeoJSONSource } from 'maplibre-gl'
-import { RARITIES, type GameMap } from '../../../shared/types'
-import { fogOfWar, circlePoints } from '../../../shared/game/fog'
+import type { Map, GeoJSONSource, LngLatBounds } from 'maplibre-gl'
+import { RARITIES, type DiscoveredPlace, type GameMap, type MysteryMarker } from '../../../shared/types'
+import { fogOfWar, circlePoints, type FogFeature } from '../../../shared/game/fog'
 import type { LivePosition } from '../../lib/useExploration'
 import type { Place } from './progress'
+
+/** A design token's value (DESIGN.md), with a fallback for when CSS hasn't loaded. */
+function token(name: string, fallback: string) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
+}
+
+// The fog only changes when discoveries change, not on every search keystroke.
+const fogCache = new WeakMap<readonly DiscoveredPlace[], { radius: number; fog: FogFeature }>()
+function fogFor(game: GameMap): FogFeature {
+  const hit = fogCache.get(game.discovered)
+  if (hit && hit.radius === game.revealRadiusM) return hit.fog
+  const fog = fogOfWar(game.discovered, game.revealRadiusM)
+  fogCache.set(game.discovered, { radius: game.revealRadiusM, fog })
+  return fog
+}
+
+// P2: the base map's own point-of-interest labels would name a landmark sitting inside a "?"
+// search area. These layers are hidden while any undiscovered search area is in view. Matched by
+// layer id or source layer, since style layer names aren't a stable contract.
+const POI_LAYER = /poi|point[-_ ]?of[-_ ]?interest|landmark|attraction|tourism|monument|historic|place[-_]?of[-_]?worship/i
+
+export function poiLayerIds(map: Map): string[] {
+  return map.getStyle().layers
+    .filter((l) => l.type === 'symbol' && POI_LAYER.test(`${l.id} ${'source-layer' in l ? (l['source-layer'] ?? '') : ''}`))
+    .map((l) => l.id)
+}
+
+/** Whether a search area overlaps the visible bounds. */
+function areaInView(m: MysteryMarker, b: LngLatBounds) {
+  const dLat = m.radiusM / 111_320
+  const dLng = m.radiusM / (111_320 * Math.cos((m.lat * Math.PI) / 180))
+  return m.lat + dLat >= b.getSouth() && m.lat - dLat <= b.getNorth() && m.lng + dLng >= b.getWest() && m.lng - dLng <= b.getEast()
+}
+
+/** Hides POI labels while a mystery's search area is on screen; shows them otherwise. */
+export function guardMysteries(map: Map, mysteries: readonly MysteryMarker[], poiIds: readonly string[]) {
+  const bounds = map.getBounds()
+  const hide = mysteries.some((m) => areaInView(m, bounds))
+  const want = hide ? 'none' : 'visible'
+  for (const id of poiIds) {
+    // Runs on every camera frame: only touch the style when the value actually changes.
+    if (map.getLayer(id) && (map.getLayoutProperty(id, 'visibility') ?? 'visible') !== want) map.setLayoutProperty(id, 'visibility', want)
+  }
+}
 
 function pin(color: string, filled: boolean) {
   const canvas = document.createElement('canvas')
@@ -10,15 +54,16 @@ function pin(color: string, filled: boolean) {
   canvas.height = 84
   const pen = canvas.getContext('2d')!
   const path = new Path2D('M32 80 C26 67 5 46 5 31 A27 27 0 1 1 59 31 C59 46 38 67 32 80Z')
-  pen.fillStyle = '#b8512e'
+  const cream = token('--surface', '#fbf7ec')
+  pen.fillStyle = token('--terracotta', '#c95c33')
   pen.fill(path)
   pen.lineWidth = 4
-  pen.strokeStyle = filled ? color : '#fff8e9'
+  pen.strokeStyle = filled ? color : cream
   pen.stroke(path)
   if (!filled) {
     pen.font = 'bold 44px Georgia'
     pen.textAlign = 'center'
-    pen.fillStyle = '#fff8e9'
+    pen.fillStyle = cream
     pen.fillText('?', 32, 46)
     return pen.getImageData(0, 0, 64, 84)
   }
@@ -26,7 +71,7 @@ function pin(color: string, filled: boolean) {
   pen.arc(32, 31, 12, 0, 2 * Math.PI)
   pen.fillStyle = color
   pen.fill()
-  pen.strokeStyle = filled ? '#fff8e9' : '#674635'
+  pen.strokeStyle = cream
   pen.lineWidth = 3
   pen.stroke()
   return pen.getImageData(0, 0, 64, 84)
@@ -62,7 +107,7 @@ export function updatePosition(map: Map, position: LivePosition | null) {
       id: 'accuracy',
       source: 'live',
       type: 'fill',
-      paint: { 'fill-color': '#2775be', 'fill-opacity': 0.16 },
+      paint: { 'fill-color': token('--you', '#2f5d62'), 'fill-opacity': 0.16 },
     },
     'clusters',
   )
@@ -72,7 +117,7 @@ export function updatePosition(map: Map, position: LivePosition | null) {
     type: 'circle',
     filter: ['==', ['geometry-type'], 'Point'],
     paint: {
-      'circle-color': '#2775be',
+      'circle-color': token('--you', '#2f5d62'),
       'circle-radius': 7,
       'circle-stroke-width': 2,
       'circle-stroke-color': 'white',
@@ -122,7 +167,7 @@ export function dissolveFog(map: Map, place: Place, radius: number) {
 }
 
 export function updateLayers(map: Map, places: Place[], game: GameMap, selected?: string) {
-  const fog = fogOfWar(game.discovered, game.revealRadiusM)
+  const fog = fogFor(game)
   const existing = map.getSource<GeoJSONSource>('fog')
   if (existing) existing.setData(fog)
   else {
@@ -153,11 +198,35 @@ export function updateLayers(map: Map, places: Place[], game: GameMap, selected?
       },
     })),
   }
+  // "?" search areas: the place is somewhere inside each circle (never its true position).
+  const areas = {
+    type: 'FeatureCollection' as const,
+    features: places.filter((d) => !('name' in d)).map((d) => {
+      const ring = circlePoints(d.lat, d.lng, d.radiusM)
+      return {
+        type: 'Feature' as const,
+        properties: { id: d.markerId, selected: selected === d.markerId },
+        geometry: { type: 'Polygon' as const, coordinates: [[...ring, ring[0]]] },
+      }
+    }),
+  }
+  const areaSource = map.getSource<GeoJSONSource>('areas')
   const source = map.getSource<GeoJSONSource>('charted')
-  if (source) {
+  if (source && areaSource) {
+    areaSource.setData(areas)
     source.setData(data)
     return
   }
+  const terracotta = token('--terracotta', '#c95c33')
+  map.addSource('areas', { type: 'geojson', data: areas })
+  map.addLayer({
+    id: 'areas-fill', type: 'fill', source: 'areas', minzoom: 8,
+    paint: { 'fill-color': terracotta, 'fill-opacity': ['case', ['get', 'selected'], 0.16, 0.07] },
+  })
+  map.addLayer({
+    id: 'areas-line', type: 'line', source: 'areas', minzoom: 8,
+    paint: { 'line-color': terracotta, 'line-width': 1.5, 'line-dasharray': [3, 2], 'line-opacity': 0.8 },
+  })
   const css = getComputedStyle(map.getContainer())
   for (const rarity of RARITIES) {
     const color = css.getPropertyValue('--r-' + rarity.toLowerCase()).trim()
@@ -179,8 +248,8 @@ export function updateLayers(map: Map, places: Place[], game: GameMap, selected?
     filter: ['has', 'point_count'],
     paint: {
       'circle-radius': 19,
-      'circle-color': ['case', ['>', ['get', 'collected'], 0], '#40593a', '#924426'],
-      'circle-stroke-color': '#fff8e9',
+      'circle-color': ['case', ['>', ['get', 'collected'], 0], token('--forest', '#404f3d'), token('--terracotta-ink', '#a94e2c')],
+      'circle-stroke-color': token('--surface', '#fbf7ec'),
       'circle-stroke-width': 2,
     },
   })
@@ -205,7 +274,7 @@ export function updateLayers(map: Map, places: Place[], game: GameMap, selected?
       'text-size': 15,
       'text-allow-overlap': true,
     },
-    paint: { 'text-color': '#ffffff' },
+    paint: { 'text-color': token('--surface', '#fbf7ec') },
   })
   map.addLayer({
     id: 'pins',
@@ -232,6 +301,6 @@ export function updateLayers(map: Map, places: Place[], game: GameMap, selected?
       'text-offset': [0, 0.3],
       'text-size': 14,
     },
-    paint: { 'text-color': '#302b20', 'text-halo-color': '#fff9e9', 'text-halo-width': 2 },
+    paint: { 'text-color': token('--ink', '#2e2e25'), 'text-halo-color': token('--surface', '#fbf7ec'), 'text-halo-width': 2 },
   })
 }

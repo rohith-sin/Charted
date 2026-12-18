@@ -135,7 +135,7 @@
 .atlas-panel h1,
 .atlas-sheet h2 {
   font:
-    bold 26px/1.2 Georgia,
+    bold 26px/1.2 var(--font-display),
     serif;
   margin: 0 0 4px;
 }

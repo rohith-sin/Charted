@@ -1,5 +1,5 @@
 import { DESTINATION_BY_ID } from '../catalogue/destinations'
-import type { Category, Rarity, Stamp, StateCode } from '../types'
+import type { Category, Destination, Rarity, Stamp, StateCode } from '../types'
 
 // Owned by Developer 4. Achievements are data: the backend awards them with
 // evaluateAchievements() and sends the app each badge's progress through getMap, so the two can
@@ -48,7 +48,15 @@ export const ACHIEVEMENT_BY_ID: ReadonlyMap<string, Achievement> = new Map(ACHIE
 
 type StampLike = Pick<Stamp, 'destinationId' | 'stateCode' | 'category' | 'rarity'>
 
-export function achievementProgress(a: Achievement, stamps: readonly StampLike[]): { current: number; target: number } {
+/**
+ * Progress towards one badge. `destinationById` defaults to the bundled catalogue; the backend
+ * passes the catalogue it loaded (which may come from the Catalogue table).
+ */
+export function achievementProgress(
+  a: Achievement,
+  stamps: readonly StampLike[],
+  destinationById: ReadonlyMap<string, Pick<Destination, 'unesco'>> = DESTINATION_BY_ID,
+): { current: number; target: number } {
   const r = a.rule
   switch (r.kind) {
     case 'stamps':
@@ -60,7 +68,7 @@ export function achievementProgress(a: Achievement, stamps: readonly StampLike[]
     case 'rarity':
       return { current: stamps.filter((s) => s.rarity === r.rarity).length, target: r.min }
     case 'unesco':
-      return { current: stamps.filter((s) => DESTINATION_BY_ID.get(s.destinationId)?.unesco).length, target: r.min }
+      return { current: stamps.filter((s) => destinationById.get(s.destinationId)?.unesco).length, target: r.min }
     case 'allOf': {
       const have = new Set(stamps.map((s) => s.destinationId))
       return { current: r.destinationIds.filter((id) => have.has(id)).length, target: r.destinationIds.length }
@@ -73,9 +81,13 @@ export function achievementProgress(a: Achievement, stamps: readonly StampLike[]
 }
 
 /** Ids of every achievement the stamps satisfy. */
-export function evaluateAchievements(stamps: readonly StampLike[]): string[] {
-  return ACHIEVEMENTS.filter((a) => {
-    const p = achievementProgress(a, stamps)
+export function evaluateAchievements(
+  stamps: readonly StampLike[],
+  achievements: readonly Achievement[] = ACHIEVEMENTS,
+  destinationById: ReadonlyMap<string, Pick<Destination, 'unesco'>> = DESTINATION_BY_ID,
+): string[] {
+  return achievements.filter((a) => {
+    const p = achievementProgress(a, stamps, destinationById)
     return p.current >= p.target
   }).map((a) => a.id)
 }

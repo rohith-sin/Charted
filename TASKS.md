@@ -89,18 +89,20 @@ Feature styles live next to the feature (for example `src/features/map/map.css`,
 ## Contracts everyone codes against
 
 - **Types:** `shared/types.ts`:
-  - places: `MysteryMarker` (a `?`: `markerId`, position, radius, state) and `DiscoveredPlace` (everything, including `image` and the same `markerId`);
-  - `GameMap` (`mysteries`, `discovered`, `achievements`, `revealRadiusM`) and `AchievementView` (badge with progress; secret ones have a generic description until unlocked);
+  - places: `MysteryMarker` (a `?`: `markerId`, state, and a **search area**: `lat`/`lng`/`radiusM` describe a circle of at least 1.5 km that contains the place, centred at a secret offset. **Never** the place's true position) and `DiscoveredPlace` (everything, including the true position, `image` and the same `markerId`);
+  - `GameMap` (`mysteries`, `discovered`, `achievements`, `revealRadiusM`, `stateTotals` for per-state counts over the whole catalogue, and `scoped`) and `AchievementView` (badge with progress; secret ones have a generic description until unlocked). Count places per state with `stateTotals`, not by counting `mysteries`: `getMap` can be limited to a bounding box;
   - `CheckInResult` (now includes `place` when `VERIFIED`), `CheckInStatus`, `PublicProfile` (`PublicStamp` has `name`), `Rarity`, `Category`.
 - **Backend calls:** only through `src/lib/api.ts`: `loadPlayer`, `discover`, `saveProfile`, `getPublicProfile` (`checkIn` remains for tests). Screens never call `generateClient`.
 - **Signed-in data:** `useReadyPlayer()` from `src/lib/usePlayer.ts` gives `{ profile, map, stamps, achievementIds, refresh }` on any page behind `RequireProfile`. **`map` is the only source of place and badge details in the app.**
 - **Exploration:** `useExploration()` from `src/lib/useExploration.ts`:
   - consent: `consented`, `giveConsent()`, `withdrawConsent()`;
-  - session: `start()`, `stop()`, `status` (`idle` | `starting` | `tracking`), `position` (the user's dot, memory only), `nearestMysteryM`, `verifying`, `notice`, `error`;
+  - session: `start()`, `stop()`, `status` (`idle` | `starting` | `tracking`), `position` (the user's dot, memory only), `nearestMysteryM` (to the edge of the nearest search area, 0 inside), `inSearchArea`, `verifying`, `notice`, `error`;
   - discoveries: `discoveries[0]` plus `dismissDiscovery()` drive the "New Discovery Unlocked" overlay.
 
   It handles GPS, the pre-check and calling `discover`; screens never call `watchPosition` themselves.
-- **Fog:** `fogOfWar(map.discovered, map.revealRadiusM)` in `shared/game/fog.ts` returns one GeoJSON polygon: grey everywhere, with holes around discovered places.
+- **Fog:** `fogOfWar(map.discovered, map.revealRadiusM)` in `shared/game/fog.ts` returns one GeoJSON MultiPolygon: grey everywhere except the exact union of the circles around discovered places.
+- **Player data:** `refresh()` never throws and never replaces loaded data with an error: on failure the last good data stays and `stale` is true. `applyDiscovery(result)` applies a verified discovery at once. The last good data is cached in IndexedDB per user and cleared on sign-out.
+- **Catalogue as data:** the backend reads destinations and badge rules from the Catalogue table (`npm run sync:catalogue -- --env <name>`), falling back to the bundled `shared/` catalogue. See `amplify/functions/_shared/catalogue.ts`.
 - **Game rules:** `shared/game/xp.ts` (XP, levels, titles) is shared. Badge rules (`shared/game/achievements.ts`) are server-only; the app reads badges and progress from `map.achievements`.
 - **Map:** `mapStyleUrl()`, `INDIA_BOUNDS`, `MAP_MIN_ZOOM` and `MAP_MAX_ZOOM` in `src/lib/config.ts`.
 - **Routes** (in `src/app/router.tsx`): `/welcome`, `/signin`, `/u/:handle` (public); `/onboarding`; `/` map, `/passport`, `/achievements`, `/me` (tab bar); `/wrapped` (full screen).
@@ -123,7 +125,7 @@ Then run `npm run dev` and open http://localhost:5173.
 
 **Testing check-ins without travelling:** in Chrome DevTools, open *More tools → Sensors* and set *Location* to a destination's coordinates (for example India Gate: 28.6129, 77.2295). This exercises the real verification, exactly as the demo will. GPS only works on `https` or `localhost`, so real-phone testing happens on the demo environment on Saturday.
 
-**Redeploy your sandbox** whenever `amplify/` **or `shared/`** changes on `main` (same command). The backend bundles the catalogue and game rules from `shared/`: without a redeploy, new destinations are unknown to your backend and won't appear on your map. Delete it after the hackathon with `npm run sandbox:delete -- --identifier <yourname> --profile charted`.
+**Redeploy your sandbox** whenever `amplify/` **or `shared/`** changes on `main` (same command). The backend bundles the catalogue and game rules from `shared/` as a fallback. To change content without a redeploy, run `npm run sync:catalogue -- --env <yourname>` (dry run) and then add `--confirm`: the functions reload the Catalogue table within 5 minutes. Delete it after the hackathon with `npm run sandbox:delete -- --identifier <yourname> --profile charted`.
 
 ---
 

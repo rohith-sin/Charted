@@ -24,7 +24,11 @@ const categories = {
 }
 const filters: Filter[] = ['All', 'Visited', 'Undiscovered']
 
-export default function MapPage() {
+/**
+ * The Explore tab. AppShell keeps it mounted after the first visit (hidden on other tabs), so
+ * the MapLibre map, its style and tiles survive tab switches; `active` is false while hidden.
+ */
+export default function MapPage({ active = true }: { active?: boolean }) {
   const player = useReadyPlayer()
   const { map } = player
   const ex = useExploration()
@@ -42,7 +46,8 @@ export default function MapPage() {
   const [list, setList] = useState(false)
   const [failed, setFailed] = useState(false)
   const [selected, setSelected] = useState<string>()
-  if (discovery && selected) setSelected(undefined)
+  // No place sheet over a discovery, or while the tab is hidden.
+  if ((discovery || !active) && selected) setSelected(undefined)
   const place = places.find((d) => d.markerId === selected)
   const canMap = Boolean(LOCATION_API_KEY) && !failed
   const showList = list || !canMap
@@ -140,7 +145,9 @@ export default function MapPage() {
         {ex.status !== 'idle' && (
           <span role="status">
             {ex.status === 'starting' ? 'Locating…' : 'Exploring'}
-            {ex.nearestMysteryM != null && ' · nearest mystery ' + formatDistance(ex.nearestMysteryM)}
+            {ex.inSearchArea
+              ? ' · in a search area'
+              : ex.nearestMysteryM != null && ' · nearest search area ' + formatDistance(ex.nearestMysteryM)}
             {ex.verifying && ' · verifying…'}
           </span>
         )}
@@ -185,7 +192,7 @@ export default function MapPage() {
             : stats.charted + (stats.charted === 1 ? ' state or UT charted' : ' states and UTs charted')}
         </h1>
         <p>
-          {group?.count ?? map.discovered.length} of {group?.total ?? places.length} destinations discovered
+          {group?.count ?? map.discovered.length} of {group?.total ?? stats.total} destinations discovered
         </p>
         <div className="atlas-cards">
           {cards.map((d) => (

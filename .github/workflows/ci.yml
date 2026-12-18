@@ -1,0 +1,104 @@
+# Continuous integration (T4). Owned by Developer 1.
+#
+# check: every push to main and every pull request. Typecheck, lint, unit tests, build, the
+#   bundle leak check, then Playwright against the built app. Uses scripts/ci/outputs.stub.json
+#   as amplify_outputs.json, so it needs no AWS account or secrets.
+# e2e-backend / smoke: manual (Actions → CI → Run workflow) against a deployed environment, with
+#   secrets the team lead adds. They never deploy anything themselves.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      backend:
+        description: Also run the backend suites (needs the secrets in docs/TESTING.md)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # npm install, not npm ci: an Amplify packaging bug breaks npm ci (docs/SETUP.md).
+      - run: npm install --no-audit --no-fund
+      - name: Stub Amplify outputs (no backend in CI)
+        run: cp scripts/ci/outputs.stub.json amplify_outputs.json
+      - run: npm run check
+      - name: Install Playwright's Chromium
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end (signed-out app, PWA, routing)
+        run: npx playwright test e2e/public.e2e.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  e2e-backend:
+    if: github.event_name == 'workflow_dispatch' && inputs.backend
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
+      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Discovery with emulated GPS against the deployed app
+        run: npx playwright test e2e/discovery.e2e.ts
+
+  smoke:
+    if: github.event_name == 'workflow_dispatch' && inputs.backend
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_SMOKE_ROLE_ARN }}
+          aws-region: ap-southeast-2
+      - name: Target environment
+        env:
+          OUTPUTS: ${{ secrets.AMPLIFY_OUTPUTS_JSON }}
+        run: |
+          printf '%s' "$OUTPUTS" > amplify_outputs.json
+          # smoke-test.mjs calls the AWS CLI with --profile charted.
+          aws configure set aws_access_key_id "$AWS_ACCESS_KEY_ID" --profile charted
+          aws configure set aws_secret_access_key "$AWS_SECRET_ACCESS_KEY" --profile charted
+          aws configure set aws_session_token "$AWS_SESSION_TOKEN" --profile charted
+          aws configure set region ap-southeast-2 --profile charted
+      - name: End-to-end smoke test (creates and deletes throwaway users)
+        run: node scripts/smoke-test.mjs --confirm

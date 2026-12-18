@@ -1,39 +1,87 @@
 import { useAuthenticator } from '@aws-amplify/ui-react'
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Hub } from 'aws-amplify/utils'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { CheckInResult } from '../../shared/types'
 import { loadPlayer, type PlayerData } from './api'
+import { applyDiscovery as applyToData } from './applyDiscovery'
+import { clearCachedPlayers, readCachedPlayer, writeCachedPlayer } from './cache'
 import { PlayerContext } from './usePlayer'
 
-// Loads the signed-in user's data once; any screen can call refresh() (for example after a
-// check-in). Read it with usePlayer() / useReadyPlayer() from ./usePlayer. Owned by Developer 1.
+// Loads the signed-in user's data; any screen can call refresh(). Read it with usePlayer() /
+// useReadyPlayer() from ./usePlayer. Owned by Developer 1.
+//
+// Resilience rules (a weak signal must never cost a discovery or the session):
+// - Once data is ready, it stays ready. A failed refresh keeps the last good data and sets
+//   `stale`, instead of switching the app to an error screen (which also stopped exploring).
+//   The error state only happens when there's nothing at all to show.
+// - The last good data is cached in IndexedDB and shown at once on the next start (`stale`
+//   until the network copy arrives).
+// - applyDiscovery() puts a verified discovery into the data immediately; refresh() confirms it.
 
-type Loaded = { status: 'loading' } | { status: 'error'; error: string } | ({ status: 'ready' } & PlayerData)
+type Loaded = { status: 'loading' } | { status: 'error'; error: string } | ({ status: 'ready'; stale: boolean } & PlayerData)
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+const LOADING: Loaded = { status: 'loading' }
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const { user } = useAuthenticator((ctx) => [ctx.user])
   const userId = user?.userId
-  const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' })
+  // Tagged with the user it belongs to, so switching users shows "loading" without an effect reset.
+  const [state, setState] = useState<{ userId?: string; loaded: Loaded }>({ loaded: { status: 'loading' } })
+  const loaded = state.userId === userId ? state.loaded : LOADING
+  const setLoaded = useCallback((next: Loaded | ((prev: Loaded) => Loaded)) => {
+    setState((s) => {
+      const prev = s.userId === userId ? s.loaded : LOADING
+      return { userId, loaded: typeof next === 'function' ? next(prev) : next }
+    })
+  }, [userId])
+  // Whether the network has answered for this user yet (so a late cache read can't overwrite it).
+  const fresh = useRef(false)
 
-  const load = useCallback(
-    (onResult: (l: Loaded) => void) =>
-      userId
-        ? loadPlayer(userId).then(
-            (data) => onResult({ status: 'ready', ...data }),
-            (e: unknown) => onResult({ status: 'error', error: e instanceof Error ? e.message : String(e) }),
-          )
-        : Promise.resolve(),
-    [userId],
-  )
+  const onData = useCallback((data: PlayerData) => {
+    fresh.current = true
+    setLoaded({ status: 'ready', stale: false, ...data })
+    if (userId) void writeCachedPlayer(userId, data)
+  }, [userId, setLoaded])
 
-  const refresh = useCallback(() => load(setLoaded), [load])
+  // Keeps the last good data on failure: see the resilience rules above.
+  const onFailure = useCallback((e: unknown) => {
+    setLoaded((prev) => (prev.status === 'ready' ? { ...prev, stale: true } : { status: 'error', error: message(e) }))
+  }, [setLoaded])
 
   useEffect(() => {
+    if (!userId) return
     let live = true
-    void load((l) => live && setLoaded(l))
+    fresh.current = false
+    void readCachedPlayer(userId).then((cached) => {
+      if (live && cached && !fresh.current) setLoaded((prev) => (prev.status === 'ready' ? prev : { status: 'ready', stale: true, ...cached }))
+    })
+    loadPlayer(userId).then((d) => live && onData(d), (e: unknown) => live && onFailure(e))
     return () => {
       live = false
     }
-  }, [load])
+  }, [userId, onData, onFailure, setLoaded])
 
-  const value = useMemo(() => ({ ...loaded, refresh }), [loaded, refresh])
+  // Signing out forgets this device's cached passports.
+  useEffect(() => Hub.listen('auth', ({ payload }) => {
+    if (payload.event === 'signedOut') void clearCachedPlayers()
+  }), [])
+
+  const refresh = useCallback(async () => {
+    if (userId) await loadPlayer(userId).then(onData, onFailure)
+  }, [userId, onData, onFailure])
+
+  const applyDiscovery = useCallback((result: CheckInResult) => {
+    setLoaded((prev) => {
+      if (prev.status !== 'ready') return prev
+      const { status: _s, stale, ...data } = prev
+      const next = applyToData(data, result)
+      if (next === data) return prev
+      if (userId) void writeCachedPlayer(userId, next)
+      return { status: 'ready', stale, ...next }
+    })
+  }, [userId, setLoaded])
+
+  const value = useMemo(() => ({ ...loaded, refresh, applyDiscovery }), [loaded, refresh, applyDiscovery])
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>
 }

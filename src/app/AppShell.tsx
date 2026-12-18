@@ -1,6 +1,11 @@
+import { lazy, Suspense, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { ExploringIndicator, Icon, type IconName } from '../components'
 import { DiscoveryOverlay } from '../components/DiscoveryOverlay'
+import { Splash } from './fallbacks'
+
+// Loaded on first visit to Explore only, so other tabs never download MapLibre.
+const MapPage = lazy(() => import('../features/map/MapPage'))
 
 // Owned by Developer 2 (Sachin): layout and navigation for the signed-in tabs.
 // - Phones: a bottom tab bar (64 px plus the safe area).
@@ -8,6 +13,9 @@ import { DiscoveryOverlay } from '../components/DiscoveryOverlay'
 //   so features size themselves with var(--tabbar-h) and never need a media query for it.
 // - The "Exploring" pill floats above the tab bar on every tab while a session runs.
 // - The "New Discovery Unlocked" overlay is mounted here once, so it plays on any tab.
+// - The Explore map is mounted here, not by the router: after the first visit it stays mounted
+//   (hidden on other tabs), so returning to Explore doesn't rebuild MapLibre or refetch the
+//   style and billed tiles. The router's index route renders nothing.
 // Routes stay as they are; only the labels follow DESIGN.md.
 
 const TABS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
@@ -19,6 +27,10 @@ const TABS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
 
 export function AppShell() {
   const { pathname } = useLocation()
+  const onMap = pathname === '/'
+  // Mount the map the first time Explore is shown, then keep it.
+  const [mapMounted, setMapMounted] = useState(onMap)
+  if (onMap && !mapMounted) setMapMounted(true)
   return (
     <div className="shell">
       <a className="skip-link" href="#main">Skip to content</a>
@@ -33,10 +45,19 @@ export function AppShell() {
           </NavLink>
         ))}
       </nav>
+      {mapMounted && (
+        <div id={onMap ? 'main' : undefined} className="shell-main shell-map" hidden={!onMap} tabIndex={-1}>
+          <Suspense fallback={<Splash />}>
+            <MapPage active={onMap} />
+          </Suspense>
+        </div>
+      )}
       {/* Keyed by path so each tab change replays the short page-in fade. */}
-      <div id="main" className="shell-main" key={pathname} tabIndex={-1}>
-        <Outlet />
-      </div>
+      {!onMap && (
+        <div id="main" className="shell-main" key={pathname} tabIndex={-1}>
+          <Outlet />
+        </div>
+      )}
       <ExploringIndicator />
       <DiscoveryOverlay />
     </div>

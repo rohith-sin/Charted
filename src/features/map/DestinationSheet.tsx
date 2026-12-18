@@ -52,16 +52,22 @@ export function DestinationSheet({
             <p>
               <RarityBadge rarity={place.rarity} /> · {place.category.toLowerCase()} · +{place.xpAwarded} XP
             </p>
-            <strong>Discovered {new Date(place.visitedAt).toLocaleDateString()}</strong>
+            <strong>Discovered {new Date(place.visitedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</strong>
           </>
         ) : (
           <>
             <h2 id="destination-title">Undiscovered place</h2>
             <p>Somewhere in {stateName(place.stateCode)}</p>
-            <p>Explore within about {formatDistance(place.radiusM)} to discover it.</p>
+            <p>
+              It's hidden somewhere inside this {formatDistance(place.radiusM)} search circle. Explore inside it and
+              you'll discover it when you get close.
+            </p>
+            {distance !== undefined && (
+              <p>{distance <= place.radiusM ? "You're inside this search area." : `${formatDistance(distance - place.radiusM)} to the search area`}</p>
+            )}
           </>
         )}
-        {distance !== undefined && <p>{formatDistance(distance)} away</p>}
+        {distance !== undefined && 'name' in place && <p>{formatDistance(distance)} away</p>}
       </article>
     </dialog>
   )
