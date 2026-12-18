@@ -51,10 +51,11 @@
     border-top: 0; border-right: 1px solid var(--line); box-shadow: none;
   }
   .rail-mark {
-    display: grid; place-items: center; height: 56px; margin-bottom: 12px;
-    color: var(--terracotta);
+    display: grid; place-items: center; gap: 4px; padding-bottom: 12px; margin-bottom: 12px;
+    color: var(--ink); font: 600 15px/1 var(--font-display); letter-spacing: 0.02em;
     border-bottom: 1px dashed var(--stitch);
   }
+  .rail-mark img { border-radius: 10px; box-shadow: 0 0 18px rgb(143 211 255 / 0.25); }
   .tab { padding: 8px 0; gap: 4px; }
   /* Level and XP at the foot of the rail, stacked to fit its width. */
   .tabbar { grid-template-rows: repeat(5, max-content) 1fr; }

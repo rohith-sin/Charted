@@ -229,6 +229,7 @@
 [data-theme='cosmos'] .atlas-stage { border-color: var(--glass-edge); }
 [data-theme='cosmos'] .atlas-legend { background: var(--glass); border-color: var(--glass-edge); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
 [data-theme='cosmos'] .atlas-where .num { color: var(--sage-ink); }
+[data-theme='cosmos'] .atlas-stats > div { background: var(--glass); border-color: var(--glass-edge); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
 [data-theme='cosmos'] :is(.atlas-crumbs button, .atlas-near) {
   background: var(--glass) !important;
   -webkit-backdrop-filter: var(--glass-blur);

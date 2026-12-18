@@ -50,21 +50,32 @@ export function guardMysteries(map: Map, mysteries: readonly MysteryMarker[], po
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
- * Slowly breathes the ice glow under trekking pins. Steps at 10 fps (not every frame) and only
- * while a glow is on screen and the page is visible; static under reduced motion. Returns stop().
+ * Slowly breathes the ice glow under trekking pins and the rings round mystery markers. Steps at
+ * 10 fps (not every frame) and only while one of them is on screen and the page is visible;
+ * static under reduced motion. Returns stop().
  */
 export function pulseGlow(map: Map, isActive: () => boolean) {
   if (reducedMotion()) return () => {}
   const start = performance.now()
   let tick = 0
-  let visible = false
+  const visible = { 'trek-glow': false, 'mystery-pulse': false }
   const timer = setInterval(() => {
-    if (document.hidden || !isActive() || !map.style || !map.getLayer('trek-glow')) return
-    if (tick++ % 10 === 0) visible = map.queryRenderedFeatures({ layers: ['trek-glow'] }).length > 0
-    if (!visible) return
-    const k = 0.5 - 0.5 * Math.cos(((performance.now() - start) / 2600) * 2 * Math.PI)
-    map.setPaintProperty('trek-glow', 'circle-opacity', 0.5 + 0.4 * k)
-    map.setPaintProperty('trek-glow', 'circle-radius', 20 + 9 * k)
+    if (document.hidden || !isActive() || !map.style) return
+    if (tick++ % 10 === 0)
+      for (const id of Object.keys(visible) as (keyof typeof visible)[])
+        visible[id] = !!map.getLayer(id) && map.queryRenderedFeatures({ layers: [id] }).length > 0
+    const t = performance.now() - start
+    if (visible['trek-glow']) {
+      const k = 0.5 - 0.5 * Math.cos((t / 2600) * 2 * Math.PI)
+      map.setPaintProperty('trek-glow', 'circle-opacity', 0.5 + 0.4 * k)
+      map.setPaintProperty('trek-glow', 'circle-radius', 20 + 9 * k)
+    }
+    if (visible['mystery-pulse']) {
+      // A ring that swells and fades, then starts again.
+      const k = (t % 2400) / 2400
+      map.setPaintProperty('mystery-pulse', 'circle-radius', ['interpolate', ['linear'], ['zoom'], 2.5, 3 + 7 * k, 8, 7 + 12 * k])
+      map.setPaintProperty('mystery-pulse', 'circle-stroke-opacity', 0.75 * (1 - k))
+    }
   }, 100)
   return () => clearInterval(timer)
 }
@@ -129,6 +140,7 @@ export function updateLayers(map: Map, places: Place[], selected?: string) {
           adventure: adventureBadges(p).length > 0,
           badges: badgeLine(adventureBadges(p)),
           visited: 'name' in p,
+          rarity: 'name' in p ? p.rarity : null,
           label: 'name' in p ? p.name : p.label,
           selected: p.markerId === selected,
         },
@@ -148,9 +160,22 @@ export function updateLayers(map: Map, places: Place[], selected?: string) {
         }
       }),
   }
+  // Undiscovered places as points, for the pulsing markers at mid zoom. A mystery's point is the
+  // centre of its search area, which the server offsets from the place: never the place itself.
+  const mysteries = {
+    type: 'FeatureCollection' as const,
+    features: places
+      .filter((p) => !('name' in p))
+      .map((p) => ({
+        type: 'Feature' as const,
+        properties: { id: p.markerId },
+        geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
+      })),
+  }
   const src = map.getSource<GeoJSONSource>('charted')
   if (src) {
     map.getSource<GeoJSONSource>('areas')?.setData(areas)
+    map.getSource<GeoJSONSource>('mystery-points')?.setData(mysteries)
     src.setData(data)
     return
   }
@@ -171,6 +196,76 @@ export function updateLayers(map: Map, places: Place[], selected?: string) {
     paint: { 'line-color': terracotta, 'line-width': 1.5, 'line-dasharray': [3, 2], 'line-opacity': 0.8 },
   })
   map.addSource('charted', { type: 'geojson', data })
+  map.addSource('mystery-points', { type: 'geojson', data: mysteries })
+  const rarity = (name: string, fallback: string) => token(name, fallback)
+  const rarityColor = [
+    'match', ['get', 'rarity'],
+    'LEGENDARY', rarity('--r-legendary', '#f0c674'),
+    'EPIC', rarity('--r-epic', '#ff8a5c'),
+    'RARE', rarity('--r-rare', '#4fc3d6'),
+    'UNCOMMON', rarity('--r-uncommon', '#6fd39a'),
+    rarity('--r-common', '#9aa4bd'),
+  ]
+  // Explored ground: a soft light under each discovery at country zoom, so charted regions glow.
+  map.addLayer({
+    id: 'charted-glow',
+    source: 'charted',
+    type: 'circle',
+    minzoom: 2,
+    maxzoom: 9,
+    filter: ['==', ['get', 'visited'], true],
+    paint: {
+      'circle-color': token('--sage-ink', '#93d4c0'),
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 2, 8, 5, 18, 8, 34],
+      'circle-opacity': ['interpolate', ['linear'], ['zoom'], 2, 0.3, 8, 0.18],
+      'circle-blur': 1,
+    },
+  })
+  // Mystery markers from the India view down to zoom 8: a pulsing ring and a "?". From zoom 8 the
+  // dashed search-area circle takes over.
+  map.addLayer({
+    id: 'mystery-pulse',
+    source: 'mystery-points',
+    type: 'circle',
+    minzoom: 2.5,
+    maxzoom: 8,
+    paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 2.5, 6, 8, 12],
+      'circle-color': 'rgba(0,0,0,0)',
+      'circle-stroke-color': terracotta,
+      'circle-stroke-width': 1.5,
+      'circle-stroke-opacity': 0.55,
+    },
+  })
+  map.addLayer({
+    id: 'mystery-dot',
+    source: 'mystery-points',
+    type: 'circle',
+    minzoom: 2.5,
+    maxzoom: 8,
+    paint: {
+      // Hollow, so a mystery never looks like a discovered (solid, rarity-coloured) place.
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 2.5, 2.5, 8, 4.5],
+      'circle-color': '#0b1230',
+      'circle-stroke-color': terracotta,
+      'circle-stroke-width': 1.75,
+    },
+  })
+  // Discovered places from the India view down to zoom 8, coloured by rarity. Then 'pins' takes over.
+  map.addLayer({
+    id: 'pins-far',
+    source: 'charted',
+    type: 'circle',
+    minzoom: 2.5,
+    maxzoom: 8,
+    filter: ['==', ['get', 'visited'], true],
+    paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 2.5, 3.5, 5, 5.5, 8, 7],
+      'circle-color': rarityColor as never,
+      'circle-stroke-color': '#fffaf1',
+      'circle-stroke-width': 1.5,
+    },
+  })
   map.addLayer({
     id: 'trek-glow',
     source: 'charted',
