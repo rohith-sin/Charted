@@ -1,5 +1,5 @@
 import type { Achievement } from '../game/achievements'
-import { CATEGORIES, RARITIES, type Destination } from '../types'
+import { ADVENTURE_TAGS, CATEGORIES, RARITIES, type Destination } from '../types'
 import { STATE_BY_CODE } from './states'
 
 // Shape checks for catalogue entries, shared by the unit tests, the catalogue loader in the
@@ -27,6 +27,11 @@ export function destinationProblems(d: unknown): string[] {
   if (typeof d.radiusM !== 'number' || !(d.radiusM >= 100 && d.radiusM <= 3000)) p.push('radiusM must be 100–3000')
   if (typeof d.wikidataId !== 'string' || (d.wikidataId !== '' && !/^Q\d+$/.test(d.wikidataId))) p.push('wikidataId must be Q<digits> or empty')
   if (d.unesco !== undefined && typeof d.unesco !== 'boolean') p.push('unesco must be boolean')
+  if (d.adventure !== undefined) {
+    const tags = d.adventure
+    if (!Array.isArray(tags) || !tags.every((t) => (ADVENTURE_TAGS as readonly unknown[]).includes(t))) p.push('adventure must be a list of known tags')
+    else if (new Set(tags).size !== tags.length) p.push('adventure has duplicate tags')
+  }
   if (d.image !== undefined) {
     const i = d.image
     if (!isObject(i) || !nonEmpty(i.url) || !nonEmpty(i.sourceUrl) || !nonEmpty(i.credit) || !nonEmpty(i.license)) p.push('image needs url, sourceUrl, credit and license')

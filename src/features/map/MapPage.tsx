@@ -6,9 +6,12 @@ import { formatDistance } from '../../lib/checkInMessages'
 import { useExploration } from '../../lib/useExploration'
 import { LOCATION_API_KEY } from '../../lib/config'
 import { useReadyPlayer } from '../../lib/usePlayer'
-import { DemoBanner, ExploreButton, Icon, XpBadge, categoryIcon } from '../../components'
+import { DemoBanner, ExploreButton, Icon, Snowfall, Starfield, XpBadge, categoryIcon } from '../../components'
 import { matches, previewCards, progress, stateName, type Filter, type Place } from './progress'
 import { DestinationSheet } from './DestinationSheet'
+import { WinterBanner } from './WinterBanner'
+import { ADVENTURE_BADGES, adventureBadges, badgeLine } from './adventure'
+import type { AdventureTag } from '../../../shared/types'
 import type { Camera } from './MapCanvas'
 import './map.css'
 
@@ -34,6 +37,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
   const discovery = ex.discoveries[0]
   const places = useMemo<Place[]>(() => [...map.discovered, ...map.mysteries], [map])
   const stats = useMemo(() => progress(map), [map])
+  const adventures = useMemo(() => map.discovered.filter((d) => adventureBadges(d).length).length, [map])
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [filter, setFilter] = useState<Filter>('All')
@@ -153,7 +157,8 @@ export default function MapPage({ active = true }: { active?: boolean }) {
       </section>
       {!showList && (
         <div className="atlas-stage">
-          <Suspense fallback={<p>Opening India…</p>}>
+          <Starfield />
+          <Suspense fallback={<p className="atlas-opening">Opening India…</p>}>
             <MapCanvas
               places={pins}
               game={map}
@@ -164,8 +169,10 @@ export default function MapPage({ active = true }: { active?: boolean }) {
               onSelect={select}
               onFailure={() => setFailed(true)}
               onRegion={setRegion}
+              active={active}
             />
           </Suspense>
+          {active && <Snowfall flakes={16} className="atlas-snow" />}
           <button className="atlas-home" onClick={reset}>
             ↖ India
           </button>
@@ -196,6 +203,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
         <p>
           {group?.count ?? map.discovered.length} of {group?.total ?? stats.total} destinations discovered
         </p>
+        <WinterBanner charted={adventures} />
         <div className="atlas-cards">
           {cards.map((d) => (
             <button key={d.markerId} onClick={() => select(d)}>
@@ -204,6 +212,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
                   <span className="stamped">✓</span>
                   {d.image && <img src={d.image.url} alt="" loading="lazy" onError={e => { e.currentTarget.hidden = true }} />}
                   <strong>{d.name}</strong>
+                  <TrekLine tags={adventureBadges(d)} />
                 </>
               ) : (
                 <>
@@ -225,5 +234,15 @@ export default function MapPage({ active = true }: { active?: boolean }) {
         />
       )}
     </main>
+  )
+}
+
+/** The first adventure badge on a list card; all of them in its tooltip. */
+function TrekLine({ tags }: { tags: AdventureTag[] }) {
+  if (!tags.length) return null
+  return (
+    <em className="atlas-card-trek" title={badgeLine(tags)}>
+      <Icon name="mountain" size={14} /> {ADVENTURE_BADGES[tags[0]].label}
+    </em>
   )
 }

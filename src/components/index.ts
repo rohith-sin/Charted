@@ -14,4 +14,6 @@ export { XpBadge } from './XpBadge'
 export { RARITY_LABEL, CATEGORY_LABEL, categoryIcon, buttonClass, type ButtonVariant } from './helpers'
 export { ConsentSheet } from './ConsentSheet'
 export { ExploreButton } from './ExploreButton'
+export { Starfield } from './Starfield'
+export { Snowfall } from './Snowfall'
 // DiscoveryOverlay is mounted once by AppShell and imported from its own file, not from here.

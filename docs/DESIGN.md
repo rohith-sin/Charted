@@ -336,3 +336,14 @@ Reference: `achievements.jpg`. Route `/achievements`.
 - **Destination photos:** only from Wikimedia Commons with a compatible licence and visible credit (see `TASKS.md`, Jeevan's lane).
 - **Badges, stamps, icons, compass and topo patterns:** drawn by us as SVG or CSS. No icon library and no new dependency without Rohith.
 - **Fonts:** Google Fonts with open licences (Source Serif 4 and Inter are both OFL).
+
+## Theme: Cosmos (Space x Winter x Adventure)
+
+The app ships with the **Cosmos** theme: `<html data-theme="cosmos">` in `index.html`. Every rule lives in `src/styles/cosmos.css` and is scoped to that attribute, and it works by overriding the tokens above. Remove the attribute and you get the original parchment atlas back, light and dark.
+
+- **Palette.** Deep space surfaces (`--bg` #070b1a, `--surface` #111a33), cool white ink, ice-blue (`--ice`) and cobalt-to-violet (`--primary`) accents. The warm terracotta stays as the beacon colour for "?" places. Every text pair is AA or better (most are above 7:1).
+- **Space.** The Explore map uses MapLibre's **globe projection** with an ice-blue atmosphere at the limb. The first view flies in from orbit, and you can zoom out to see the whole Earth. Around the globe, `components/Starfield.tsx` draws nebula gradients (CSS) and a few hundred stars, painted once to a canvas and repainted only on resize, plus a handful of twinkling DOM stars. Nothing redraws every frame.
+- **Winter.** `components/Snowfall.tsx` makes gentle snow using compositor-only transforms, never catching taps. It appears on the welcome screen and, lightly, over the map. Cards are frosted (a faint top highlight) and the fog of war is a frost veil. The **Winter Expedition** banner (`features/map/WinterBanner.tsx`) shows from 1 Dec to the end of February and can be dismissed for the season.
+- **Glass and glow, used sparingly.** Glass is only for floating chrome: the tab bar, map panels, sheets and map controls. Glow is only for focus, the primary action, the active tab and trekking places.
+- **Trekking and winter places.** A destination can carry `adventure` tags in the catalogue (`TREK`, `WINTER_TREK`, `SNOW`, `WINTER_SPECIAL`, `SEASONAL`; see `shared/types.ts`). Once discovered, it gets an ice-blue mountain pin with a slowly breathing glow, a hover tooltip, and badges in the place sheet and list (`features/map/adventure.ts`). Winter Special is an event badge and only appears in winter. Mysteries never show tags, since a "?" must not hint at what it hides. To badge a new place, add tags in `shared/catalogue/destinations.ts` and sync the catalogue; no UI change is needed.
+- **Motion.** All of it stops under `prefers-reduced-motion`: no snow, static stars, no glow pulse, and no flight from orbit.

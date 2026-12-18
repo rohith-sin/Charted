@@ -10,6 +10,7 @@ import { router } from './app/router'
 import { registerServiceWorker } from './pwa/register'
 import './styles/tokens.css'
 import './styles/global.css'
+import './styles/cosmos.css'
 
 Amplify.configure(outputs)
 registerServiceWorker()

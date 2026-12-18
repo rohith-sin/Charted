@@ -77,7 +77,7 @@ export function discoveredPlace(d: Destination, v: Pick<VisitRow, 'visitedAt' | 
   return {
     markerId: markerId(d.id, secret), id: d.id, name: d.name, stateCode: d.stateCode, locality: d.locality,
     lat: d.lat, lng: d.lng, radiusM: d.radiusM, category: d.category, rarity: d.rarity, blurb: d.blurb,
-    unesco: !!d.unesco, image: d.image ?? null, visitedAt: v.visitedAt, xpAwarded: v.xpAwarded, source: v.source,
+    unesco: !!d.unesco, adventure: d.adventure ?? null, image: d.image ?? null, visitedAt: v.visitedAt, xpAwarded: v.xpAwarded, source: v.source,
   }
 }
 

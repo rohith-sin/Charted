@@ -3,6 +3,7 @@ import { RARITIES, type DiscoveredPlace, type GameMap, type MysteryMarker } from
 import { fogOfWar, circlePoints, type FogFeature } from '../../../shared/game/fog'
 import type { LivePosition } from '../../lib/useExploration'
 import type { Place } from './progress'
+import { adventureBadges, badgeLine } from './adventure'
 
 /** A design token's value (DESIGN.md), with a fallback for when CSS hasn't loaded. */
 function token(name: string, fallback: string) {
@@ -75,6 +76,51 @@ function pin(color: string, filled: boolean) {
   pen.lineWidth = 3
   pen.stroke()
   return pen.getImageData(0, 0, 64, 84)
+}
+
+/** A trekking or snow place: an ice-blue pin with a snow-capped mountain, ringed in its rarity colour. */
+function trekPin(color: string) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 64
+  canvas.height = 84
+  const pen = canvas.getContext('2d')!
+  const path = new Path2D('M32 80 C26 67 5 46 5 31 A27 27 0 1 1 59 31 C59 46 38 67 32 80Z')
+  const ice = pen.createLinearGradient(0, 4, 0, 60)
+  ice.addColorStop(0, token('--snow', '#f2f9ff'))
+  ice.addColorStop(1, token('--ice', '#8fd3ff'))
+  pen.fillStyle = ice
+  pen.fill(path)
+  pen.lineWidth = 4
+  pen.strokeStyle = color
+  pen.stroke(path)
+  const night = token('--night', '#0b1330')
+  pen.fillStyle = night
+  pen.fill(new Path2D('M13 44 L27 19 L35 32 L40 25 L51 44 Z'))
+  pen.fillStyle = token('--snow', '#f2f9ff')
+  pen.fill(new Path2D('M27 19 L31.6 27.3 L28.4 25.8 L25.6 28 L22.6 26.8 Z'))
+  return pen.getImageData(0, 0, 64, 84)
+}
+
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/**
+ * Slowly breathes the ice glow under trekking pins. Steps at 10 fps (not every frame) and only
+ * while a glow is on screen and the page is visible; static under reduced motion. Returns stop().
+ */
+export function pulseGlow(map: Map, isActive: () => boolean) {
+  if (reducedMotion()) return () => {}
+  const start = performance.now()
+  let tick = 0
+  let visible = false
+  const timer = setInterval(() => {
+    if (document.hidden || !isActive() || !map.style || !map.getLayer('trek-glow')) return
+    if (tick++ % 10 === 0) visible = map.queryRenderedFeatures({ layers: ['trek-glow'] }).length > 0
+    if (!visible) return
+    const k = 0.5 - 0.5 * Math.cos(((performance.now() - start) / 2600) * 2 * Math.PI)
+    map.setPaintProperty('trek-glow', 'circle-opacity', 0.5 + 0.4 * k)
+    map.setPaintProperty('trek-glow', 'circle-radius', 20 + 9 * k)
+  }, 100)
+  return () => clearInterval(timer)
 }
 
 export function updatePosition(map: Map, position: LivePosition | null) {
@@ -179,6 +225,8 @@ export function updateLayers(map: Map, places: Place[], game: GameMap, selected?
         source: 'fog',
         paint: {
           'fill-color': fogColor(),
+          // Thin from orbit, so the whole Earth reads as a planet; full strength once you're over India.
+          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 1.5, 0.3, 4.5, 1],
         },
       },
       map.getStyle().layers.find((l) => l.type === 'symbol')?.id,
@@ -186,17 +234,22 @@ export function updateLayers(map: Map, places: Place[], game: GameMap, selected?
   }
   const data = {
     type: 'FeatureCollection' as const,
-    features: places.map((d) => ({
-      type: 'Feature' as const,
-      geometry: { type: 'Point' as const, coordinates: [d.lng, d.lat] },
-      properties: {
-        id: d.markerId,
-        name: 'name' in d ? d.name : '',
-        visited: 'name' in d,
-        selected: selected === d.markerId,
-        icon: 'rarity' in d ? 'charted-' + d.rarity : 'mystery',
-      },
-    })),
+    features: places.map((d) => {
+      const badges = adventureBadges(d)
+      return {
+        type: 'Feature' as const,
+        geometry: { type: 'Point' as const, coordinates: [d.lng, d.lat] },
+        properties: {
+          id: d.markerId,
+          name: 'name' in d ? d.name : '',
+          visited: 'name' in d,
+          selected: selected === d.markerId,
+          adventure: badges.length > 0,
+          badges: badgeLine(badges),
+          icon: 'rarity' in d ? (badges.length ? 'trek-' : 'charted-') + d.rarity : 'mystery',
+        },
+      }
+    }),
   }
   // "?" search areas: the place is somewhere inside each circle (never its true position).
   const areas = {
@@ -231,6 +284,7 @@ export function updateLayers(map: Map, places: Place[], game: GameMap, selected?
   for (const rarity of RARITIES) {
     const color = css.getPropertyValue('--r-' + rarity.toLowerCase()).trim()
     map.addImage('charted-' + rarity, pin(color, true), { pixelRatio: 2 })
+    map.addImage('trek-' + rarity, trekPin(color), { pixelRatio: 2 })
   }
   map.addImage('mystery', pin('', false), { pixelRatio: 2 })
   map.addSource('charted', {
@@ -275,6 +329,22 @@ export function updateLayers(map: Map, places: Place[], game: GameMap, selected?
       'text-allow-overlap': true,
     },
     paint: { 'text-color': token('--surface', '#fbf7ec') },
+  })
+  // Ice glow behind trekking and snow pins, centred on the pin's head (pins are bottom-anchored).
+  map.addLayer({
+    id: 'trek-glow',
+    type: 'circle',
+    source: 'charted',
+    filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'adventure'], true]],
+    paint: {
+      'circle-color': token('--ice', '#8fd3ff'),
+      'circle-radius': 24,
+      'circle-blur': 1,
+      'circle-opacity': 0.75,
+      'circle-pitch-alignment': 'viewport',
+      'circle-translate': [0, -24],
+      'circle-translate-anchor': 'viewport',
+    },
   })
   map.addLayer({
     id: 'pins',
