@@ -266,19 +266,23 @@ export default function MePage() {
             <span className="c4-action-row__right">{profile.stampCount} stamps ›</span>
           </Link>
 
-          <button type="button" className="c4-action-row" onClick={copyProfileLink}>
-            <span className="c4-action-row__left">
-              <span>Share Explorer Profile</span>
-            </span>
-            <span className="c4-action-row__right">{copied ? 'Link copied!' : 'Copy link ›'}</span>
-          </button>
+          {profile.isPublic && (
+            <>
+              <button type="button" className="c4-action-row" onClick={copyProfileLink}>
+                <span className="c4-action-row__left">
+                  <span>Share Explorer Profile</span>
+                </span>
+                <span className="c4-action-row__right">{copied ? 'Link copied!' : 'Copy link ›'}</span>
+              </button>
 
-          <Link className="c4-action-row" to={`/u/${profile.handle}`}>
-            <span className="c4-action-row__left">
-              <span>Preview Public Passport</span>
-            </span>
-            <span className="c4-action-row__right">/u/{profile.handle} ›</span>
-          </Link>
+              <Link className="c4-action-row" to={`/u/${profile.handle}`}>
+                <span className="c4-action-row__left">
+                  <span>Preview Public Passport</span>
+                </span>
+                <span className="c4-action-row__right">/u/{profile.handle} ›</span>
+              </Link>
+            </>
+          )}
         </nav>
 
         <button className="btn btn-secondary c4-signout-btn" type="button" onClick={signOut}>

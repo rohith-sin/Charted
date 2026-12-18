@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest'
-import { matches, progress, visibleState } from './progress'
+import { matches, previewCards, progress, visibleState } from './progress'
 import type { DiscoveredPlace } from '../../../shared/types'
 const mystery = { markerId: 'm', stateCode: 'KA', lat: 13, lng: 77, radiusM: 300 }
 const place: DiscoveredPlace = {
@@ -37,4 +37,13 @@ it('infers a state only for a zoomed, unambiguous view', () => {
   expect(visibleState([mystery, place], 8)).toBe('KA')
   expect(visibleState([mystery], 4)).toBe('')
   expect(visibleState([place, { ...mystery, stateCode: 'DL' }], 8)).toBe('')
+})
+
+it('previews the newest two stamps and preserves the complete list', () => {
+  const second = { ...place, markerId: 'second' }
+  const newest = { ...place, markerId: 'last' }
+  const results = [place, second, newest, mystery]
+  expect(previewCards(results)).toEqual([newest, second])
+  expect(results[0]).toBe(place)
+  expect(previewCards([mystery])).toEqual([mystery])
 })

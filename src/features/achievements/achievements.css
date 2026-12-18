@@ -60,8 +60,8 @@
   display: inline-block;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--terracotta-ink, #a94e2c);
-  color: #fbf7ec;
+  background: var(--primary);
+  color: var(--on-primary);
   font: 600 12px/1.2 var(--font-body);
 }
 
@@ -107,10 +107,31 @@
   color: var(--ink);
 }
 
-.c4-badge-card__rarity {
-  font: 600 12px/1 var(--font-body);
-  color: var(--ink-2);
+.c4-achievements-page {
+  grid-template-columns: minmax(0, 1fr);
 }
+.c4-achievements-header .progress { margin-top: 12px; }
+.c4-achievements-page .chip { min-height: 44px; }
+.c4-badge-empty {
+  padding: 24px 16px;
+  text-align: center;
+  border: 1px dashed var(--stitch);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+.c4-badge-empty h2 { margin: 0; font: var(--text-h3); }
+.c4-badge-empty p { color: var(--ink-2); font: var(--text-small); }
+.c4-badge-card { overflow-wrap: anywhere; }
+.c4-badge-card.is-unlocked { box-shadow: var(--shadow); }
+.c4-badge-card.is-unlocked::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px dashed var(--stitch);
+  border-radius: 11px;
+  pointer-events: none;
+}
+.c4-badge-card.is-unlocked { position: relative; }
 
 .c4-badge-card__desc {
   margin: 0;
