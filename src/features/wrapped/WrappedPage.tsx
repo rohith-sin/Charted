@@ -20,6 +20,35 @@ const RARITY_RANK: Record<Rarity, number> = {
 
 const TOTAL_SLIDES = 5
 
+/* A 1×1 cream tile drawn in place of a photo that can't be fetched, so one missing photo
+   doesn't fail the whole export. */
+const PHOTO_PLACEHOLDER =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGN4ducYAAU0Aok7D8goAAAAAElFTkSuQmCC'
+
+const SVG_PAINT = [
+  'fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linecap',
+  'stroke-linejoin', 'stroke-opacity', 'color', 'opacity',
+] as const
+
+/* html-to-image copies an <svg> whole and copies computed styles onto the <svg> only, so its
+   children lose their class-based colours and export black (the badge patch). Write each
+   child's computed paint onto it for the capture; the returned function puts it back. */
+function inlineSvgPaint(root: HTMLElement): () => void {
+  const saved: Array<[Element, string | null]> = []
+  root.querySelectorAll('svg *').forEach((el) => {
+    if (!(el instanceof SVGElement)) return
+    saved.push([el, el.getAttribute('style')])
+    const computed = getComputedStyle(el)
+    for (const prop of SVG_PAINT) el.style.setProperty(prop, computed.getPropertyValue(prop))
+  })
+  return () => {
+    for (const [el, style] of saved) {
+      if (style === null) el.removeAttribute('style')
+      else el.setAttribute('style', style)
+    }
+  }
+}
+
 export default function WrappedPage() {
   const { profile, map } = useReadyPlayer()
   const [slide, setSlide] = useState(0)
@@ -88,7 +117,17 @@ export default function WrappedPage() {
     setSharing(true)
     setShareNote(null)
     try {
-      const dataUrl = await toPng(shareCardRef.current, { pixelRatio: 2, cacheBust: true })
+      const restorePaint = inlineSvgPaint(shareCardRef.current)
+      let dataUrl: string
+      try {
+        dataUrl = await toPng(shareCardRef.current, {
+          pixelRatio: 2,
+          cacheBust: true,
+          imagePlaceholder: PHOTO_PLACEHOLDER,
+        })
+      } finally {
+        restorePaint()
+      }
       const blob = await (await fetch(dataUrl)).blob()
       const file = new File([blob], 'charted-wrapped-2026.png', { type: 'image/png' })
 
