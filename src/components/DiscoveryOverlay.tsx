@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router'
 import { STATES } from '../../shared/catalogue/states'
 import { CheckInReward } from '../features/rewards/CheckInReward'
+import { DISCOVERY_TIMELINE, timelineCssVars } from '../lib/discoveryTimeline'
 import { useExploration, type Discovery } from '../lib/useExploration'
 import { Button } from './Button'
 import { RARITY_LABEL } from './helpers'
@@ -10,15 +11,20 @@ import { RarityBadge } from './RarityBadge'
 
 // Shared UI. Owned by Developer 2 (Sachin). The "New Discovery Unlocked" moment.
 // Mounted once in AppShell, so it shows on any tab. Driven by useExploration().discoveries[0];
-// several discoveries queue and Continue shows the next.
+// several discoveries queue and Continue shows the next, so two reveals never compete.
 //
-// Sequence (DESIGN.md "Discovery moment"), about 2.5 s, tap anywhere to skip to the end:
-//   banner drops in → the paper card rises: photo print, name, place, rarity →
-//   Devesh's <CheckInReward> (stamp, XP, level-up, badges) → Continue / View in passport.
-// The map step (fog dissolving, the ? flipping) belongs to the map, which reacts to the
-// same discovery. Under reduced motion everything simply fades in.
+// The running order is DISCOVERY_TIMELINE (src/lib/discoveryTimeline.ts), about 5 s:
+//   fog over the photo clears → the landmark is revealed (name, place, blurb) →
+//   Devesh's <CheckInReward>: the passport stamp is inked, XP counts up →
+//   the achievement notification drops in → Continue / View in passport.
+// Tap anywhere or press Skip to jump to the end. Rewards are never at stake here: the server
+// stored the stamp and XP before this opened (and refuses a second award for the same place),
+// and applyDiscovery() has already put them in the player's data, so closing early loses nothing.
+// The map's own step (fog dissolving round the new pin) plays when the player is back on the map.
+// Under reduced motion everything is simply there.
 
 const stateName = (code: string) => STATES.find((s) => s.code === code)?.name ?? code
+const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 export function DiscoveryOverlay() {
   const ex = useExploration()
@@ -34,6 +40,10 @@ function DiscoveryDialog({ discovery, remaining, onDone }: { discovery: Discover
   const continueRef = useRef<HTMLButtonElement>(null)
   const navigate = useNavigate()
   const [skipped, setSkipped] = useState(false)
+  // Skip goes once the notification lands; Continue takes focus once the actions are in.
+  const [landed, setLanded] = useState(reducedMotion)
+  const [finished, setFinished] = useState(reducedMotion)
+  const [photoFailed, setPhotoFailed] = useState(false)
 
   useEffect(() => {
     const d = ref.current
@@ -46,42 +56,79 @@ function DiscoveryDialog({ discovery, remaining, onDone }: { discovery: Discover
     return () => d?.removeEventListener('cancel', onCancel)
   }, [onDone])
 
-  // Put focus on Continue once the sequence has played (or straight away when skipped).
+  const done = skipped || finished
   useEffect(() => {
-    const t = window.setTimeout(() => continueRef.current?.focus(), skipped ? 0 : 2400)
-    return () => window.clearTimeout(t)
-  }, [skipped])
+    if (done) {
+      continueRef.current?.focus({ preventScroll: true })
+      return
+    }
+    const toast = window.setTimeout(() => setLanded(true), DISCOVERY_TIMELINE.toast)
+    const end = window.setTimeout(() => setFinished(true), DISCOVERY_TIMELINE.actions)
+    return () => {
+      window.clearTimeout(toast)
+      window.clearTimeout(end)
+    }
+  }, [done])
 
+  const badgeCount = result.unlockedAchievementIds.length
   const label = `New discovery unlocked: ${place.name}, ${RARITY_LABEL[place.rarity]}, plus ${result.xpGained} XP`
+  const showPhoto = !!place.image && !photoFailed
 
   return (
     <dialog ref={ref} className={skipped ? 'discovery discovery-skipped' : 'discovery'} aria-label={label}
-      onClick={() => setSkipped(true)}>
+      style={timelineCssVars() as CSSProperties} onClick={() => setSkipped(true)}>
+      {!done && !landed && (
+        <button type="button" className="discovery-skip" onClick={(e) => { e.stopPropagation(); setSkipped(true) }}>
+          Skip
+        </button>
+      )}
       <div className="discovery-inner">
-        <p className="discovery-ribbon"><Icon name="sparkle" size={16} />New discovery unlocked</p>
+        {/* 5. The achievement notification. In the flow from the start (invisible), so nothing jumps when it lands. */}
+        <div className="discovery-toast">
+          <span className="discovery-toast-medal" aria-hidden="true">
+            <Icon name="rosette" size={22} />
+            {Array.from({ length: 8 }, (_, i) => <i key={i} style={{ '--a': `${i * 45}deg` } as CSSProperties} />)}
+          </span>
+          <span className="discovery-toast-text">
+            <strong>Destination discovered!</strong>
+            <span>
+              {place.name} · <span className="num">+{result.xpGained.toLocaleString('en-IN')} XP</span>
+              {badgeCount > 0 && <> · {badgeCount === 1 ? '1 badge' : `${badgeCount} badges`} unlocked</>}
+            </span>
+          </span>
+        </div>
 
         <article className="discovery-card">
+          {/* 1–2. The fog clears, then the landmark is revealed. */}
           <figure className="discovery-print">
-            {place.image ? (
-              <img src={place.image.url} alt={place.name} />
-            ) : (
-              <div className="discovery-print-blank" aria-hidden="true"><Icon name="pin" size={40} /></div>
-            )}
+            <div className="discovery-photo">
+              {showPhoto ? (
+                <img src={place.image!.url} alt="" decoding="async" onError={() => setPhotoFailed(true)} />
+              ) : (
+                <div className="discovery-print-blank"><Icon name="pin" size={40} /></div>
+              )}
+              <div className="discovery-fog" aria-hidden="true">
+                {[0, 1, 2, 3, 4].map((i) => <span key={i} className={`discovery-cloud discovery-cloud-${i}`} />)}
+                <span className="discovery-fog-mark">?</span>
+              </div>
+            </div>
           </figure>
-          {place.image && (
+          {showPhoto && (
             <p className="discovery-credit">
-              <a href={place.image.sourceUrl} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
-                {place.image.credit}
-              </a>{' · '}{place.image.license}
+              <a href={place.image!.sourceUrl} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+                {place.image!.credit}
+              </a>{' · '}{place.image!.license}
             </p>
           )}
+          <p className="discovery-kicker caps">New landmark unlocked</p>
           <h2 className="discovery-name">{place.name}</h2>
-          <p className="discovery-where">{place.locality}, {stateName(place.stateCode)}</p>
+          <p className="discovery-where"><Icon name="pin" size={15} />{place.locality}, {stateName(place.stateCode)}</p>
           <div className="discovery-chips">
             <RarityBadge rarity={place.rarity} variant="pill" />
             {place.unesco && <span className="discovery-unesco">UNESCO World Heritage</span>}
           </div>
 
+          {/* 3–4, and the badges of 5: stamp, XP, level-up, badges. */}
           <div className="discovery-reward">
             <CheckInReward place={place} result={result} onClose={onDone} />
           </div>

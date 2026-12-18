@@ -3,19 +3,21 @@ import { STATES } from '../../../shared/catalogue/states'
 import { levelProgress, titleForLevel } from '../../../shared/game/xp'
 import type { AchievementView, CheckInResult, DiscoveredPlace, Rarity } from '../../../shared/types'
 import { Icon, ProgressBar, RarityBadge, categoryIcon } from '../../components'
+import { DISCOVERY_TIMELINE } from '../../lib/discoveryTimeline'
 import { useReadyPlayer } from '../../lib/usePlayer'
 import './reward.css'
 
 // Owned by Developer 4 (Devesh): the reward half of the "New Discovery Unlocked" moment.
-// Content only. Developer 2's DiscoveryOverlay supplies the dialog, ribbon, photo, name, place,
-// rarity and the Continue / View in passport buttons, and renders this in the middle of its card.
+// Content only. Developer 2's DiscoveryOverlay supplies the dialog, fog, photo, name, place,
+// rarity, notification and the Continue / View in passport buttons, and renders this in its card.
 //
-// DESIGN.md "Discovery moment", times measured from when the overlay opens:
-//   1.8 s  the passport stamp thumps onto the card (scale 1.4 → 1, slight turn, ink bleed)
-//   2.4 s  XP counts up and the level bar fills
-//   2.9 s  the level-up line, if result.leveledUp
-//   3.0 s  each unlocked badge drops in as a patch
+// Times come from DISCOVERY_TIMELINE (src/lib/discoveryTimeline.ts), measured from the overlay opening:
+//   stamp   the passport stamp is inked onto the card (scale 1.5 → 1, a slight turn, ink bleed)
+//   xp      XP counts up from the old total to the new one, the level bar fills, then a glow
+//   toast   the level-up line, if result.leveledUp
+//   badges  each unlocked badge drops in as a patch
 // The overlay's tap-to-skip (.discovery-skipped) and reduced motion jump straight to the end.
+// Nothing here awards anything: result is what the server already stored.
 // Badge names come from map.achievements, which is refreshed before a discovery is announced.
 
 export interface CheckInRewardProps {
@@ -25,8 +27,8 @@ export interface CheckInRewardProps {
   onClose: () => void
 }
 
-const COUNT_START_MS = 2400
-const COUNT_MS = 600
+const COUNT_START_MS = DISCOVERY_TIMELINE.xp
+const COUNT_MS = DISCOVERY_TIMELINE.xpMs
 
 const stateName = (code: string) => STATES.find((s) => s.code === code)?.name ?? code
 
@@ -37,6 +39,9 @@ export function CheckInReward({ place, result }: CheckInRewardProps) {
 
   const counting = clamp01((t - COUNT_START_MS) / COUNT_MS)
   const shownXp = Math.round(result.xpGained * easeOut(counting))
+  const previousXp = Math.max(0, result.totalXp - result.xpGained)
+  const shownTotal = previousXp + shownXp
+  const awarded = counting >= 1
 
   const after = levelProgress(result.totalXp)
   const before = levelProgress(Math.max(0, result.totalXp - result.xpGained))
@@ -53,11 +58,16 @@ export function CheckInReward({ place, result }: CheckInRewardProps) {
       <div className="reward-main">
         <PassportStamp place={place} />
 
-        <div className="reward-xp">
+        <div className={'reward-xp' + (awarded ? ' is-awarded' : '')}>
           <p className="reward-xp-gain num">
             <span aria-hidden="true">+{shownXp.toLocaleString('en-IN')}</span>
             <span className="visually-hidden">Plus {result.xpGained} XP</span>
             <span className="reward-xp-unit" aria-hidden="true"> XP</span>
+          </p>
+          <p className="reward-xp-total num">
+            <span aria-hidden="true">{shownTotal.toLocaleString('en-IN')} XP</span>
+            <span className="visually-hidden">{result.totalXp} XP in total</span>
+            <span className="reward-xp-was" aria-hidden="true">was {previousXp.toLocaleString('en-IN')}</span>
           </p>
           <ProgressBar
             className="reward-xp-bar"
@@ -133,38 +143,62 @@ function prefersReducedMotion(): boolean {
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
 const easeOut = (x: number) => 1 - (1 - x) ** 3
 
-function stampMonth(iso: string): string {
+/** "18 DEC 2026", the way a border officer's dater prints it. */
+function stampDate(iso: string): string {
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }).toUpperCase()
+  return Number.isNaN(d.getTime())
+    ? ''
+    : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()
 }
 
-/** A round inked rubber stamp with a scalloped postal edge, in the place's rarity colour. */
+/** Fits text to an arc: squeezes it only when it would run past `max` user units. */
+const fitArc = (text: string, perChar: number, max: number) =>
+  text.length * perChar > max ? { textLength: max, lengthAdjust: 'spacingAndGlyphs' as const } : {}
+
+/**
+ * A rubber entry stamp in the place's rarity ink: a heavy outer ring, the name round the top, the
+ * state round the bottom, the category glyph and the discovery date in the middle band. An SVG
+ * filter wears the ink (speckled coverage, slightly ragged edges) so it reads as inked, not drawn.
+ */
 function PassportStamp({ place }: { place: DiscoveredPlace }) {
-  const ring = `${place.name} · ${stateName(place.stateCode)} · `.toUpperCase()
-  // Squeeze long names onto the ring rather than letting them overlap.
-  const fit = ring.length * 6.4 > 236 ? { textLength: 236, lengthAdjust: 'spacingAndGlyphs' as const } : {}
-  const pathId = `stamp-ring${useId().replace(/[^\w-]/g, '')}`
-  const scallops = Array.from({ length: 28 }, (_, i) => {
-    const a = (i / 28) * Math.PI * 2
-    return <circle key={i} cx={60 + 54 * Math.cos(a)} cy={60 + 54 * Math.sin(a)} r={3.2} />
-  })
+  const uid = useId().replace(/[^\w-]/g, '')
+  const top = `top-${uid}`
+  const bottom = `bottom-${uid}`
+  const ink = `ink-${uid}`
+  const name = place.name.toUpperCase()
+  const where = `${place.locality} · ${stateName(place.stateCode)}`.toUpperCase()
 
   return (
     <div className={`reward-stamp reward-stamp-${place.rarity.toLowerCase()}`} aria-hidden="true">
       <svg viewBox="0 0 120 120" className="reward-stamp-art">
         <defs>
-          <path id={pathId} d="M60 60 m-38 0 a38 38 0 1 1 76 0 a38 38 0 1 1 -76 0" />
+          {/* Top arc runs left to right over the top; bottom arc left to right under the bottom, so both read upright. */}
+          <path id={top} d="M 23 60 A 37 37 0 0 1 97 60" />
+          <path id={bottom} d="M 13.5 60 A 46.5 46.5 0 0 0 106.5 60" />
+          <filter id={ink} x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="grain" />
+            <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.6 0 0 0 2.05" result="speckle" />
+            <feComposite in="SourceGraphic" in2="speckle" operator="in" result="worn" />
+            <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3" result="warp" />
+            <feDisplacementMap in="worn" in2="warp" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
         </defs>
-        <g className="reward-stamp-edge">{scallops}</g>
-        <circle cx="60" cy="60" r="52" className="reward-stamp-paper" />
-        <circle cx="60" cy="60" r="48" className="reward-stamp-line" strokeWidth="2.2" />
-        <circle cx="60" cy="60" r="28" className="reward-stamp-line" strokeWidth="1.2" />
-        <text className="reward-stamp-ring">
-          <textPath href={`#${pathId}`} {...fit}>{ring}</textPath>
-        </text>
-        <text x="60" y="104" textAnchor="middle" className="reward-stamp-date">{stampMonth(place.visitedAt)}</text>
+        <g filter={`url(#${ink})`} className="reward-stamp-ink">
+          <circle cx="60" cy="60" r="56" fill="none" stroke="currentColor" strokeWidth="3.4" />
+          <circle cx="60" cy="60" r="51.5" fill="none" stroke="currentColor" strokeWidth="1" />
+          <circle cx="60" cy="60" r="30" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          <text className="reward-stamp-name" textAnchor="middle">
+            <textPath href={`#${top}`} startOffset="50%" {...fitArc(name, 6.6, 104)}>{name}</textPath>
+          </text>
+          <text className="reward-stamp-where" textAnchor="middle">
+            <textPath href={`#${bottom}`} startOffset="50%" {...fitArc(where, 5.4, 118)}>{where}</textPath>
+          </text>
+          <path d="M 6.5 60 l 2.2 -1.6 l 2.2 1.6 l -2.2 1.6 z M 109 60 l 2.2 -1.6 l 2.2 1.6 l -2.2 1.6 z" fill="currentColor" />
+          <rect x="29" y="65" width="62" height="14" rx="1.5" fill="currentColor" />
+          <text x="60" y="74.8" textAnchor="middle" className="reward-stamp-date" {...fitArc(stampDate(place.visitedAt), 5, 56)}>{stampDate(place.visitedAt)}</text>
+          <g transform="translate(48 38)"><Icon name={categoryIcon(place.category)} size={24} /></g>
+        </g>
       </svg>
-      <span className="reward-stamp-glyph"><Icon name={categoryIcon(place.category)} size={30} /></span>
     </div>
   )
 }

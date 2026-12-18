@@ -1,6 +1,6 @@
 import { Sheet } from '../../components'
 import { milestones, palette, regionProgress, regionSites, districts } from '../../../shared/catalogue/atlas'
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { STATES } from '../../../shared/catalogue/states'
 import { CATEGORIES, type MysteryMarker } from '../../../shared/types'
 import { distanceM } from '../../../shared/game/geo'
@@ -11,13 +11,14 @@ import { useReadyPlayer } from '../../lib/usePlayer'
 import { DemoBanner, ExploreButton, Icon, RarityBadge, Snowfall, Starfield, categoryIcon } from '../../components'
 import { levelProgress, titleForLevel } from '../../../shared/game/xp'
 import { formatFullDate } from '../passport/StampArt'
-import { matches, previewCards, progress, stateName, type Filter, type Place } from './progress'
+import { explorationPercent, matches, previewCards, progress, stateName, type Filter, type Place } from './progress'
 import { DestinationSheet } from './DestinationSheet'
 import { WinterBanner } from './WinterBanner'
 import { MapSkeleton } from './MapSkeleton'
 import { ADVENTURE_BADGES, adventureBadges, badgeLine } from './adventure'
 import type { AdventureTag } from '../../../shared/types'
 import type { Camera } from './MapCanvas'
+import { useFullscreen } from './useFullscreen'
 import './map.css'
 
 const MapCanvas = lazy(() => import('./MapCanvas'))
@@ -44,6 +45,17 @@ export default function MapPage({ active = true }: { active?: boolean }) {
   const pilot = districts[0]
   const current = regionProgress(area?.id ?? '', visited)
   const discovery = ex.discoveries[0]
+  // Places discovered while this page is mounted, waiting for the map to clear their fog. The ids
+  // known at mount are already charted; anything new (a GPS discovery, a refetch) queues once.
+  const [known, setKnown] = useState(() => new Set(map.discovered.map((p) => p.markerId)))
+  const [reveals, setReveals] = useState<string[]>([])
+  const fresh = map.discovered.filter((p) => !known.has(p.markerId))
+  if (fresh.length) {
+    setKnown(new Set([...known, ...fresh.map((p) => p.markerId)]))
+    setReveals([...reveals, ...fresh.map((p) => p.markerId)])
+  }
+  // Held back while the discovery overlay is open, so the overlay and the map never compete.
+  const reveal = discovery ? undefined : map.discovered.find((p) => p.markerId === reveals[0])
   const places = useMemo<Place[]>(() => [...map.discovered, ...map.mysteries], [map])
   const stats = useMemo(() => progress(map), [map])
   const adventures = useMemo(() => map.discovered.filter((d) => adventureBadges(d).length).length, [map])
@@ -57,12 +69,19 @@ export default function MapPage({ active = true }: { active?: boolean }) {
   const [list, setList] = useState(false)
   const [failed, setFailed] = useState(false)
   const [selected, setSelected] = useState<string>()
+  const stageRef = useRef<HTMLDivElement>(null)
+  const fullscreen = useFullscreen(stageRef)
+  const exitFullscreen = fullscreen.exit
   // No place sheet over a discovery, or while the tab is hidden.
   if ((discovery || !active) && selected) setSelected(undefined)
   const place = places.find((d) => d.markerId === selected)
   const canMap = Boolean(LOCATION_API_KEY) && !failed && navigator.onLine
   const showList = list || !canMap
   const scope = state || (!query && !showList ? region : '')
+  // Leaving the Explore tab, or switching to the list, leaves fullscreen too.
+  useEffect(() => {
+    if (!active || showList) void exitFullscreen()
+  }, [active, showList, exitFullscreen])
   const group = stats.states.get(scope)
   const pins = useMemo(
     () => places.filter((d) => (!state || d.stateCode === state) && matches(d, query, category, filter)),
@@ -74,10 +93,11 @@ export default function MapPage({ active = true }: { active?: boolean }) {
   // One count for the map pill and the panel heading, so their percentages always agree.
   const found = group?.count ?? map.discovered.length
   const total = group?.total ?? stats.total
-  const percent = total ? ((found / total) * 100).toFixed(1) : '0.0'
-  // The stats strip: always the whole of India, from the player's own map, badges and XP.
+  const percent = explorationPercent(found, total)
+  // The stats strip: always every destination, from the player's own map, badges and XP. The same
+  // map.discovered and stateTotals that applyDiscovery() updates, so it moves the moment a place unlocks.
   const badges = map.achievements.filter((a) => a.unlocked).length
-  const indiaPercent = stats.total ? ((map.discovered.length / stats.total) * 100).toFixed(1) : '0.0'
+  const destinationsPercent = explorationPercent(map.discovered.length, stats.total)
   const lvl = levelProgress(player.profile.xp)
 
   function focusState(code: string) {
@@ -195,7 +215,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
         <div>
           <dt>Explored</dt>
           <dd>
-            <strong className="num">{indiaPercent}%</strong> <span>of India</span>
+            <strong className="num">{destinationsPercent}%</strong> <span>of destinations</span>
           </dd>
         </div>
         <div>
@@ -221,7 +241,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
         </div>
       )}
       {!showList && (
-        <div className="atlas-stage">
+        <div ref={stageRef} className={'atlas-stage' + (fullscreen.active ? ' is-fullscreen' : '')}>
           <Starfield />
           <Suspense fallback={<MapSkeleton />}>
             <MapCanvas
@@ -235,6 +255,8 @@ export default function MapPage({ active = true }: { active?: boolean }) {
               onFailure={() => setFailed(true)}
               onRegion={setRegion}
               active={active}
+              reveal={reveal}
+              onRevealed={(id) => setReveals((r) => r.filter((x) => x !== id))}
             />
           </Suspense>
           {active && <Snowfall flakes={16} className="atlas-snow" />}
@@ -263,6 +285,15 @@ export default function MapPage({ active = true }: { active?: boolean }) {
             ))}
             <span style={{ borderColor: '#B9B3A7' }}>No data</span>
           </div>
+          <button
+            type="button"
+            className="atlas-fullscreen"
+            onClick={fullscreen.toggle}
+            aria-label={fullscreen.active ? 'Exit fullscreen' : 'Enter fullscreen'}
+            data-tip={fullscreen.active ? 'Exit fullscreen' : 'Enter fullscreen'}
+          >
+            <Icon name={fullscreen.active ? 'shrink' : 'expand'} size={18} />
+          </button>
           {position && (
             <button
               className="atlas-near"

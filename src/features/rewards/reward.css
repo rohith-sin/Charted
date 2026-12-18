@@ -6,56 +6,79 @@
 
 .reward-blurb {
   margin: 0; font: italic 400 15px/22px var(--font-display); color: var(--ink-2); text-align: center;
+  animation: fade-up 500ms var(--ease) calc(var(--t-reveal, 1700ms) + 480ms) both;
 }
 
 .reward-main {
-  display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 14px;
+  display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 14px;
   padding: 12px; border-radius: var(--radius); background: var(--surface-2);
+  animation: fade-in 350ms var(--ease) calc(var(--t-stamp, 2550ms) - 300ms) both;
 }
 
 /* ---------- The stamp ---------- */
+/* An inked entry stamp. The ink is the rarity colour, laid on with multiply so the paper shows
+   through; the SVG filter in PassportStamp wears it. Delays come from the overlay's --t-* vars. */
 .reward-stamp {
   --ink-c: var(--r-common);
-  position: relative; width: 104px; aspect-ratio: 1; color: var(--ink-c);
-  transform: rotate(-8deg);
-  animation: reward-thump 600ms cubic-bezier(0.3, 1.5, 0.5, 1) 1800ms both;
+  position: relative; width: 120px; aspect-ratio: 1; color: var(--ink-c);
+  transform: rotate(-9deg); opacity: 0.9; mix-blend-mode: multiply;
+  animation: reward-thump 650ms cubic-bezier(0.3, 1.5, 0.5, 1) var(--t-stamp, 2550ms) both;
 }
+[data-theme='cosmos'] .reward-stamp { mix-blend-mode: screen; opacity: 0.95; }
 .reward-stamp-uncommon { --ink-c: var(--r-uncommon); }
 .reward-stamp-rare { --ink-c: var(--r-rare); }
 .reward-stamp-epic { --ink-c: var(--r-epic); }
 .reward-stamp-legendary { --ink-c: var(--r-legendary); }
 .reward-stamp-art { width: 100%; height: 100%; display: block; overflow: visible; }
-.reward-stamp-edge circle, .reward-stamp-paper { fill: var(--surface); }
-.reward-stamp-edge { filter: drop-shadow(0 1px 1.5px rgb(46 46 37 / 0.25)); }
-.reward-stamp-line { fill: none; stroke: currentColor; opacity: 0.9; }
-.reward-stamp-ring { font: 700 9px/1 var(--font-body); letter-spacing: 0.12em; fill: currentColor; }
-.reward-stamp-date {
-  font: 700 8px/1 var(--font-body); letter-spacing: 0.14em; fill: var(--surface);
-  paint-order: stroke; stroke: currentColor; stroke-width: 7px; stroke-linejoin: round;
+.reward-stamp-name { font: 800 9.5px/1 var(--font-body); letter-spacing: 0.1em; fill: currentColor; }
+.reward-stamp-where { font: 700 7px/1 var(--font-body); letter-spacing: 0.14em; fill: currentColor; }
+.reward-stamp-date { font: 800 7.4px/1 var(--font-body); letter-spacing: 0.1em; fill: var(--surface); }
+.reward-stamp-ink .icon { stroke-width: 2; }
+/* The impression: a pale ink-bleed halo right as the stamp lands. */
+.reward-stamp::after {
+  content: ''; position: absolute; inset: 4%; border-radius: 50%; pointer-events: none; opacity: 0;
+  box-shadow: 0 0 0 2px var(--ink-c), 0 0 22px 4px color-mix(in srgb, var(--ink-c) 45%, transparent);
+  animation: reward-bleed 900ms var(--ease) calc(var(--t-stamp, 2550ms) + 300ms) both;
 }
-.reward-stamp-glyph {
-  position: absolute; inset: 0; display: grid; place-items: center; color: currentColor;
-}
-.reward-stamp-glyph .icon { transform: translateY(-1px); }
 
 @keyframes reward-thump {
-  0% { transform: scale(1.4) rotate(4deg); opacity: 0; filter: blur(3px); }
-  55% { transform: scale(0.96) rotate(-9deg); opacity: 1; filter: blur(0.6px); }
-  100% { transform: scale(1) rotate(-8deg); opacity: 1; filter: none; }
+  0% { transform: scale(1.55) rotate(6deg) translateY(-10px); opacity: 0; filter: blur(4px); }
+  45% { transform: scale(0.94) rotate(-10deg); opacity: 0.95; filter: blur(0.6px); }
+  70% { transform: scale(1.02) rotate(-8.6deg); }
+  100% { transform: scale(1) rotate(-9deg); opacity: 0.9; filter: none; }
 }
+@keyframes reward-bleed { from { opacity: 0.8; transform: scale(0.92); } to { opacity: 0; transform: scale(1.12); } }
 
 /* ---------- XP and level ---------- */
 .reward-xp { display: grid; gap: 8px; min-width: 0; }
 .reward-xp-gain {
   margin: 0; font: 700 34px/1 var(--font-display); color: var(--terracotta-ink);
-  animation: fade-up 400ms var(--ease) 2300ms both;
+  animation: fade-up 400ms var(--ease) calc(var(--t-xp, 3150ms) - 150ms) both;
+  transition: text-shadow 500ms var(--ease);
 }
 .reward-xp-unit { font: 600 16px/1 var(--font-body); letter-spacing: 0.06em; }
-.reward-xp-bar { animation: fade-in 300ms var(--ease) 2300ms both; }
+.reward-xp-bar { animation: fade-in 300ms var(--ease) calc(var(--t-xp, 3150ms) - 150ms) both; }
+.reward-xp-total {
+  margin: 0; display: flex; align-items: baseline; gap: 8px;
+  font: 600 15px/1 var(--font-body); color: var(--ink);
+  animation: fade-in 300ms var(--ease) calc(var(--t-xp, 3150ms) - 150ms) both;
+}
+.reward-xp-was { font: var(--text-caption); color: var(--ink-2); }
+/* XP awarded: one warm glow on the number and the bar once the count lands. */
+.reward-xp.is-awarded .reward-xp-gain { animation: reward-glow 1100ms var(--ease) both; }
+.reward-xp.is-awarded .reward-xp-bar { animation: reward-bar-glow 1100ms var(--ease) both; }
+@keyframes reward-glow {
+  0% { text-shadow: 0 0 0 transparent; transform: scale(1); }
+  30% { text-shadow: 0 0 18px color-mix(in srgb, var(--terracotta) 70%, transparent), 0 0 4px var(--gold); transform: scale(1.08); }
+  100% { text-shadow: 0 0 8px color-mix(in srgb, var(--terracotta) 25%, transparent); transform: scale(1); }
+}
+@keyframes reward-bar-glow {
+  30% { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--terracotta) 70%, transparent)) brightness(1.15); }
+}
 .reward-xp-meta {
   margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px;
   font: var(--text-caption); color: var(--ink-2);
-  animation: fade-in 300ms var(--ease) 2400ms both;
+  animation: fade-in 300ms var(--ease) var(--t-xp, 3150ms) both;
 }
 
 /* ---------- Level up ---------- */
@@ -64,7 +87,7 @@
   padding: 10px 14px; border-radius: var(--radius-sm);
   background: var(--forest); color: var(--cream); font: var(--text-small); text-align: center;
   box-shadow: inset 0 0 0 1px rgb(190 147 76 / 0.6);
-  animation: reward-pop 500ms cubic-bezier(0.3, 1.4, 0.5, 1) 2900ms both;
+  animation: reward-pop 500ms cubic-bezier(0.3, 1.4, 0.5, 1) var(--t-toast, 4250ms) both;
 }
 .reward-levelup .icon { color: var(--gold); flex-shrink: 0; }
 .reward-levelup strong { font-family: var(--font-display); font-weight: 700; }
@@ -77,7 +100,7 @@
   display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 12px;
   padding: 8px 12px 8px 8px; border-radius: var(--radius-sm);
   border: 1.5px dashed var(--stitch); background: var(--surface);
-  animation: reward-drop 450ms cubic-bezier(0.3, 1.4, 0.5, 1) calc(3000ms + var(--i, 0) * 160ms) both;
+  animation: reward-drop 450ms cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--t-badges, 4500ms) + var(--i, 0) * 160ms) both;
 }
 .reward-badge-text { display: grid; gap: 2px; min-width: 0; }
 .reward-badge-text .caps { font-size: 11px; }
@@ -96,7 +119,8 @@
 .reward-patch-emblem { position: absolute; inset: 0; display: grid; place-items: center; color: var(--cream); }
 
 @media (prefers-reduced-motion: reduce) {
-  .reward-stamp, .reward-xp-gain, .reward-xp-bar, .reward-xp-meta, .reward-levelup, .reward-badge {
+  .reward-blurb, .reward-main, .reward-stamp, .reward-stamp::after, .reward-xp-gain, .reward-xp-bar, .reward-xp-total, .reward-xp-meta, .reward-levelup, .reward-badge,
+  .reward-xp.is-awarded .reward-xp-gain, .reward-xp.is-awarded .reward-xp-bar {
     animation: none;
   }
 }

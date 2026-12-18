@@ -2,10 +2,11 @@ import { watchDistricts, paintDistricts } from './districts'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Map, Popup, NavigationControl, LngLatBounds } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import type { GameMap, MysteryMarker } from '../../../shared/types'
+import type { DiscoveredPlace, GameMap, MysteryMarker } from '../../../shared/types'
 import type { LivePosition } from '../../lib/useExploration'
 import { INDIA_BOUNDS, INDIA_LOCK_ZOOM, MAP_MIN_ZOOM, MAP_MAX_ZOOM, mapStyleUrl } from '../../lib/config'
-import { guardMysteries, poiLayerIds, pulseGlow, updateLayers, updatePosition } from './layers'
+import { guardMysteries, poiLayerIds, pulseGlow, revealFog, updateLayers, updatePosition } from './layers'
+import { REVEAL_RADIUS_M } from '../../../shared/game/circles'
 import { highlightStates, tuneBasemap } from './basemap'
 import { MapSkeleton } from './MapSkeleton'
 import { visibleState, type Place } from './progress'
@@ -40,6 +41,9 @@ interface Props {
   onSelect: (d: MysteryMarker) => void
   onRegion: (code: string) => void
   onFailure: () => void
+  /** A place discovered since the map last showed it: fly there and clear its fog, then onRevealed(). */
+  reveal?: DiscoveredPlace
+  onRevealed?: (markerId: string) => void
 }
 
 export default function MapCanvas({
@@ -55,7 +59,10 @@ export default function MapCanvas({
 
   onRegion,
   onFailure,
+  reveal,
+  onRevealed,
 }: Props) {
+  const revealed = useEffectEvent((id: string) => onRevealed?.(id))
   const privateAreas = useEffectEvent(() => game.mysteries.filter((m) => !m.label))
   const pois = useRef<string[]>([])
   const isActive = useRef(active)
@@ -258,6 +265,31 @@ export default function MapCanvas({
       ready.flyTo({ center: [position.lng, position.lat], zoom: 15, duration: 3800 })
     }
   }, [ready, position])
+  // The map half of the discovery moment. Plays only while the map is on screen; the overlay has
+  // been dismissed by then (MapPage holds `reveal` back until it is), so the player sees it.
+  // Keyed by id: a background refetch hands over a new object for the same place mid-flight.
+  const revealId = reveal?.markerId
+  const revealPlace = useEffectEvent(() => reveal)
+  useEffect(() => {
+    const reveal = revealPlace()
+    if (!ready || !reveal || !active) return
+    let stop: (() => void) | undefined
+    let cancelled = false
+    const play = () => {
+      if (cancelled) return
+      stop = revealFog(ready, reveal, REVEAL_RADIUS_M)
+      // The new pin has replaced the "?" (applyDiscovery), so the fog lifts off the real place.
+      window.setTimeout(() => !cancelled && revealed(reveal.markerId), 2300)
+    }
+    ready.flyTo({ center: [reveal.lng, reveal.lat], zoom: 11, duration: 2400, curve: 1.4, essential: false })
+    // flyTo jumps under reduced motion, and revealFog then does nothing: the pin is just there.
+    ready.once('moveend', play)
+    return () => {
+      cancelled = true
+      ready.off('moveend', play)
+      stop?.()
+    }
+  }, [ready, revealId, active])
   useEffect(() => (ready ? watchDistricts(ready, report) : undefined), [ready])
   useEffect(() => {
     if (ready) highlightStates(ready, game.stateTotals)

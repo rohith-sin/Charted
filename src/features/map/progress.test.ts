@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest'
-import { matches, previewCards, progress, visibleState } from './progress'
+import { explorationPercent, matches, previewCards, progress, visibleState } from './progress'
 import type { DiscoveredPlace } from '../../../shared/types'
 const mystery = { markerId: 'm', stateCode: 'KA', lat: 13, lng: 77, radiusM: 300 }
 const place: DiscoveredPlace = {
@@ -46,4 +46,12 @@ it('previews the newest two stamps and preserves the complete list', () => {
   expect(previewCards(results)).toEqual([newest, second])
   expect(results[0]).toBe(place)
   expect(previewCards([mystery])).toEqual([mystery])
+})
+
+it('reports the share of destinations discovered, not area', () => {
+  expect(explorationPercent(12, 46)).toBe('26.1')
+  expect(explorationPercent(0, 46)).toBe('0.0')
+  expect(explorationPercent(46, 46)).toBe('100.0')
+  expect(explorationPercent(3, 0)).toBe('0.0')
+  expect(explorationPercent(50, 46)).toBe('100.0')
 })
