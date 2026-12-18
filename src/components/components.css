@@ -253,12 +253,6 @@ dialog.discovery::backdrop {
 /* Tap to skip: jump every step to its end state. */
 .discovery-skipped *, .discovery-skipped::backdrop { animation-delay: 0s !important; animation-duration: 1ms !important; }
 
-/* Temporary: Devesh's placeholder CheckInReward still renders its own dialog, title, photo and
-   Continue. Until it becomes content only, flatten that wrapper so it sits inside the card. */
-.discovery-reward > [role='dialog'] { position: static !important; inset: auto !important; display: block !important; background: none !important; z-index: auto !important; }
-.discovery-reward > [role='dialog'] > .page { padding: 0 !important; background: none !important; }
-.discovery-reward > [role='dialog'] > .page > :is(h2, img, button, p:first-child) { display: none !important; }
-
 @keyframes ribbon-drop { from { transform: translateY(-24px); opacity: 0; } }
 @keyframes card-rise { from { transform: translateY(48px); opacity: 0; } }
 @keyframes print-in { from { transform: rotate(4deg) translateY(12px) scale(0.96); opacity: 0; } }
