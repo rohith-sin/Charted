@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { DESTINATIONS } from '../shared/catalogue/destinations'
 
 // The core loop with emulated GPS, against a real deployed environment (sandbox or demo):
-// sign in → Start Exploration → stand at a destination → it's discovered → it's in the passport.
+// sign in → Explore → stand at a destination → it's discovered → it's in the passport.
 //
 //   $env:E2E_BASE_URL = 'https://main.<app-id>.amplifyapp.com'   # or http://localhost:5173 + sandbox
 //   $env:E2E_EMAIL = '<test user>'; $env:E2E_PASSWORD = '<password>'
@@ -30,7 +30,7 @@ test(`walking to ${dest.name} discovers it`, async ({ page }) => {
   await page.getByRole('button', { name: /^sign in$/i }).click()
   await expect(page).toHaveURL(/\/$/, { timeout: 20_000 })
 
-  await page.getByRole('button', { name: /start exploration/i }).first().click()
+  await page.getByRole('button', { name: /^Explore$/i }).first().click()
   const allow = page.getByRole('button', { name: /allow and start/i })
   if (await allow.isVisible({ timeout: 3_000 }).catch(() => false)) await allow.click()
 

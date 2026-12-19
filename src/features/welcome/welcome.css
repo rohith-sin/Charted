@@ -14,7 +14,7 @@
   filter: drop-shadow(0 0 18px rgb(190 215 255 / 0.45)) drop-shadow(0 4px 12px rgb(0 0 0 / 0.5));
 }
 .x-ui .welcome-wordmark {
-  margin: 0; font: italic 400 clamp(22px, 5vw, 28px)/1 var(--font-display); letter-spacing: 0.01em;
+  margin: 0; font: 400 clamp(22px, 5vw, 28px)/1 var(--font-display); letter-spacing: 0.01em;
   text-shadow: 0 2px 16px rgb(0 0 0 / 0.5);
 }
 .x-ui .welcome-title {
@@ -54,7 +54,7 @@
 .signin > :not(.welcome-backdrop) { position: relative; z-index: 1; }
 .signin-brand {
   display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: clamp(20px, 5vh, 48px);
-  color: var(--lg-ink); text-decoration: none; font: italic 400 24px/1 var(--font-display); border-radius: var(--pill); padding: 0 10px;
+  color: var(--lg-ink); text-decoration: none; font: 400 24px/1 var(--font-display); border-radius: var(--pill); padding: 0 10px;
 }
 .signin-brand img { width: 40px; height: 40px; filter: drop-shadow(0 0 10px rgb(190 215 255 / 0.4)); }
 .x-ui .signin-title { margin: 0; font: 400 clamp(32px, 7vw, 46px)/1.08 var(--font-display); }

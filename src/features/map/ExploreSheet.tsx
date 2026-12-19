@@ -22,7 +22,7 @@ export function ExploreSheet({
   desktop: boolean
   title: string
   summary: ReactNode
-  /** Rides on top of the sheet on phones (the Start Exploration button). */
+  /** Rides on top of the sheet on phones (the Explore button). */
   above?: ReactNode
   children: ReactNode
 }) {

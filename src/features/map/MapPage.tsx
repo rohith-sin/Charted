@@ -354,7 +354,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
           {nearby.length ? (
             <ul className="ex-list">{nearby.map(({ d, m }) => row(d, m === undefined ? undefined : formatDistance(m)))}</ul>
           ) : noMatch}
-          {!position && <p className="ex-hint">Start exploring to sort places by distance from you.</p>}
+          {!position && <p className="ex-hint">Tap Explore to sort places by distance from you.</p>}
           <h2 className="ex-h">Recent discoveries</h2>
           {recent.length ? (
             <ul className="ex-list">{recent.map((d) => row(d, formatShortDate(d.visitedAt)))}</ul>

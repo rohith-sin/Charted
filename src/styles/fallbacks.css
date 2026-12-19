@@ -7,7 +7,7 @@
 .x-ui.fallback h1 { font: 400 clamp(32px, 7vw, 46px)/1.1 var(--font-display); }
 .fallback-body { color: var(--ink-2); max-width: 34ch; margin: 0 0 10px; }
 .fallback-hint { color: var(--ink-2); font: var(--text-small); margin: -8px 0 8px; }
-.fallback-wordmark { margin: 2px 0 6px; font: italic 400 26px/1 var(--font-display); color: var(--ink); }
+.fallback-wordmark { margin: 2px 0 6px; font: 400 26px/1 var(--font-display); color: var(--ink); }
 
 /* The star: a soft halo behind it breathes while the app loads. */
 .fallback-star { position: relative; width: 112px; height: 112px; margin-bottom: 6px; display: grid; place-items: center; }

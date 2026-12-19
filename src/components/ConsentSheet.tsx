@@ -37,7 +37,7 @@ export function ConsentSheet({ open, onClose }: { open: boolean; onClose: () => 
         against the hidden places nearby.
       </p>
       <ul className="consent-list">
-        <li><Icon name="locate" size={22} /><span><strong>Only while exploring.</strong> Location is used only after you tap Start exploring, and only while Charted is open on your screen.</span></li>
+        <li><Icon name="locate" size={22} /><span><strong>Only while exploring.</strong> Location is used only after you tap Explore, and only while Charted is open on your screen.</span></li>
         <li><Icon name="lock" size={22} /><span><strong>Never stored.</strong> Your position is used to check a discovery and then thrown away. It's never saved or shown to anyone.</span></li>
         <li><Icon name="close" size={22} /><span><strong>Stop any time.</strong> Tap Stop on the Exploring bar. Exploring also pauses by itself after 4 hours.</span></li>
       </ul>

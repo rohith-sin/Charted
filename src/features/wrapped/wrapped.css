@@ -62,7 +62,7 @@
 }
 
 .c4-wrapped-eyebrow {
-  font: 500 12px/1 var(--font-body);
+  font: 400 17px/1 var(--font-display);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: rgb(251 247 236 / 0.85);

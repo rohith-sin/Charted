@@ -4,7 +4,7 @@ import { Button } from './Button'
 import { ConsentSheet } from './ConsentSheet'
 
 // Shared UI. Owned by Developer 2 (Sachin).
-// The Start Exploration / Stop button for the map. Opens the consent sheet on a device that
+// The Explore / Stop button for the map. Opens the consent sheet on a device that
 // hasn't agreed yet, then starts. Show ex.error next to it if tracking stopped by itself.
 // <ExploreButton block />
 
@@ -18,7 +18,7 @@ export function ExploreButton({ block }: { block?: boolean }) {
   return (
     <>
       <Button icon="compass" size="lg" block={block} onClick={() => (ex.consented ? ex.start() : setAsking(true))}>
-        Start Exploration
+        Explore
       </Button>
       <ConsentSheet open={asking} onClose={() => setAsking(false)} />
     </>
