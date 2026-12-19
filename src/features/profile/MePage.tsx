@@ -3,13 +3,14 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { STATES, STATE_BY_CODE } from '../../../shared/catalogue/states'
 import { levelProgress, titleForLevel } from '../../../shared/game/xp'
-import type { Rarity } from '../../../shared/types'
+import type { Category, Rarity } from '../../../shared/types'
+import { Icon, type IconName } from '../../components'
 import { DemoBanner, RarityBadge } from '../../components/RarityBadge'
 import { saveProfile } from '../../lib/api'
 import { useReadyPlayer } from '../../lib/usePlayer'
 import { PatchSvg } from '../achievements/PatchArt'
-import { formatFullDate } from '../passport/StampArt'
-import { XpBadge, XpProgressBar } from '../rewards/XpLevel'
+import { CategoryGlyph, formatFullDate } from '../passport/StampArt'
+import { XpBadge } from '../rewards/XpLevel'
 import './profile.css'
 
 const RARITY_RANK: Record<Rarity, number> = {
@@ -25,6 +26,18 @@ function getInitials(name: string): string {
   if (!parts.length) return '?'
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+}
+
+/** A discovery's own photo, or its category glyph when it has none or the photo fails to load. */
+function Thumb({ url, category }: { url?: string; category: Category }) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <span className="pf-thumb" aria-hidden="true">
+      {url && !failed
+        ? <img src={url} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
+        : <CategoryGlyph category={category} size={22} />}
+    </span>
+  )
 }
 
 export default function MePage() {
@@ -114,52 +127,56 @@ export default function MePage() {
     }
   }
 
+  const lpRemaining = Math.max(0, lp.needed - lp.into)
+  const lpPct = Math.min(100, Math.max(0, Math.round(lp.ratio * 100)))
+  const badgeCount = achievementIds.length
+  const quick: { to: string; icon: IconName; title: string; detail: string }[] = [
+    { to: '/passport', icon: 'passport', title: 'Passport', detail: `${profile.stampCount} ${profile.stampCount === 1 ? 'stamp' : 'stamps'}` },
+    { to: '/discoveries', icon: 'compass', title: 'Discoveries', detail: 'Recent places' },
+    { to: '/achievements', icon: 'star', title: 'Achievements', detail: `${badgeCount} ${badgeCount === 1 ? 'badge' : 'badges'}` },
+  ]
+
   return (
     <>
       {profile.isDemo && <DemoBanner />}
-      <main className="page c4-profile-page">
-        <header className="c4-profile-header">
-          <div className="c4-profile-identity">
-            <div className="c4-avatar" aria-hidden="true">
-              {getInitials(profile.displayName)}
-            </div>
-            <div className="c4-profile-title">
-              <h1>{profile.displayName}</h1>
-              <p className="c4-profile-subtitle">
-                <span>@{profile.handle}</span>
-                <span>·</span>
-                <span>{titleForLevel(lp.level)}</span>
-                <XpBadge level={lp.level} compact />
-              </p>
-            </div>
+      <main className="page c4-profile-page pf-page">
+        {/* Header: the mountain (image set in profile.css), avatar, name, rank and bio. */}
+        <header className="pf-hero">
+          <div className="pf-avatar" aria-hidden="true">
+            {getInitials(profile.displayName)}
           </div>
-
+          <h1 className="pf-name">{profile.displayName}</h1>
+          <p className="pf-handle">
+            <span>@{profile.handle}</span>
+            <span aria-hidden="true">·</span>
+            <span>{titleForLevel(lp.level)}</span>
+          </p>
+          <XpBadge level={lp.level} compact />
+          {profile.bio && <p className="pf-bio">{profile.bio}</p>}
+          <p className="pf-meta">
+            {homeStateName && <span>Home: {homeStateName}</span>}
+            <span>{profile.isPublic ? 'Public passport' : 'Private passport'}</span>
+          </p>
           <button
             type="button"
-            className="c4-icon-btn"
+            className="pf-edit"
             onClick={() => (editing ? setEditing(false) : startEdit())}
             aria-expanded={editing}
             aria-label={editing ? 'Close profile editor' : 'Edit profile'}
           >
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 20h9" />
-              <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-            </svg>
+            {editing ? (
+              <Icon name="close" size={20} />
+            ) : (
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              </svg>
+            )}
           </button>
         </header>
 
-        <div className="c4-profile-about">
-          {profile.bio && <p className="c4-profile-bio">{profile.bio}</p>}
-          <div className="c4-profile-meta-chips">
-            {homeStateName && <span className="c4-meta-pill">Home: {homeStateName}</span>}
-            <span className="c4-meta-pill">{profile.isPublic ? 'Public passport' : 'Private passport'}</span>
-          </div>
-        </div>
-
-        <XpProgressBar xp={profile.xp} />
-
         {editing && (
-          <form className="c4-edit-card" onSubmit={handleSave}>
+          <form className="c4-edit-card pf-card" onSubmit={handleSave}>
             <div className="c4-field">
               <label htmlFor="c4-display-name">Display name</label>
               <input
@@ -171,7 +188,6 @@ export default function MePage() {
                 required
               />
             </div>
-
             <div className="c4-field">
               <label htmlFor="c4-home-state">Home state or UT</label>
               <select
@@ -188,7 +204,6 @@ export default function MePage() {
                 ))}
               </select>
             </div>
-
             <div className="c4-field">
               <label htmlFor="c4-bio">Explorer bio</label>
               <textarea
@@ -200,18 +215,11 @@ export default function MePage() {
                 placeholder="Tell fellow explorers about your travels…"
               />
             </div>
-
             <label className="c4-toggle-row">
               <span>Public passport (/u/{profile.handle})</span>
-              <input
-                type="checkbox"
-                checked={isPublic}
-                onChange={(e) => setIsPublic(e.target.checked)}
-              />
+              <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
             </label>
-
             {saveError && <p className="c4-error-msg" role="alert">{saveError}</p>}
-
             <div className="c4-form-actions">
               <button type="submit" className="btn" disabled={saving}>
                 {saving ? 'Saving…' : 'Save changes'}
@@ -223,56 +231,94 @@ export default function MePage() {
           </form>
         )}
 
-        <section className="c4-wrapped-banner" aria-label="Charted Wrapped">
-          <svg className="c4-wrapped-banner__topo" viewBox="0 0 400 140" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M-20 40 Q 80 10, 180 50 T 420 30" fill="none" stroke="currentColor" strokeWidth="1.5" />
-            <path d="M-20 75 Q 110 40, 210 85 T 420 65" fill="none" stroke="currentColor" strokeWidth="1.5" />
-            <path d="M-20 110 Q 130 80, 250 115 T 420 95" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          </svg>
-          <div className="c4-wrapped-banner__copy">
-            <h2>Charted Wrapped 2026</h2>
-            <p>
-              {profile.stampCount > 0
-                ? 'Your field recap across India is ready'
-                : 'Discover your first place to start your recap'}
-            </p>
+        <nav className="pf-quick" aria-label="Your collection">
+          {quick.map((q) => (
+            <Link key={q.to} className="pf-quick-card pf-card" to={q.to}>
+              <span className="pf-quick-icon"><Icon name={q.icon} size={26} /></span>
+              <span className="pf-quick-text">
+                <strong>{q.title}</strong>
+                <span>{q.detail} <span aria-hidden="true">›</span></span>
+              </span>
+            </Link>
+          ))}
+        </nav>
+
+        <section className="pf-xp" aria-label="Level progress">
+          <div className="pf-xp-meta">
+            <span><strong>{lp.into.toLocaleString()}</strong> / {lp.needed.toLocaleString()} XP</span>
+            <span>{lpRemaining.toLocaleString()} to Level {lp.level + 1}</span>
           </div>
-          <Link className="c4-wrapped-banner__cta" to="/wrapped">
-            {profile.stampCount > 0 ? 'View Recap →' : 'Preview →'}
+          <div
+            className="pf-xp-track"
+            role="progressbar"
+            aria-valuenow={lp.into}
+            aria-valuemin={0}
+            aria-valuemax={lp.needed}
+            aria-label={`Level ${lp.level} progress: ${lp.into} of ${lp.needed} XP`}
+          >
+            <div className="pf-xp-fill" style={{ width: `${lpPct}%` }} />
+          </div>
+        </section>
+
+        <section className="pf-wrapped pf-card" aria-label="Charted Wrapped">
+          <h2>Charted Wrapped 2026</h2>
+          <p>
+            {profile.stampCount > 0
+              ? 'Your field recap across India is ready'
+              : 'Discover your first place to start your recap'}
+          </p>
+          <Link className="pf-wrapped-cta" to="/wrapped">
+            {profile.stampCount > 0 ? 'View Recap' : 'Preview'} <Icon name="arrow" size={16} />
           </Link>
         </section>
 
-        <section className="c4-stats-card" aria-label="Explorer statistics">
-          <div className="c4-stat-block">
-            <span className="c4-stat-num">{profile.stampCount}</span>
-            <span className="c4-stat-label">Places</span>
+        <section className="pf-stats pf-card" aria-label="Explorer statistics">
+          <div><span className="pf-stat-num">{profile.stampCount}</span><span className="pf-stat-label">Places</span></div>
+          <div><span className="pf-stat-num">{profile.stateCount}</span><span className="pf-stat-label">States</span></div>
+          <div><span className="pf-stat-num">{badgeCount}</span><span className="pf-stat-label">Badges</span></div>
+        </section>
+
+        <section aria-label="Recent discoveries">
+          <div className="pf-section-head">
+            <h2>Recent Discoveries</h2>
+            <Link className="pf-section-link" to="/passport">All stamps <Icon name="arrow" size={16} /></Link>
           </div>
-          <div className="c4-stat-block">
-            <span className="c4-stat-num">{profile.stateCount}</span>
-            <span className="c4-stat-label">States</span>
-          </div>
-          <div className="c4-stat-block">
-            <span className="c4-stat-num">{achievementIds.length}</span>
-            <span className="c4-stat-label">Badges</span>
-          </div>
+          {recent.length > 0 ? (
+            <ul className="pf-recent pf-card">
+              {recent.map((place) => (
+                <li key={place.id} className="pf-recent-row">
+                  <Thumb url={place.image?.url} category={place.category} />
+                  <span className="pf-recent-text">
+                    <strong>{place.name}</strong>
+                    <span>{place.locality}, {STATE_BY_CODE.get(place.stateCode)?.name ?? place.stateCode} · {formatFullDate(place.visitedAt)}</span>
+                  </span>
+                  <RarityBadge rarity={place.rarity} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="c4-empty-inline pf-card">
+              Discover your first destination on the map and it will appear here.
+            </div>
+          )}
         </section>
 
         <section aria-label="Achievement Showcase">
-          <div className="c4-section-head">
+          <div className="pf-section-head">
             <h2>Achievement Showcase</h2>
-            <Link className="c4-section-link" to="/achievements">All badges</Link>
+            <Link className="pf-section-link" to="/achievements">All badges <Icon name="arrow" size={16} /></Link>
           </div>
           {showcase.length > 0 ? (
             <div className="c4-showcase-grid">
               {showcase.map((badge) => (
-                <div key={badge.id} className="c4-showcase-item">
+                <div key={badge.id} className="c4-showcase-item pf-card">
                   <PatchSvg id={badge.id} rarity={badge.rarity} unlocked size={56} />
                   <span className="c4-showcase-name">{badge.name}</span>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="c4-empty-inline">
+            <div className="c4-empty-inline pf-card">
               Discover your first destination on the map to earn your first embroidered patch.
             </div>
           )}
@@ -280,7 +326,7 @@ export default function MePage() {
 
         {visitedStates.length > 0 && (
           <section aria-label="States and union territories explored">
-            <div className="c4-section-head">
+            <div className="pf-section-head">
               <h2>States &amp; UTs Explored ({visitedStates.length} / {STATES.length})</h2>
             </div>
             <div className="c4-public-states">
@@ -293,56 +339,29 @@ export default function MePage() {
           </section>
         )}
 
-        {recent.length > 0 && (
-          <section aria-label="Recent discoveries">
-            <div className="c4-section-head">
-              <h2>Recent Discoveries</h2>
-              <Link className="c4-section-link" to="/passport">All stamps</Link>
-            </div>
-            <div className="c4-public-stamps">
-              {recent.map((place) => (
-                <article key={place.id} className="c4-public-stamp">
-                  <div className="c4-public-stamp__top">
-                    <span className="c4-public-stamp__name">{place.name}</span>
-                    <RarityBadge rarity={place.rarity} />
-                  </div>
-                  <div className="c4-public-stamp__meta">
-                    {place.locality}, {STATE_BY_CODE.get(place.stateCode)?.name ?? place.stateCode} · {formatFullDate(place.visitedAt)}
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
-
-        <nav className="c4-action-list" aria-label="Profile actions">
-          <Link className="c4-action-row" to="/passport">
-            <span className="c4-action-row__left">
-              <span>Digital Travel Passport</span>
-            </span>
-            <span className="c4-action-row__right">{profile.stampCount} stamps ›</span>
+        <nav className="pf-actions pf-card" aria-label="Profile actions">
+          <Link className="pf-action" to="/passport">
+            <Icon name="passport" size={22} />
+            <span className="pf-action-label">Digital Travel Passport</span>
+            <span className="pf-action-detail">{profile.stampCount} stamps ›</span>
           </Link>
-
           {profile.isPublic && (
             <>
-              <button type="button" className="c4-action-row" onClick={shareProfile}>
-                <span className="c4-action-row__left">
-                  <span>Share Explorer Profile</span>
-                </span>
-                <span className="c4-action-row__right">{copied ? 'Link copied!' : canShare ? 'Share ›' : 'Copy link ›'}</span>
+              <button type="button" className="pf-action" onClick={shareProfile}>
+                <Icon name="share" size={22} />
+                <span className="pf-action-label">Share Explorer Profile</span>
+                <span className="pf-action-detail">{copied ? 'Link copied!' : canShare ? 'Share ›' : 'Copy link ›'}</span>
               </button>
-
-              <Link className="c4-action-row" to={`/u/${profile.handle}`}>
-                <span className="c4-action-row__left">
-                  <span>Preview Public Passport</span>
-                </span>
-                <span className="c4-action-row__right">/u/{profile.handle} ›</span>
+              <Link className="pf-action" to={`/u/${profile.handle}`}>
+                <Icon name="person" size={22} />
+                <span className="pf-action-label">Preview Public Passport</span>
+                <span className="pf-action-detail">/u/{profile.handle} ›</span>
               </Link>
             </>
           )}
         </nav>
 
-        <button className="btn btn-secondary c4-signout-btn" type="button" onClick={signOut}>
+        <button className="pf-signout" type="button" onClick={signOut}>
           Sign out
         </button>
       </main>

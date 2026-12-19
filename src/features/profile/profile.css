@@ -413,3 +413,175 @@
   font-size: 13px;
   color: var(--ink);
 }
+
+/* ======================================================================
+   Profile (/me) redesign: cinematic header, quick cards, photo Wrapped card.
+   Images are set here, not in the component, so they can be swapped later.
+   ====================================================================== */
+.pf-page {
+  --pf-hero-image: url('/welcome/landscape-1280.webp');
+  --pf-wrapped-image: url('/welcome/portrait-1125.webp');
+  --pf-gold: var(--lg-gold, #d6b47a);
+  --pf-gold-ink: var(--lg-gold-ink, #ead09f);
+  --pf-edge: rgb(214 180 122 / 0.22);
+  gap: 18px;
+}
+.x-ui .pf-page { max-width: 760px; }
+.pf-card {
+  border-radius: 20px;
+  border: 1px solid var(--pf-edge);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.055), rgb(255 255 255 / 0.02));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 14px 34px -20px rgb(0 0 0 / 0.8);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+/* ---------- Header ---------- */
+.pf-hero {
+  position: relative; isolation: isolate;
+  display: grid; justify-items: center; gap: 6px; text-align: center;
+  /* Bleeds to the screen edges on phones, up under the status bar. */
+  margin: calc(-1 * (var(--safe-top) + clamp(28px, 5vw, 56px))) calc(-1 * var(--gutter)) 0;
+  padding: calc(var(--safe-top) + 72px) var(--gutter) 8px;
+}
+.pf-hero::before {
+  content: ''; position: absolute; inset: 0 0 -40px; z-index: -1;
+  background:
+    radial-gradient(ellipse 120% 60% at 50% 0%, rgb(214 150 90 / 0.28), transparent 60%),
+    linear-gradient(180deg, rgb(12 13 14 / 0.2), rgb(12 13 14 / 0.45) 40%, rgb(12 13 14 / 0.9) 74%, var(--lg-charcoal, #0c0d0e)),
+    var(--pf-hero-image) center 40% / cover no-repeat;
+  filter: saturate(0.55) sepia(0.4) brightness(0.72) contrast(1.05);
+  /* Fades out instead of ending on an edge. */
+  -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent);
+  mask-image: linear-gradient(180deg, #000 62%, transparent);
+}
+@media (min-width: 760px) {
+  .pf-hero { margin-inline: 0; padding-top: calc(var(--safe-top) + 96px); }
+  .pf-hero::before { border-radius: 0 0 28px 28px; }
+}
+.pf-avatar {
+  width: 104px; height: 104px; border-radius: 50%;
+  display: grid; place-items: center;
+  font: 400 40px/1 var(--font-display); color: var(--lg-ink);
+  background: radial-gradient(circle at 50% 35%, #2b2620, #15130f 70%);
+  border: 2px solid var(--pf-gold);
+  box-shadow: 0 0 0 5px rgb(12 13 14 / 0.65), 0 0 0 6px rgb(214 180 122 / 0.35), 0 18px 40px -12px rgb(0 0 0 / 0.9);
+  margin-bottom: 6px;
+}
+.x-ui .pf-name { margin: 0; font: 400 clamp(32px, 8vw, 44px)/1.05 var(--font-display); color: #fbf6ec; text-shadow: 0 4px 24px rgb(0 0 0 / 0.6); }
+.pf-handle { margin: 0; display: inline-flex; gap: 8px; color: var(--lg-ink-2); font: 400 15px/1.3 var(--font-body); }
+.pf-bio { margin: 6px 0 0; max-width: 40ch; color: var(--lg-ink); font: 400 15px/1.5 var(--font-body); }
+.pf-meta { margin: 2px 0 0; display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; color: var(--lg-ink-3); font: 500 12px/1.4 var(--font-body); letter-spacing: 0.04em; }
+.pf-edit {
+  position: absolute; right: var(--gutter); top: calc(var(--safe-top) + 18px);
+  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  color: var(--lg-ink); background: rgb(12 13 14 / 0.45); border: 1px solid rgb(255 255 255 / 0.22);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.pf-edit:hover { border-color: var(--pf-gold); color: var(--pf-gold-ink); }
+@media (min-width: 760px) { .pf-edit { top: calc(var(--safe-top) + 22px); right: 24px; } }
+
+/* ---------- Quick cards ---------- */
+.pf-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pf-quick-card {
+  display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 12px 14px;
+  color: var(--lg-ink); text-decoration: none; transition: border-color 200ms, transform 200ms;
+}
+.pf-quick-card:hover { border-color: rgb(214 180 122 / 0.5); transform: translateY(-2px); }
+.pf-quick-icon { color: var(--pf-gold); flex: none; display: grid; }
+.pf-quick-text { display: grid; gap: 4px; min-width: 0; }
+.pf-quick-text strong { font: 400 17px/1.15 var(--font-display); }
+.pf-quick-text > span { color: var(--lg-ink-2); font: 400 13px/1.2 var(--font-body); white-space: nowrap; }
+@media (max-width: 480px) {
+  .pf-quick { gap: 8px; }
+  .pf-quick-card { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 10px; }
+  .pf-quick-text strong { font-size: clamp(13px, 3.7vw, 15px); }
+  .pf-quick-text > span { font-size: 12px; }
+}
+
+/* ---------- XP ---------- */
+.pf-xp { display: grid; gap: 10px; padding: 2px 2px 0; }
+.pf-xp-meta { display: flex; justify-content: space-between; gap: 12px; color: var(--lg-ink-2); font: 400 15px/1 var(--font-body); }
+.pf-xp-meta strong { color: var(--lg-ink); font-weight: 600; }
+.pf-xp-track { height: 7px; border-radius: 999px; background: rgb(255 255 255 / 0.1); overflow: hidden; }
+.pf-xp-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #b89257, var(--pf-gold) 60%, #ecd6aa); box-shadow: 0 0 12px rgb(214 180 122 / 0.45); }
+
+/* ---------- Wrapped ---------- */
+.pf-wrapped {
+  position: relative; overflow: hidden; isolation: isolate;
+  padding: 26px 24px 24px; display: grid; justify-items: start; gap: 6px;
+}
+.pf-wrapped::before, .pf-wrapped::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
+.pf-wrapped::before { inset: 0; background: #14140f; }
+/* The photo sits on the right and fades into the card, so the copy stays readable. */
+.pf-wrapped::after {
+  inset: 0 0 0 30%;
+  background: var(--pf-wrapped-image) center 58% / cover no-repeat;
+  filter: saturate(0.8) brightness(0.85);
+  -webkit-mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.55) 40%, #000 80%);
+  mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.55) 40%, #000 80%);
+}
+.x-ui .pf-wrapped h2 { margin: 0; font: 400 clamp(26px, 6.4vw, 34px)/1.1 var(--font-display); color: #fbf6ec; }
+.pf-wrapped p { margin: 0 0 12px; color: var(--lg-ink-2); font: 400 15px/1.4 var(--font-body); }
+.pf-wrapped-cta {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px;
+  background: #f4ead6; color: #1a1712; font: 600 15px/1 var(--font-body); text-decoration: none;
+  box-shadow: 0 8px 20px -10px rgb(244 234 214 / 0.6);
+}
+.pf-wrapped-cta:hover { background: #fff7e6; }
+
+/* ---------- Stats ---------- */
+.pf-stats { display: grid; grid-template-columns: repeat(3, 1fr); padding: 16px 0; }
+.pf-stats > div { display: grid; justify-items: center; gap: 6px; }
+.pf-stats > div + div { border-left: 1px solid rgb(255 255 255 / 0.1); }
+.pf-stat-num { font: 400 clamp(34px, 8vw, 42px)/1 var(--font-display); color: var(--lg-ink); }
+.pf-stat-label { color: var(--lg-ink-2); font: 400 14px/1 var(--font-body); }
+
+/* ---------- Section heads ---------- */
+.pf-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 6px 2px 12px; }
+.x-ui .pf-section-head h2 { margin: 0; font: 400 clamp(24px, 5.6vw, 30px)/1.15 var(--font-display); color: var(--lg-ink); }
+.pf-section-link { display: inline-flex; align-items: center; gap: 6px; color: var(--pf-gold-ink); font: 500 15px/1 var(--font-body); text-decoration: none; white-space: nowrap; }
+.pf-section-link:hover { color: #f6e3bd; }
+
+/* ---------- Recent discoveries ---------- */
+.pf-recent { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+.pf-recent-row {
+  display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; grid-template-areas: 'thumb name rarity' 'thumb meta meta';
+  align-items: center; gap: 4px 14px; padding: 12px 16px 12px 12px;
+}
+.pf-recent-row .pf-thumb { grid-area: thumb; }
+.pf-recent-text { display: contents; }
+.pf-recent-text strong { grid-area: name; align-self: end; }
+.pf-recent-text span { grid-area: meta; align-self: start; }
+@media (max-width: 480px) { .pf-recent-row { gap: 4px 12px; } .x-ui .pf-recent-text span { font-size: 12px; } }
+.pf-recent-row .rarity { grid-area: rarity; align-self: end; }
+.pf-recent-row + .pf-recent-row { border-top: 1px solid rgb(255 255 255 / 0.08); }
+.pf-thumb {
+  width: 72px; height: 50px; border-radius: 10px; overflow: hidden; display: grid; place-items: center;
+  background: rgb(255 255 255 / 0.06); color: var(--pf-gold); box-shadow: 0 4px 12px -6px rgb(0 0 0 / 0.8);
+}
+.pf-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pf-recent-text strong { font: 400 18px/1.2 var(--font-display); color: var(--lg-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-recent-text span { color: var(--lg-ink-2); font: 400 13px/1.3 var(--font-body); }
+
+/* ---------- Actions ---------- */
+.pf-actions { display: grid; overflow: hidden; }
+.pf-action {
+  display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 16px;
+  min-height: 58px; padding: 0 18px; width: 100%; border: 0; background: transparent; cursor: pointer;
+  color: var(--lg-ink); text-decoration: none; text-align: left; font: inherit;
+}
+.pf-action + .pf-action { border-top: 1px solid rgb(255 255 255 / 0.08); }
+.pf-action:hover { background: rgb(255 255 255 / 0.035); }
+.pf-action > .icon { color: var(--lg-ink-2); }
+.pf-action-label { font: 400 16px/1.2 var(--font-display); }
+@media (max-width: 400px) { .pf-action { gap: 12px; padding: 0 14px; } .pf-action-detail { font-size: 13px; } }
+.pf-action-detail { color: var(--lg-ink-2); font: 400 14px/1 var(--font-body); white-space: nowrap; }
+
+.pf-signout {
+  justify-self: stretch; min-height: 54px; margin-top: 4px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgb(255 255 255 / 0.18); color: var(--lg-ink); font: 400 18px/1 var(--font-display);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.02));
+}
+.pf-signout:hover { border-color: rgb(214 180 122 / 0.5); }
+@media (min-width: 760px) { .pf-signout { justify-self: center; width: min(100%, 420px); } }
