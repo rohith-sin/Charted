@@ -1,18 +1,25 @@
 import { isRouteErrorResponse, useRouteError } from 'react-router'
-import { Button, CompassArt, Icon, LinkButton } from '../components'
+import { Button, Icon, LinkButton } from '../components'
 
-// Owned by Developer 2 (Sachin). Splash, 404 and error screens in the atlas style.
+// Owned by Developer 2 (Sachin). Splash, 404 and error screens: the star on the dark glass backdrop.
 // Splash's props are used by src/app/guards.tsx: keep `message` and `onRetry`.
+
+/** The Charted star. Breathes while loading; dims when something went wrong. */
+function Star({ mood }: { mood: 'live' | 'still' | 'lost' }) {
+  return (
+    <div className={'fallback-star is-' + mood} aria-hidden="true">
+      <img src="/brand/star-512.webp" alt="" width="512" height="512" />
+    </div>
+  )
+}
 
 /** Loading screen (no message), or a recoverable error with a Try again button. */
 export function Splash({ message, onRetry }: { message?: string; onRetry?: () => void }) {
   const loading = !message
   return (
-    <main className="fallback" aria-busy={loading}>
-      <div className={loading ? 'fallback-compass fallback-compass-live' : 'fallback-compass'}>
-        <CompassArt size={112} />
-      </div>
-      <p className="brand-mark">Charted</p>
+    <main className="fallback x-ui lg-backdrop" aria-busy={loading}>
+      <Star mood={loading ? 'live' : 'lost'} />
+      <p className="fallback-wordmark">Charted</p>
       {loading ? (
         <p className="fallback-body" role="status">Unfolding your map…</p>
       ) : (
@@ -29,8 +36,8 @@ export function Splash({ message, onRetry }: { message?: string; onRetry?: () =>
 /** Any URL we don't have a route for. */
 export function NotFound() {
   return (
-    <main className="fallback">
-      <div className="fallback-compass"><CompassArt size={112} /></div>
+    <main className="fallback x-ui lg-backdrop">
+      <Star mood="still" />
       <h1>Off the map</h1>
       <p className="fallback-body">There's no page at this address. It may have moved, or the link has a typo.</p>
       <LinkButton to="/" icon="compass">Back to the map</LinkButton>
@@ -55,8 +62,8 @@ export function RouteError() {
   }
 
   return (
-    <main className="fallback">
-      <div className="fallback-compass fallback-compass-tilted"><CompassArt size={112} /></div>
+    <main className="fallback x-ui lg-backdrop">
+      <Star mood="lost" />
       <h1>{title}</h1>
       <p className="fallback-body">{body}</p>
       {/* A full page load, so a broken router or stale code can't keep us stuck. */}

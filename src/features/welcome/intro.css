@@ -1,0 +1,124 @@
+/* The four-slide welcome. Owned by Developer 2 (Sachin). Liquid Glass tokens from styles/glass.css. */
+
+.welcome.intro {
+  display: block; padding: 0; background: var(--lg-charcoal);
+  touch-action: pan-y;
+}
+/* welcome.css lifts every child of .welcome into the flow; here slides and controls are layered. */
+.welcome.intro > :is(.intro-slide, .intro-skip, .intro-nav) { position: absolute; }
+.welcome.intro > :is(.intro-skip, .intro-nav) { z-index: 3; }
+.intro-glass {
+  background: var(--lg-glass-strong); background-image: var(--lg-sheen);
+  border: 1px solid var(--lg-edge); box-shadow: var(--lg-lift);
+  -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur);
+}
+
+/* ---------- Slides ---------- */
+.intro-slide {
+  position: absolute; inset: 0; z-index: 1;
+  display: grid; grid-template-rows: 1fr auto; justify-items: center;
+  padding: calc(var(--safe-top) + 64px) 24px calc(var(--safe-bottom) + 104px);
+  opacity: 0; visibility: hidden; transform: translateX(24px);
+  transition: opacity 520ms var(--lg-ease), transform 520ms var(--lg-ease), visibility 0s linear 520ms;
+}
+.intro-slide.is-active { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.intro-visual { position: relative; width: 100%; display: grid; place-items: center; min-height: 0; margin-bottom: 24px; }
+
+.intro-copy { position: relative; z-index: 1; max-width: 440px; text-align: center; }
+.x-ui .intro-step { margin: 0 0 10px; color: var(--lg-gold-ink); }
+.x-ui .intro-title {
+  margin: 0; font: 400 clamp(30px, 8.4vw, 48px)/1 var(--font-display);
+  letter-spacing: 0.08em; text-transform: uppercase; color: #fbf6ec;
+  text-shadow: 0 4px 28px rgb(0 0 0 / 0.5);
+}
+.intro-body { margin: 14px auto 0; color: var(--lg-ink-2); font: 400 16px/1.5 var(--font-body); max-width: 36ch; }
+
+/* ---------- Slide 1: the Earth ---------- */
+.intro-visual--globe { position: absolute; inset: 0; margin: 0; }
+.earth-scene, .earth-canvas, .earth-fallback { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.earth-fallback {
+  background:
+    radial-gradient(circle at 50% 45%, #2a4f86 0, #0f2347 26%, transparent 27%),
+    radial-gradient(circle at 50% 45%, rgb(127 184 255 / 0.35) 0, transparent 30%),
+    var(--lg-charcoal);
+}
+.intro-key {
+  position: absolute; top: calc(var(--safe-top) + 64px); left: 50%; transform: translateX(-50%);
+  display: flex; gap: 16px; padding: 10px 16px; border-radius: var(--pill);
+  font: 500 13px/1 var(--font-body); color: var(--lg-ink); white-space: nowrap;
+}
+.intro-key span, .intro-flip span { display: inline-flex; align-items: center; gap: 8px; }
+.intro-visual--globe + .intro-copy { grid-row: 2; }
+/* A shade under the copy, so it reads over the lower half of the Earth. */
+.intro-visual--globe::after {
+  content: ''; position: absolute; inset: auto 0 0; height: 48%; pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgb(8 9 10 / 0.78) 55%, rgb(8 9 10 / 0.92));
+}
+
+/* The Explore map's markers, as layers.ts paints them. */
+.intro-marker { position: relative; display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.intro-marker--mystery { background: #0b1230; border: 1.75px solid var(--terracotta); }
+.intro-marker--mystery::after {
+  content: ''; position: absolute; inset: -6px; border-radius: 50%;
+  border: 1.5px solid var(--terracotta); opacity: 0.55;
+  animation: intro-pulse 2.4s var(--lg-ease) infinite;
+}
+.intro-marker--discovered { background: var(--r-rare, #4fc3d6); border: 1.5px solid #fffaf1; }
+@keyframes intro-pulse { from { transform: scale(0.6); opacity: 0.75; } to { transform: scale(1.4); opacity: 0; } }
+
+/* ---------- Slide 2: the discovery moment ---------- */
+.intro-visual--discover { align-self: center; }
+.intro-discovery { width: min(100%, 300px); text-align: center; }
+.intro-discovery .discovery-print { width: 100%; }
+.x-ui .intro-discovery .discovery-photo { aspect-ratio: 4 / 3; max-height: none; }
+.intro-flip {
+  display: inline-flex; align-items: center; gap: 12px; margin-top: 14px;
+  font: 500 13px/1 var(--font-body); color: var(--lg-ink-2);
+}
+
+/* ---------- Slide 3: a new passport ---------- */
+.intro-passport { width: min(100%, 360px); padding: 18px; border-radius: var(--radius-lg, 24px); display: grid; gap: 16px; text-align: left; }
+.intro-passport-head { display: grid; gap: 4px; }
+.intro-passport-title { display: inline-flex; align-items: center; gap: 8px; font: 400 22px/1.1 var(--font-display); color: var(--lg-ink); }
+.intro-stamps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.intro-stamps .c4-stamp-tile { padding: 0; }
+.intro-patches { display: flex; justify-content: space-around; }
+
+/* ---------- Slide 4: the existing welcome ---------- */
+.intro-final { grid-template-rows: 1fr auto auto; padding-top: calc(var(--safe-top) + clamp(40px, 9vh, 96px)); }
+.intro-final-copy { text-align: center; }
+.x-ui .intro-final .welcome-title { margin-bottom: 8px; }
+.intro-final-tag { margin: 0 0 clamp(24px, 4vh, 36px); color: var(--lg-ink-2); font: 400 16px/1.4 var(--font-body); }
+.intro-final:not(.is-active) :is(.welcome-mark, .welcome-title, .welcome-actions) { animation: none; }
+
+/* ---------- Controls ---------- */
+.intro-skip {
+  position: absolute; z-index: 3; top: calc(var(--safe-top) + 14px); right: 14px;
+  min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--pill); background: transparent;
+  color: var(--lg-ink-2); font: 600 12px/1 var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer;
+}
+.intro-skip:hover { color: var(--lg-ink); }
+.intro-nav {
+  position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 28px);
+  display: flex; align-items: center; justify-content: center; gap: 20px; padding: 0 24px;
+}
+.intro-dots { display: flex; gap: 4px; }
+.intro-dot { width: 28px; height: 44px; border: 0; padding: 0; background: transparent; cursor: pointer; display: grid; place-items: center; }
+.intro-dot::before { content: ''; width: 8px; height: 8px; border-radius: var(--pill); background: rgb(255 255 255 / 0.3); transition: width 300ms var(--lg-ease), background 300ms; }
+.intro-dot[aria-current]::before { width: 22px; background: var(--lg-gold); }
+.intro-next {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px;
+  border: 1px solid var(--lg-edge-strong); border-radius: var(--pill);
+  background: var(--lg-glass-strong); background-image: var(--lg-sheen); box-shadow: var(--lg-lift-soft);
+  -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur);
+  color: var(--lg-ink); font: 600 15px/1 var(--font-body); cursor: pointer;
+}
+.intro-next:hover .icon { transform: translateX(3px); }
+/* On the last slide the dots sit under the buttons. */
+.is-slide-3 .intro-nav { bottom: calc(var(--safe-bottom) + 6px); }
+.is-slide-3 .intro-final { padding-bottom: calc(var(--safe-bottom) + 56px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-slide { transform: none; transition: none; }
+  .intro-marker--mystery::after { animation: none; }
+}

@@ -562,6 +562,12 @@
   cursor: default;
 }
 
+/* Recent discoveries on /me: one row of three, at every width */
+.c4-stamp-grid--row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 560px;
+}
+
 .c4-owner-strip {
   display: flex;
   flex-wrap: wrap;

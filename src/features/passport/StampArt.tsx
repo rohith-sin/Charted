@@ -112,8 +112,10 @@ export function DiscoveredStampTile({
   )
 }
 
-/** A stamp on someone's public passport: the same art as the owner's passport, not clickable. */
-export function PublicStampTile({ stamp }: { stamp: PublicStamp }) {
+type StaticStamp = Pick<PublicStamp, 'destinationId' | 'name' | 'locality' | 'rarity' | 'category' | 'visitedAt'>
+
+/** A stamp shown for looking at, not opening: public passports and recent discoveries on /me. */
+export function StaticStampTile({ stamp }: { stamp: StaticStamp }) {
   const shape = shapeForPlace(stamp.destinationId)
   return (
     <article

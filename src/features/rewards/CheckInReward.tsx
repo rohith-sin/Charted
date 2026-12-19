@@ -1,3 +1,4 @@
+import { PatchSvg } from '../achievements/PatchArt'
 import { useEffect, useId, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { STATES } from '../../../shared/catalogue/states'
 import { levelProgress, titleForLevel } from '../../../shared/game/xp'
@@ -94,7 +95,7 @@ export function CheckInReward({ place, result }: CheckInRewardProps) {
         <ul className="reward-badges" aria-label={badges.length === 1 ? 'Badge unlocked' : `${badges.length} badges unlocked`}>
           {badges.map((b, i) => (
             <li key={b.id} className="reward-badge" style={{ '--i': i } as CSSProperties}>
-              <Patch rarity={b.rarity} />
+              <PatchSvg id={b.id} rarity={b.rarity ?? 'COMMON'} unlocked size={48} />
               <span className="reward-badge-text">
                 <span className="caps">Badge unlocked</span>
                 <span className="reward-badge-name">{b.name}</span>
@@ -200,29 +201,5 @@ function PassportStamp({ place }: { place: DiscoveredPlace }) {
         </g>
       </svg>
     </div>
-  )
-}
-
-/** A small embroidered patch: stitched rim and twill fill in the rarity colour, rosette emblem. */
-function Patch({ rarity }: { rarity: Rarity | null }) {
-  const tone = rarity ? rarity.toLowerCase() : 'common'
-  const shield = rarity === 'RARE' || rarity === 'EPIC' || rarity === 'LEGENDARY'
-  return (
-    <span className={`reward-patch reward-patch-${tone}`} aria-hidden="true">
-      <svg viewBox="0 0 48 48" width="48" height="48">
-        {shield ? (
-          <>
-            <path className="reward-patch-fill" d="M24 3 42 9v14c0 11-8 19-18 22C14 42 6 34 6 23V9z" />
-            <path className="reward-patch-stitch" d="M24 7 38.5 12v11c0 9-6.4 15.6-14.5 18.3C15.9 38.6 9.5 32 9.5 23V12z" />
-          </>
-        ) : (
-          <>
-            <circle className="reward-patch-fill" cx="24" cy="24" r="21" />
-            <circle className="reward-patch-stitch" cx="24" cy="24" r="17.5" />
-          </>
-        )}
-      </svg>
-      <span className="reward-patch-emblem"><Icon name="rosette" size={20} /></span>
-    </span>
   )
 }

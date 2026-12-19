@@ -29,6 +29,15 @@ export function explorationPercent(discovered: number, total: number): string {
   if (total <= 0) return '0.0'
   return ((Math.min(discovered, total) / total) * 100).toFixed(1)
 }
+/** Category names as the Explore filters and lists show them. */
+export const CATEGORY_LABEL: Record<string, string> = {
+  HERITAGE: 'Heritage',
+  MOUNTAIN: 'Peaks',
+  COAST: 'Coast',
+  SPIRITUAL: 'Spiritual',
+  CITY: 'City',
+  WILDLIFE: 'Wildlife',
+}
 export type Filter = 'All' | 'Visited' | 'Undiscovered'
 export function matches(d: Place, query: string, category: string, filter: Filter) {
   const known = 'name' in d

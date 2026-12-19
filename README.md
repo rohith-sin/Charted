@@ -1,51 +1,65 @@
 # Charted
 
-**Explore India for real.** Charted is a mystery-based travel game: places across India hide under fog as `?` markers, and the only way to reveal one is to go there. When you arrive, the server verifies your GPS position and the place unlocks by itself: its name, photo, passport stamp, XP and badges.
+**The world is yours to unlock.**
+
+Charted is a travel game across India. Pick a place on the globe, explore on foot and collect a passport stamp when you arrive. You can plan a trip around a named attraction or follow a search circle to find a place whose identity is still hidden.
+
+[Open Charted](https://main.d3pw425ybb5a2q.amplifyapp.com) &middot; [View the demo passport without signing in](https://main.d3pw425ybb5a2q.amplifyapp.com/u/charted_demo) &middot; [Run locally](#getting-started)
 
 Built on AWS for **WeMakeDevs AWS Winter Hacks 2026**.
 
-## Try it
+## What can you see before a visit?
 
-| | |
-|---|---|
-| **Live app** | https://main.d3pw425ybb5a2q.amplifyapp.com (installable on phones: *Add to Home Screen*) |
-| **Demo passport**, no sign-in needed | https://main.d3pw425ybb5a2q.amplifyapp.com/u/charted_demo |
-| **Demo login** | `charted-demo@example.com`. The password is in our submission form, not in this repo. |
-
-The demo account's 12 stamps are **simulated** and labelled as such on every screen. Everything else is real: there is no GPS or sign-in bypass anywhere in the code.
-
-### Discover a place without travelling
-
-Discovery needs your real position, so to try it from a laptop, emulate one in Chrome:
-
-1. Open the live app and choose **Create Account**. Cognito emails you a verification code; check spam if it doesn't arrive.
-   > **If no code arrives:** sign-up emails come from Cognito's built-in sender, which allows only 50 emails a day across all users, so on a busy judging day the limit can run out. Sign in with the demo login above instead to look around every screen. It's read-only: every judge shares it, so the server refuses its discoveries and its 12 stamps stay as they are.
-2. Finish onboarding (a handle, a name and your home state).
-3. Open DevTools, then **⋮ → More tools → Sensors**. Under *Location*, choose *Other…* and enter latitude `28.6129` and longitude `77.2295` (India Gate, New Delhi). If your Chrome version shows an *Accuracy* field, set it to `10`: Charted rejects a fix coarser than 100 m with "Your GPS signal is too weak".
-4. On the map, tap **Start Exploration**, then **Allow and start**. Allow location if the browser asks.
-5. Within a few seconds the server verifies the position: the place's `?` flips into a marker and **New Discovery Unlocked** plays. The stamp, XP and any badges appear in Discoveries, Achievements and Profile, and stay there on any device you sign in from.
-
-The same verification runs for everyone, so the server's rules apply: the position must be recent and reasonably accurate, travel between stamps must be physically possible, and each account gets at most 15 stamps a day.
-
-## Screenshots
-
-| Welcome | Profile | Charted Wrapped |
+| On the map | What you know | How to explore |
 |---|---|---|
-| <img src="docs/screenshots/welcome.png" alt="Welcome screen: a fogged map with question-mark markers and the line The world is yours to unlock" width="260"> | <img src="docs/screenshots/profile.png" alt="Profile of the demo account: level 10, 12 places, 12 states, 7 badges and the Wrapped card" width="260"> | <img src="docs/screenshots/wrapped.png" alt="First Charted Wrapped card: 12 destinations, 12 states, level 10 Voyager, 5,450 XP" width="260"> |
+| **Listed attraction** | Name, category, location and visit radius | Search for it, open the place sheet and choose **Directions** to plan your route. |
+| **Search area** | State and an approximate circle | Explore inside the circle. Its centre is deliberately offset from the destination. Entering the circle alone won't earn a stamp. |
+| **Discovered place** | Name, location, story, rarity, visit date, XP and a photo where available | Revisit the place from the map, discovery history or passport. |
 
-<img src="docs/screenshots/public-profile.png" alt="Public passport of the demo account on a desktop browser, with the demo banner, stats, states explored and stamps" width="720">
+For example, you can find **Marudhamalai Temple** on the map before travelling to Coimbatore. Opening its directions doesn't count as a visit. For a hidden place, the app can tell you how far you are from the edge of the search area, but the exact location and name stay hidden until discovery.
 
-## Features
+## Make your first discovery
 
-- **Mystery map:** an Amazon Location base map of India with India's political view, fog of war and `?` markers. Undiscovered places reveal nothing: no name, photo, rarity or exact position.
-- **Automatic, server-verified discovery:** start an exploration session and walk into a place's zone. There is no check-in button.
-- **Reveal:** the fog clears in a 3 km circle, the marker flips and a celebration shows the photo, rarity, stamp and XP.
-- **Passport:** stamps by state, progress across all 36 states and union territories, and filters for what's still undiscovered.
-- **Achievements:** 13 badges in five rarities, with progress, some of them secret until unlocked.
-- **XP and levels**, with explorer titles.
-- **Public profiles** at `/u/<handle>`, which work signed out. Profiles can be made private.
-- **Charted Wrapped:** a yearly recap, shareable as an image or a link.
-- **Installable PWA:** works offline with the last synced passport.
+1. Open the app on your phone. Choose **Get started**, verify your email and set up your passport, or **Log in** to an existing account.
+2. On **Explore**, search by destination, town or state. Use **Filters** to narrow the list, or open the places panel to browse nearby stops.
+3. Tap **Explore**. On first use, choose **Allow and start** and grant browser location access. Keep Charted open while you walk.
+4. When you get close enough, the server checks your location. A verified visit automatically adds a stamp, awards XP and unlocks any badges you earned. There's no manual check-in.
+5. Watch the reveal or skip to the reward. Open **Passport** to see the stamp, or continue exploring. Tap **Stop exploring** when you're done.
+
+### Read the map
+
+The percentage depends on what you're looking at. Discovering two places in the same district can earn two stamps while adding only one district to your state total.
+
+| View | What counts |
+|---|---|
+| India or a selected state | Destinations discovered out of the destinations in that scope |
+| State shading | Districts visited out of the districts covered by the state layer |
+| District shading | Tracked attractions visited out of the attractions in that district |
+
+The [district pilot](docs/DISTRICT-ATLAS.md) covers **six listed attractions in Coimbatore, Tamil Nadu**. Open Coimbatore to see visited and remaining attractions, their visit radii and directions. District milestones unlock at 20%, 50% and 100%. Areas without tracked attractions have no completion score. Regional milestones cover the tracked catalogue only.
+
+### Your travel record
+
+- **Discoveries** shows your latest visit and a searchable history with category filters.
+- **Passport** groups collectible stamps by state and union territory. Tap a stamp to revisit its story.
+- **Achievements** shows unlocked patches, rarity filters and progress towards the next badge. Secret badge requirements stay hidden until earned.
+- **Profile** shows your level, XP and travel stats. Choose whether to publish a read-only passport at `/u/<handle>`.
+- **Charted Wrapped** turns your trips into a swipeable recap with a summary image you can share or download.
+
+## Try the demo
+
+The [public demo passport](https://main.d3pw425ybb5a2q.amplifyapp.com/u/charted_demo) works without an account. Judges can also log in as `charted-demo@example.com` with the password in the submission form. Its 12 stamps are simulated. The server blocks new discoveries on this shared account.
+
+### Test a discovery from a laptop
+
+Use **your own test account**. Chrome's location override changes the position reported by the browser. The usual server checks still run, and a successful test saves a real stamp to that account.
+
+1. Open Charted in Chrome and search for **Marudhamalai Temple** on Explore.
+2. In DevTools, open **More tools > Sensors**. Under **Location**, choose **Other** and enter latitude `11.04655` and longitude `76.85174`. If an accuracy field is available, use `10` metres.
+3. Start exploration and allow location access. Check that the new stamp appears in **Passport** and that the Coimbatore count changes.
+4. Stop exploration and restore **No override** in Sensors.
+
+If nothing unlocks, check that the account hasn't already collected the stamp. A stale or inaccurate location, an implausibly fast trip from a previous stamp or the daily limit of 15 stamps can also prevent a discovery.
 
 ## How it works
 
@@ -69,10 +83,10 @@ flowchart LR
   profile --> ddb
 ```
 
-- **The server decides.** The app sends only a position, its accuracy and a timestamp. The check-in function checks it against the hidden catalogue, the user's last stamp and rate limits, then writes the stamp and awards XP and badges in one transaction. Clients can't write any data model directly.
-- **Mysteries stay mysterious.** The destination catalogue and badge rules never ship to the app. `getMap` returns each undiscovered place as an opaque id and a search area at least 1.5 km wide, centred at a secret offset, never its real position. The build fails if any destination name reaches the bundle.
-- **Positions are never stored.** A position is used for one check and then discarded. A stamp records the place, not where you stood.
-- **Infrastructure as code.** The whole backend is defined in TypeScript with AWS Amplify Gen 2 (`amplify/`). Every push to `main` builds, tests and deploys it with Amplify Hosting.
+- **Map data.** [getMap](amplify/functions/check-in/game-map.ts) returns labelled locations for [public atlas sites](shared/catalogue/atlas.ts). Unlisted places receive opaque IDs and offset search circles with a minimum radius of 1.5 km. The [bundle check](scripts/check-bundle.ts) scans production assets for unlisted catalogue details, secret badge descriptions and development-only visit controls.
+- **Verification.** The [exploration session](src/lib/exploration.tsx) checks proximity on the device. It sends a candidate position, accuracy and timestamp to the server. The [discovery handler](amplify/functions/check-in/handler.ts) validates the visit and records the stamp and rewards together.
+- **Privacy.** Live positions stay in memory. A saved visit identifies the destination and visit time. Charted does not save a GPS trail.
+- **Connectivity.** Install Charted from a supported browser for quick access. Previously synced progress can be available offline. New discoveries require a server connection.
 
 ## Tech stack
 
@@ -92,27 +106,36 @@ flowchart LR
 amplify/     backend definition (auth, data, functions)
 src/         React frontend
 public/      static assets
-shared/      types, game rules and the server-only destination catalogue
+shared/      types, game rules and public atlas data and the server-side catalogue
 scripts/     dev tooling (environment check, smoke test, demo seed, log retention)
 docs/        setup, design, hosting, testing, screenshots and per-developer prompts
 ```
 
 ## Getting started
 
-1. Read [docs/SETUP.md](docs/SETUP.md). It covers the tools you need and how to set up your AWS profile.
-2. Run the environment check:
+Use Node.js 22 and the AWS CLI. Follow [the setup guide](docs/SETUP.md) to configure the team's `charted` profile in `ap-southeast-2`. Run the shell scripts in Bash or Git Bash.
 
-   ```bash
-   ./scripts/check-env.sh
-   ```
-
-3. Install dependencies and start the app:
+1. Install dependencies and check your environment.
 
    ```bash
    npm install
-   npm run sandbox -- --identifier <yourname>   # terminal 1: your personal backend
-   npm run dev                                  # terminal 2: frontend at http://localhost:5173
+   ./scripts/check-env.sh
    ```
+
+2. Add the team's Amazon Location key to `.env.local` in the repository root.
+
+   ```dotenv
+   VITE_LOCATION_API_KEY=your_map_key
+   ```
+
+3. Deploy your personal Amplify sandbox if you need a backend. This creates AWS resources and writes `amplify_outputs.json`, which the frontend imports. Replace `yourname` with your assigned sandbox identifier. Keep both configuration files out of Git.
+
+   ```bash
+   aws login --profile charted
+   npm run sandbox -- --identifier yourname --profile charted --once
+   ```
+
+4. Run `npm run dev` and open [localhost:5173](http://localhost:5173). Use the HTTPS deployment for GPS testing on a phone.
 
 | Script | What it does |
 |--------|--------------|
@@ -134,9 +157,9 @@ Four developers, four days, and one shared AWS account with $100 in credits.
 | | Developer | Responsibilities |
 |---|---|---|
 | 1 | **Rohith Singothu**, team lead ([@rohith-sin](https://github.com/rohith-sin)) | AWS infrastructure and deployment, backend architecture and database, authentication and authorization, GPS discovery verification, security and integration testing |
-| 2 | **Sachin** | Frontend development and UI/UX, shared design system and components, application layout and navigation, authentication and onboarding screens, GPS consent and tracking controls, discovery celebration animations |
-| 3 | **Jeevan** ([@jeevant08](https://github.com/jeevant08)) | Interactive MapLibre map, Amazon Location integration, mystery question-mark markers, Fog of War and colour reveal effects, live GPS visualization, destination catalogue and photographs, destination details |
-| 4 | **Devesh** ([@DEVOZZE](https://github.com/DEVOZZE)) | Digital travel passport, collectible destination stamps, achievements and badges, XP and level visualization, explorer profiles, state-wise exploration statistics, Charted Wrapped, friends and comparisons (if time permits) |
+| 2 | **Sachin** ([@SachinS66](https://github.com/SachinS66)) | Frontend development and UI/UX, shared design system and components, application layout and navigation, authentication and onboarding screens, GPS consent and tracking controls, discovery celebration animations |
+| 3 | **Jeevan** ([@jeevant08](https://github.com/jeevant08)) | Interactive MapLibre map, Amazon Location integration, attraction markers, search areas and regional progress, live GPS visualization, destination catalogue and photographs, destination details |
+| 4 | **Devesh** ([@DEVOZZE](https://github.com/DEVOZZE)) | Digital travel passport, collectible destination stamps, achievements and badges, XP and level visualization, explorer profiles, state-wise exploration statistics, Charted Wrapped |
 
 ## Documentation
 
@@ -144,7 +167,11 @@ Four developers, four days, and one shared AWS account with $100 in credits.
 |---|---|
 | [TASKS.md](TASKS.md) | Scope, schedule, file ownership, contracts and each developer's tasks (the source of truth) |
 | [docs/SETUP.md](docs/SETUP.md) | Tools, the shared AWS account, the `charted` profile, sandboxes and cost guardrails |
-| [docs/DESIGN.md](docs/DESIGN.md) | The vintage-atlas design system, with [seven reference mockups](docs/design-references/) |
+| [docs/DESIGN.md](docs/DESIGN.md) | Design guidance and the original atlas concept, with [seven reference mockups](docs/design-references/) |
 | [docs/HOSTING.md](docs/HOSTING.md) | Amplify Hosting for `main`: build, environment variables, setup, errors and costs |
+| [docs/DISTRICT-ATLAS.md](docs/DISTRICT-ATLAS.md) | Coimbatore pilot, coverage and coordinate sources |
 | [docs/TESTING.md](docs/TESTING.md) | Unit tests, CI, Playwright end-to-end tests and the backend smoke test |
 | [docs/prompts/](docs/prompts/README.md) | Claude Code prompts: [Rohith](docs/prompts/rohith-backend.md), [Sachin](docs/prompts/sachin-design.md), [Jeevan](docs/prompts/jeevan-maps.md), [Devesh](docs/prompts/devesh-progression.md) |
+
+<!-- -->
+<!-- -->

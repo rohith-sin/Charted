@@ -1,0 +1,18 @@
+/* Owned by Developer 2 (Sachin). Used by welcome, sign-in and onboarding. */
+/* ---------- The mountain behind welcome and sign-in ---------- */
+.welcome-backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #0c0d0e; }
+.welcome-backdrop img {
+  width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%;
+  animation: welcome-drift 26s var(--ease) both;
+}
+/* A grade that holds the type: dark at the foot, a breath of shade at the top. */
+.welcome-backdrop::after {
+  content: ''; position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgb(8 9 10 / 0.42), transparent 26%, transparent 46%, rgb(8 9 10 / 0.55) 72%, rgb(8 9 10 / 0.92)),
+    radial-gradient(ellipse 90% 60% at 50% 100%, rgb(8 9 10 / 0.5), transparent 70%);
+}
+.welcome-backdrop.is-quiet img { filter: blur(10px) brightness(0.8) saturate(1.1); transform: scale(1.08); animation: none; }
+.welcome-backdrop.is-quiet::after { background: linear-gradient(180deg, rgb(8 9 10 / 0.2), rgb(8 9 10 / 0.62)); }
+@keyframes welcome-drift { from { transform: scale(1.09); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .welcome-backdrop img { animation: none; } }

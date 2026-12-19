@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
@@ -15,7 +15,7 @@ function serviceWorker(): Plugin {
     enforce: 'post',
     generateBundle(_options, bundle) {
       const files = Object.keys(bundle)
-        .filter((f) => /\.(js|css)$/.test(f) || /-latin-(wght|opsz)-normal-.*\.woff2$/.test(f))
+        .filter((f) => /\.(js|css)$/.test(f) || /(-latin-(wght|opsz)-normal|Array-Regular|Tanker-Regular|RX100-Regular)-.*\.woff2$/.test(f))
         .sort()
         .map((f) => `/${f}`)
       const precache = ['/index.html', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', ...files]
@@ -29,7 +29,27 @@ function serviceWorker(): Plugin {
   }
 }
 
-// https://vite.dev/config/
+// Local copies are licensed for web embedding, not redistribution through Git.
+function chartedFonts(): Plugin {
+  const families = { Array: 'array', Tanker: 'tanker', RX100: 'rx-100' }
+  return {
+    name: 'charted-fonts',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        const tags = Object.entries(families).map(([family, slug]) => {
+          const path = 'src/styles/fontshare/' + family + '-Regular.woff2'
+          if (existsSync(path)) {
+            return `<style>@font-face{font-family:"${family}";src:url("/${path}") format("woff2");font-display:swap}</style>`
+          }
+          return `<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=${slug}@400&amp;display=swap">`
+        })
+        return html.replace('<!-- charted-fonts -->', tags.join('\n    '))
+      },
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), serviceWorker()],
+  plugins: [react(), chartedFonts(), serviceWorker()],
 })

@@ -1,17 +1,16 @@
+import { DISTRICT_ZOOM, STATE_ZOOM, type StateProgress } from './stateProgress'
 import { Sheet } from '../../components'
 import { milestones, palette, regionProgress, regionSites, districts } from '../../../shared/catalogue/atlas'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { STATES } from '../../../shared/catalogue/states'
-import { CATEGORIES, type MysteryMarker } from '../../../shared/types'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { MysteryMarker } from '../../../shared/types'
 import { distanceM } from '../../../shared/game/geo'
 import { formatDistance } from '../../lib/checkInMessages'
 import { useExploration } from '../../lib/useExploration'
-import { LOCATION_API_KEY } from '../../lib/config'
+import { LOCATION_API_KEY, mapStyleUrl } from '../../lib/config'
 import { useReadyPlayer } from '../../lib/usePlayer'
 import { DemoBanner, ExploreButton, Icon, RarityBadge, Snowfall, Starfield, categoryIcon } from '../../components'
-import { levelProgress, titleForLevel } from '../../../shared/game/xp'
 import { formatFullDate } from '../passport/StampArt'
-import { explorationPercent, matches, previewCards, progress, stateName, type Filter, type Place } from './progress'
+import { CATEGORY_LABEL, explorationPercent, matches, progress, stateName, type Filter, type Place } from './progress'
 import { DestinationSheet } from './DestinationSheet'
 import { WinterBanner } from './WinterBanner'
 import { MapSkeleton } from './MapSkeleton'
@@ -19,20 +18,47 @@ import { ADVENTURE_BADGES, adventureBadges, badgeLine } from './adventure'
 import type { AdventureTag } from '../../../shared/types'
 import type { Camera } from './MapCanvas'
 import { useFullscreen } from './useFullscreen'
+import { ExploreSheet, type SheetSnap } from './ExploreSheet'
+import { ExploreFilters } from './ExploreFilters'
+import { qualityFor, useMapQuality } from './quality'
 import './map.css'
 
-const MapCanvas = lazy(() => import('./MapCanvas'))
-const categories = {
-  HERITAGE: 'Heritage',
-  MOUNTAIN: 'Peaks',
-  COAST: 'Coast',
-  SPIRITUAL: 'Spiritual',
-  CITY: 'City',
-  WILDLIFE: 'Wildlife',
+// Open the connection to Amazon Location while the map code downloads, so the style and first
+// tiles don't wait for a TLS handshake after it.
+if (LOCATION_API_KEY && typeof document !== 'undefined') {
+  const host = new URL(mapStyleUrl()).origin
+  if (!document.head.querySelector(`link[rel="preconnect"][href="${host}"]`)) {
+    const link = document.createElement('link')
+    link.rel = 'preconnect'
+    link.href = host
+    link.crossOrigin = 'anonymous'
+    document.head.append(link)
+  }
 }
-const filters: Filter[] = ['All', 'Visited', 'Undiscovered']
+
+const MapCanvas = lazy(() => import('./MapCanvas'))
+const shortDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' })
+const formatShortDate = (iso: string) => shortDate.format(new Date(iso))
+
+/** True while a media query matches (the Explore layout changes at 900 px). */
+function useMedia(query: string) {
+  const [on, setOn] = useState(() => typeof matchMedia === 'function' && matchMedia(query).matches)
+  useEffect(() => {
+    const m = matchMedia(query)
+    const change = () => setOn(m.matches)
+    change()
+    m.addEventListener('change', change)
+    return () => m.removeEventListener('change', change)
+  }, [query])
+  return on
+}
 
 /**
+ * The Explore tab, map first: the globe fills the screen; search and one Filters button float over
+ * it; nearby places, progress and recent discoveries live in a sheet (a draggable bottom sheet on
+ * phones, a floating panel from 900 px). Detailed statistics live on Profile; collected places on
+ * Discoveries and Passport. "View all" (or no map) shows every matching place as a list.
+ *
  * The Explore tab. AppShell keeps it mounted after the first visit (hidden on other tabs), so
  * the MapLibre map, its style and tiles survive tab switches; `active` is false while hidden.
  */
@@ -42,7 +68,14 @@ export default function MapPage({ active = true }: { active?: boolean }) {
   const ex = useExploration()
   const [area, setArea] = useState<{ id: string; name: string }>()
   const visited = new Set(map.discovered.map((p) => p.id))
+  const [stateCoverage, setStateCoverage] = useState<StateProgress>()
+  const [zoom, setZoom] = useState(0)
   const pilot = districts[0]
+  const statePercent = stateCoverage?.percent == null ? null : Number(stateCoverage.percent.toFixed(2))
+  const legendTitle = zoom >= DISTRICT_ZOOM ? 'District · attractions visited'
+    : stateCoverage && statePercent !== null
+      ? `Tamil Nadu · ${stateCoverage.count}/${stateCoverage.total} districts visited · ${statePercent}%`
+      : 'State · districts visited'
   const current = regionProgress(area?.id ?? '', visited)
   const discovery = ex.discoveries[0]
   // Places discovered while this page is mounted, waiting for the map to clear their fog. The ids
@@ -69,6 +102,9 @@ export default function MapPage({ active = true }: { active?: boolean }) {
   const [list, setList] = useState(false)
   const [failed, setFailed] = useState(false)
   const [selected, setSelected] = useState<string>()
+  const desktop = useMedia('(min-width: 900px)')
+  const [snap, setSnap] = useState<SheetSnap>('peek')
+  const [legendOpen, setLegendOpen] = useState(false)
   const stageRef = useRef<HTMLDivElement>(null)
   const fullscreen = useFullscreen(stageRef)
   const exitFullscreen = fullscreen.exit
@@ -89,16 +125,10 @@ export default function MapPage({ active = true }: { active?: boolean }) {
   )
   const results = pins.filter((d) => !scope || d.stateCode === scope)
 
-  const cards = showList ? results : previewCards(results, 4)
   // One count for the map pill and the panel heading, so their percentages always agree.
   const found = group?.count ?? map.discovered.length
   const total = group?.total ?? stats.total
   const percent = explorationPercent(found, total)
-  // The stats strip: always every destination, from the player's own map, badges and XP. The same
-  // map.discovered and stateTotals that applyDiscovery() updates, so it moves the moment a place unlocks.
-  const badges = map.achievements.filter((a) => a.unlocked).length
-  const destinationsPercent = explorationPercent(map.discovered.length, stats.total)
-  const lvl = levelProgress(player.profile.xp)
 
   function focusState(code: string) {
     setState(code)
@@ -116,21 +146,75 @@ export default function MapPage({ active = true }: { active?: boolean }) {
     setRegion('')
     setCamera({ world: true })
   }
-  function select(d: MysteryMarker) {
+  // Stable, so the memoised map isn't re-rendered by unrelated page state (typing, the sheet).
+  const select = useCallback((d: MysteryMarker) => {
     setSelected(d.markerId)
     setCamera({ place: d })
+  }, [])
+  const openDistrict = useCallback((id: string, name: string) => setArea({ id, name }), [])
+  const mapFailed = useCallback(() => setFailed(true), [])
+  const revealed = useCallback((id: string) => setReveals((r) => r.filter((x) => x !== id)), [])
+  const quality = qualityFor(useMapQuality())
+  // The nav floats over the map too: tell it to drop its blur while the globe is on screen.
+  const solidChrome = active && !list && canMap && !quality.animate
+  useEffect(() => {
+    if (!solidChrome) return
+    document.documentElement.dataset.solidChrome = ''
+    return () => void delete document.documentElement.dataset.solidChrome
+  }, [solidChrome])
+  // Shared by the sheet's rows and the full list.
+  const row = (d: Place, note?: string) => {
+    const stamped = 'name' in d
+    const kind = stamped ? d.category : d.kind
+    return (
+      <li key={d.markerId}>
+        <button type="button" className="ex-row" onClick={() => { select(d); if (!desktop) setSnap('peek') }}>
+          <span className={'ex-row-thumb' + (stamped ? ' is-stamped' : '')}>
+            <Icon name={kind ? categoryIcon(kind) : 'compass'} size={20} />
+            {stamped && d.image && (
+              <img src={d.image.url} alt="" loading="lazy" onLoad={(e) => e.currentTarget.classList.add('is-loaded')}
+                onError={(e) => { e.currentTarget.hidden = true }} />
+            )}
+          </span>
+          <span className="ex-row-text">
+            <strong>{stamped ? d.name : (d.label ?? 'Search area')}</strong>
+            <small>{stateName(d.stateCode)}{kind && ' · ' + CATEGORY_LABEL[kind]}{!stamped && ' · not yet discovered'}</small>
+          </span>
+          {note && <span className="ex-row-note num">{note}</span>}
+        </button>
+      </li>
+    )
   }
+  const stamps = results.filter((d): d is Extract<Place, { name: string }> => 'name' in d)
+  const recent = [...stamps].sort((a, b) => b.visitedAt.localeCompare(a.visitedAt)).slice(0, 3)
+  const nearby = position
+    ? [...results].map((d) => ({ d, m: distanceM(position.lat, position.lng, d.lat, d.lng) })).sort((a, b) => a.m - b.m).slice(0, 5)
+    : results.filter((d) => !('name' in d)).slice(0, 4).map((d) => ({ d, m: undefined as number | undefined }))
+  const session = (ex.status !== 'idle' || ex.error || ex.notice) && (
+    <div className="ex-session" role="status">
+      {ex.status !== 'idle' && (
+        <span className="ex-session-live">
+          <i aria-hidden="true" />
+          {ex.status === 'starting' ? 'Locating…' : 'Exploring'}
+          {ex.inSearchArea
+            ? ' · in a search area'
+            : ex.nearestMysteryM != null && ' · nearest search area ' + formatDistance(ex.nearestMysteryM)}
+          {ex.verifying && ' · verifying…'}
+        </span>
+      )}
+      {(ex.error ?? ex.notice) && <span className="ex-session-note">{ex.error ?? ex.notice}</span>}
+    </div>
+  )
+  const go = <div className="ex-go"><ExploreButton /></div>
+  const noMatch = <p className="ex-empty">No places match. <button type="button" className="ex-link" onClick={reset}>Clear filters</button></p>
+
   return (
-    <main className="atlas">
-      {player.profile.isDemo && <DemoBanner />}
-      <header>
-        <div className="atlas-brand">
-          <img src="/favicon.svg" alt="" width={32} height={32} />
-          <span>Charted</span>
-          <small>Explore India for real</small>
-        </div>
-        <div className="atlas-bar">
-          <div className="atlas-search">
+    <main className={'explore' + (showList ? ' is-list' : '')} data-sheet={snap} data-quality={quality.level}>
+      <div className="ex-top">
+        {player.profile.isDemo && <DemoBanner />}
+        <div className="ex-bar">
+          <img className="ex-brand" src="/brand/star-192.webp" alt="Charted" width={34} height={34} />
+          <div className="ex-search">
             <Icon name="search" size={18} />
             <input
               type="search"
@@ -142,131 +226,51 @@ export default function MapPage({ active = true }: { active?: boolean }) {
                 if (state) focusState('')
               }}
             />
-          </div>
-          <div className="atlas-tools">
-            <select
-              aria-label="Focus state or union territory"
-              value={scope}
-              onChange={(e) => {
-                setQuery('')
-                focusState(e.target.value)
-              }}
-            >
-              <option value="">All India</option>
-              {STATES.filter((s) => stats.states.has(s.code)).map((s) => (
-                <option key={s.code} value={s.code}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Visit status"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value as Filter)}
-            >
-              {filters.map((f) => (
-                <option key={f}>{f}</option>
-              ))}
-            </select>
-          </div>
-          <div className="atlas-go">
-            <ExploreButton />
+            <ExploreFilters
+              scope={scope}
+              stateCodes={new Set(stats.states.keys())}
+              onState={(code) => { setQuery(''); focusState(code) }}
+              filter={filter}
+              onFilter={setFilter}
+              category={category}
+              onCategory={setCategory}
+              onClear={reset}
+            />
           </div>
         </div>
-        <div className="atlas-chips">
-          {CATEGORIES.map((c) => (
-            <button
-              key={c}
-              aria-pressed={category === c}
-              onClick={() => setCategory(category === c ? '' : c)}
-            >
-              <Icon name={categoryIcon(c)} size={18} /> {categories[c]}
-            </button>
-          ))}
-        </div>
-        {(ex.status !== 'idle' || ex.error || ex.notice) && (
-          <div className="atlas-session">
-            {ex.status !== 'idle' && (
-              <span role="status">
-                {ex.status === 'starting' ? 'Locating…' : 'Exploring'}
-                {ex.inSearchArea
-                  ? ' · in a search area'
-                  : ex.nearestMysteryM != null && ' · nearest search area ' + formatDistance(ex.nearestMysteryM)}
-                {ex.verifying && ' · verifying…'}
-              </span>
-            )}
-            {(ex.error ?? ex.notice) && <p role="status">{ex.error ?? ex.notice}</p>}
-          </div>
-        )}
-      </header>
-      <dl className="atlas-stats" aria-label="Your progress across India">
-        <div>
-          <dt>Discoveries</dt>
-          <dd>
-            <strong className="num">{map.discovered.length}</strong> <span>of {stats.total}</span>
-          </dd>
-        </div>
-        <div>
-          <dt>Badges</dt>
-          <dd>
-            <strong className="num">{badges}</strong> <span>of {map.achievements.length}</span>
-          </dd>
-        </div>
-        <div>
-          <dt>Explored</dt>
-          <dd>
-            <strong className="num">{destinationsPercent}%</strong> <span>of destinations</span>
-          </dd>
-        </div>
-        <div>
-          <dt>Level</dt>
-          <dd>
-            <strong className="num">{lvl.level}</strong> <span>{titleForLevel(lvl.level)}</span>
-          </dd>
-          <progress
-            value={lvl.into}
-            max={lvl.needed}
-            aria-label={`${lvl.into} of ${lvl.needed} XP to level ${lvl.level + 1}`}
-          />
-        </div>
-      </dl>
-      {!canMap && (
-        <div className="atlas-notice" role="status">
-          {!navigator.onLine
-            ? 'Offline. Showing saved progress.'
-            : failed
-              ? 'Map unavailable. Explore the list or '
-              : 'Map key missing. Explore destinations in the list.'}
-          {failed && <button onClick={() => setFailed(false)}>Retry map</button>}
-        </div>
-      )}
-      {!showList && (
-        <div ref={stageRef} className={'atlas-stage' + (fullscreen.active ? ' is-fullscreen' : '')}>
-          <Starfield />
+        {session}
+      </div>
+
+      {/* Kept mounted (hidden) under the list, so "Back to map" reuses the same MapLibre map. */}
+      {canMap && (
+        <div ref={stageRef} className={'ex-stage' + (fullscreen.active ? ' is-fullscreen' : '')} hidden={list}>
+          {/* A still sky on phones: the stars are painted once; only desktops twinkle and snow. */}
+          <Starfield twinkles={quality.animate ? 14 : 0} />
           <Suspense fallback={<MapSkeleton />}>
             <MapCanvas
               places={pins}
               game={map}
-              onDistrict={(id, name) => setArea({ id, name })}
+              onZoom={setZoom}
+              onStateProgress={setStateCoverage}
+              onDistrict={openDistrict}
               position={position}
               selected={selected}
               camera={camera}
               onSelect={select}
-              onFailure={() => setFailed(true)}
+              onFailure={mapFailed}
               onRegion={setRegion}
-              active={active}
+              active={active && !list}
               reveal={reveal}
-              onRevealed={(id) => setReveals((r) => r.filter((x) => x !== id))}
+              onRevealed={revealed}
             />
           </Suspense>
-          {active && <Snowfall flakes={16} className="atlas-snow" />}
-          <div className="atlas-crumbs">
-            <button className="atlas-world" onClick={showWorld}>
-              World
-            </button>
+          {active && !list && quality.animate && <Snowfall flakes={16} className="atlas-snow" />}
+          <div className="ex-crumbs">
+            <button type="button" onClick={showWorld}>World</button>
             <button
-              className="atlas-where"
-              aria-label={`${scope ? stateName(scope) : 'India'}: ${percent}% discovered. Explore Coimbatore district`}
+              type="button"
+              className="ex-where"
+              aria-label={`${scope ? stateName(scope) : 'India'}: ${percent}% of destinations discovered. Explore Coimbatore district`}
               onClick={() => {
                 setList(false)
                 setState('')
@@ -274,101 +278,166 @@ export default function MapPage({ active = true }: { active?: boolean }) {
                 setArea(pilot)
               }}
             >
-              {scope ? stateName(scope) : 'India'} <span className="num">{percent}%</span> · Coimbatore ↗
+              {scope ? stateName(scope) : 'India'}
+              <span className="ex-meter" aria-hidden="true"><i style={{ width: `${percent}%` }} /></span>
+              <span className="num">{percent}%</span>
+              <span className="ex-where-more">Coimbatore ↗</span>
             </button>
           </div>
-          <div className="atlas-legend" aria-label="District progress">
-            {palette.map((c, i) => (
-              <span key={c} style={{ borderColor: c }}>
-                {['0', '1-19', '20-39', '40-59', '60-79', '80-99', '100%'][i]}
-              </span>
-            ))}
-            <span style={{ borderColor: '#B9B3A7' }}>No data</span>
-          </div>
-          <button
-            type="button"
-            className="atlas-fullscreen"
-            onClick={fullscreen.toggle}
-            aria-label={fullscreen.active ? 'Exit fullscreen' : 'Enter fullscreen'}
-            data-tip={fullscreen.active ? 'Exit fullscreen' : 'Enter fullscreen'}
-          >
-            <Icon name={fullscreen.active ? 'shrink' : 'expand'} size={18} />
-          </button>
-          {position && (
+          <div className="ex-controls">
+            {position && (
+              <button
+                type="button"
+                className="ex-ctl"
+                onClick={() => {
+                  reset()
+                  setCamera({ position: [position.lng, position.lat] })
+                }}
+              >
+                <Icon name="locate" size={20} label="Near me" />
+              </button>
+            )}
+            {zoom >= STATE_ZOOM && (
+              <button
+                type="button"
+                className={'ex-ctl' + (legendOpen ? ' is-on' : '')}
+                aria-expanded={legendOpen}
+                aria-controls="ex-legend"
+                onClick={() => setLegendOpen(!legendOpen)}
+              >
+                <Icon name="layers" size={20} label={legendOpen ? 'Hide map key' : 'Show map key'} />
+              </button>
+            )}
             <button
-              className="atlas-near"
-              onClick={() => {
-                reset()
-                setCamera({ position: [position.lng, position.lat] })
-              }}
+              type="button"
+              className="ex-ctl"
+              onClick={fullscreen.toggle}
+              aria-label={fullscreen.active ? 'Exit fullscreen' : 'Enter fullscreen'}
+              title={fullscreen.active ? 'Exit fullscreen' : 'Enter fullscreen'}
             >
-              <Icon name="locate" label="Near me" />
+              <Icon name={fullscreen.active ? 'shrink' : 'expand'} size={20} />
             </button>
+          </div>
+          {zoom >= STATE_ZOOM && legendOpen && (
+            <div className="ex-legend" id="ex-legend" aria-label="Exploration progress key">
+              <strong>{legendTitle}</strong>
+              <div>
+                {palette.map((c, i) => (
+                  <span key={c} style={{ borderColor: c }}>
+                    {['0', '1-19', '20-39', '40-59', '60-79', '80-99', '100%'][i]}
+                  </span>
+                ))}
+                {zoom >= DISTRICT_ZOOM && <span style={{ borderColor: '#B9B3A7' }}>No data</span>}
+              </div>
+            </div>
           )}
+          {desktop && go}
         </div>
       )}
-      <section className={'atlas-panel' + (showList ? ' full' : '')} aria-label="Discoveries">
-        {canMap && (
-          <button className="atlas-expand" aria-expanded={showList} onClick={() => setList(!list)}>
-            {showList ? 'Map' : 'View all'}
+
+      {!showList && (
+        <ExploreSheet
+          snap={snap}
+          onSnap={setSnap}
+          desktop={desktop}
+          title={position ? 'Near you' : 'Places'}
+          summary={
+            <>
+              <span className="num">{found}</span> of <span className="num">{total}</span> found
+              {scope ? ' in ' + stateName(scope) : ` · ${stats.charted} ${stats.charted === 1 ? 'state' : 'states'} charted`}
+            </>
+          }
+          above={go}
+        >
+          {snap === 'full' && !desktop && go}
+          <h2 className="ex-h">{position ? 'Closest to you' : 'Places to find'}</h2>
+          {nearby.length ? (
+            <ul className="ex-list">{nearby.map(({ d, m }) => row(d, m === undefined ? undefined : formatDistance(m)))}</ul>
+          ) : noMatch}
+          {!position && <p className="ex-hint">Tap Explore to sort places by distance from you.</p>}
+          <h2 className="ex-h">Recent discoveries</h2>
+          {recent.length ? (
+            <ul className="ex-list">{recent.map((d) => row(d, formatShortDate(d.visitedAt)))}</ul>
+          ) : (
+            <p className="ex-hint">Your first discovery will appear here.</p>
+          )}
+          <WinterBanner charted={adventures} />
+          <button type="button" className="ex-all" onClick={() => setList(true)}>
+            View all {results.length} places <Icon name="chevron" size={16} />
           </button>
-        )}
-        <h1>
-          {scope
-            ? stateName(scope)
-            : stats.charted + (stats.charted === 1 ? ' state or UT charted' : ' states and UTs charted')}
-        </h1>
-        <p>
-          {found} of {total} destinations discovered · {percent}% complete
-        </p>
-        <WinterBanner charted={adventures} />
-        <div className="atlas-cards">
-          {cards.map((d) => {
-            const stamped = 'name' in d
-            const kind = stamped ? d.category : d.kind
-            return (
-              <button key={d.markerId} className="atlas-card" onClick={() => select(d)}>
-                <span className="atlas-card-thumb">
-                  {/* The icon sits under the photo, so a photo that fails to load leaves the icon. */}
-                  <Icon name={kind ? categoryIcon(kind) : 'compass'} size={30} />
-                  {stamped && d.image && (
-                    <img
-                      src={d.image.url}
-                      alt=""
-                      loading="lazy"
-                      onLoad={(e) => e.currentTarget.classList.add('is-loaded')}
-                      onError={(e) => {
-                        e.currentTarget.hidden = true
-                      }}
-                    />
-                  )}
-                  <span className={'atlas-card-badge' + (stamped ? ' stamped' : '')}>
-                    {stamped ? <Icon name="check" size={14} label="Discovered" /> : <span aria-label="Not yet discovered">?</span>}
-                  </span>
-                </span>
-                <span className="atlas-card-body">
-                  <strong>{stamped ? d.name : (d.label ?? 'Search area')}</strong>
-                  <small>
-                    {stateName(d.stateCode)}
-                    {kind && ' · ' + categories[kind]}
-                  </small>
-                  {stamped && <TrekLine tags={adventureBadges(d)} />}
-                  {stamped ? (
-                    <span className="atlas-card-meta">
-                      <RarityBadge rarity={d.rarity} />
-                      {d.xpAwarded > 0 && <span className="num">+{d.xpAwarded} XP</span>}
-                      <time dateTime={d.visitedAt}>{formatFullDate(d.visitedAt)}</time>
-                    </span>
-                  ) : (
-                    <span className="atlas-card-meta">Not yet discovered</span>
-                  )}
-                </span>
+        </ExploreSheet>
+      )}
+
+      {showList && (
+        <section className="ex-page" aria-label="All places">
+          {!canMap && (
+            <p className="ex-notice" role="status">
+              {!navigator.onLine
+                ? 'Offline. Showing saved progress.'
+                : failed
+                  ? 'Map unavailable. Explore the list or '
+                  : 'Map key missing. Explore destinations in the list.'}
+              {failed && <button type="button" className="ex-link" onClick={() => setFailed(false)}>Retry map</button>}
+            </p>
+          )}
+          <div className="ex-page-head">
+            <div>
+              <h1>
+                {scope
+                  ? stateName(scope)
+                  : stats.charted + (stats.charted === 1 ? ' state or UT charted' : ' states and UTs charted')}
+              </h1>
+              <p>{found} of {total} destinations discovered · {percent}% complete</p>
+            </div>
+            {canMap && (
+              <button type="button" className="ex-back" onClick={() => setList(false)}>
+                <Icon name="map" size={18} /> Back to map
               </button>
-            )
-          })}
-          {!cards.length && <button onClick={reset}>No matches · Clear filters</button>}
-        </div>
-      </section>
+            )}
+          </div>
+          {!canMap && go}
+          <WinterBanner charted={adventures} />
+          {results.length ? (
+            <ul className="ex-grid">
+              {results.map((d) => {
+                const stamped = 'name' in d
+                const kind = stamped ? d.category : d.kind
+                return (
+                  <li key={d.markerId}>
+                    <button type="button" className="ex-card" onClick={() => select(d)}>
+                      <span className="ex-card-thumb">
+                        <Icon name={kind ? categoryIcon(kind) : 'compass'} size={28} />
+                        {stamped && d.image && (
+                          <img src={d.image.url} alt="" loading="lazy" onLoad={(e) => e.currentTarget.classList.add('is-loaded')}
+                            onError={(e) => { e.currentTarget.hidden = true }} />
+                        )}
+                        <span className={'ex-card-badge' + (stamped ? ' is-stamped' : '')}>
+                          {stamped ? <Icon name="check" size={14} label="Discovered" /> : <span aria-label="Not yet discovered">?</span>}
+                        </span>
+                      </span>
+                      <span className="ex-card-body">
+                        <strong>{stamped ? d.name : (d.label ?? 'Search area')}</strong>
+                        <small>{stateName(d.stateCode)}{kind && ' · ' + CATEGORY_LABEL[kind]}</small>
+                        {stamped && <TrekLine tags={adventureBadges(d)} />}
+                        {stamped ? (
+                          <span className="ex-card-meta">
+                            <RarityBadge rarity={d.rarity} />
+                            {d.xpAwarded > 0 && <span className="num">+{d.xpAwarded} XP</span>}
+                            <time dateTime={d.visitedAt}>{formatFullDate(d.visitedAt)}</time>
+                          </span>
+                        ) : (
+                          <span className="ex-card-meta">Not yet discovered</span>
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : noMatch}
+        </section>
+      )}
+
       <Sheet title={area?.name ?? ''} open={active && !!area && !discovery} onClose={() => setArea(undefined)}>
         <section className="district-info">
           <small>Tamil Nadu · India</small>
@@ -379,7 +448,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
               <h2>
                 {current.percent.toFixed(2)}% · {current.count} of {current.total} visited
               </h2>
-              <progress value={current.count} max={current.total} />
+              <progress style={{accentColor:current.color ?? undefined}} value={current.count} max={current.total} />
               {regionSites(area!.id).map((a) => (
                 <article key={a.id}>
                   <div>
@@ -436,7 +505,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
 function TrekLine({ tags }: { tags: AdventureTag[] }) {
   if (!tags.length) return null
   return (
-    <em className="atlas-card-trek" title={badgeLine(tags)}>
+    <em className="ex-card-trek" title={badgeLine(tags)}>
       <Icon name="mountain" size={14} /> {ADVENTURE_BADGES[tags[0]].label}
     </em>
   )

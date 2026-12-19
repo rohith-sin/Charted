@@ -9,6 +9,8 @@ import { DemoBanner } from '../../components/RarityBadge'
 import { saveProfile, type SaveProfileError } from '../../lib/api'
 import { useReadyPlayer } from '../../lib/usePlayer'
 import { PatchSvg } from '../achievements/PatchArt'
+import '../passport/passport.css'
+import { StaticStampTile } from '../passport/StampArt'
 import { XpProgressBar } from '../rewards/XpLevel'
 import { BadgeShowcase, ProfileHeader, ProfileStats } from './ProfileParts'
 import { pickShowcase, sortBadges } from './profileLogic'
@@ -42,6 +44,11 @@ export default function MePage() {
   const badges = sortBadges(map.achievements.filter((a) => a.unlocked))
   const showcase = pickShowcase(badges, profile.showcaseIds)
   const avatarBadge = badges.find((b) => b.id === profile.avatarBadgeId) ?? null
+  const recent = [...map.discovered].sort((a, b) => b.visitedAt.localeCompare(a.visitedAt)).slice(0, 3)
+  const stateCounts = new Map<string, number>()
+  for (const d of map.discovered) stateCounts.set(d.stateCode, (stateCounts.get(d.stateCode) ?? 0) + 1)
+  const visitedStates = [...stateCounts.entries()].sort((a, b) => b[1] - a[1])
+
   const homeStateName = profile.homeState ? STATE_BY_CODE.get(profile.homeState)?.name ?? profile.homeState : null
   const profileUrl = `${window.location.origin}/u/${profile.handle}`
 
@@ -143,7 +150,7 @@ export default function MePage() {
     // Phones get the system share sheet; desktops get the link on the clipboard.
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
       try {
-        await navigator.share({ title: `${profile.displayName} on Charted`, url: profileUrl })
+        await navigator.share({ title: `${profile.displayName} on Charted`, text: 'See my travel passport on Charted', url: profileUrl })
         return
       } catch (err) {
         if ((err as DOMException)?.name === 'AbortError') return
@@ -220,6 +227,37 @@ export default function MePage() {
           showAllLink
           emptyText="Discover your first destination on the map to earn your first embroidered patch."
         />
+
+        {visitedStates.length > 0 && (
+          <section aria-label="States and union territories explored">
+            <div className="c4-section-head">
+              <h2>States &amp; UTs Explored</h2>
+              <span className="c4-section-count">{visitedStates.length} / {STATES.length}</span>
+            </div>
+            <ul className="c4-public-states">
+              {visitedStates.map(([code, count]) => (
+                <li key={code} className="c4-state-chip">
+                  <span>{STATE_BY_CODE.get(code)?.name ?? code}</span>
+                  <span className="c4-state-chip__count">{count}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {recent.length > 0 && (
+          <section aria-label="Recent discoveries">
+            <div className="c4-section-head">
+              <h2>Recent Discoveries</h2>
+              <Link className="c4-section-link" to="/passport">All stamps</Link>
+            </div>
+            <div className="c4-stamp-grid c4-stamp-grid--row">
+              {recent.map((place) => (
+                <StaticStampTile key={place.id} stamp={{ ...place, destinationId: place.id }} />
+              ))}
+            </div>
+          </section>
+        )}
 
         <nav className="c4-action-list" aria-label="Profile actions">
           <Link className="c4-action-row" to="/passport">

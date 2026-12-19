@@ -29,3 +29,25 @@
 .onboard-location ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font: var(--text-small); color: var(--ink); }
 
 .onboard-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+
+/* ---------- Liquid Glass: the form is a pane over the blurred mountain ---------- */
+.x-ui.onboard { position: relative; isolation: isolate; max-width: none; display: grid; justify-items: center; align-content: start; }
+.x-ui.onboard > :not(.welcome-backdrop) { position: relative; z-index: 1; width: 100%; max-width: 480px; }
+.x-ui .onboard-progress { display: flex; justify-content: center; margin-bottom: 20px; }
+.x-ui .onboard-dots span { width: 36px; }
+.x-ui .onboard-dots span.on { background: var(--lg-progress); box-shadow: 0 0 10px rgb(214 180 122 / 0.4); }
+.x-ui .onboard-form {
+  padding: clamp(22px, 5vw, 34px); border-radius: var(--radius-lg);
+  background: var(--lg-glass-strong) var(--lg-sheen); border: 1px solid var(--lg-edge);
+  -webkit-backdrop-filter: var(--lg-blur); backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-lift);
+}
+.x-ui .onboard-form h1 { font: 400 clamp(30px, 7vw, 40px)/1.1 var(--font-display); }
+.x-ui .onboard-lede { color: var(--lg-ink-2); }
+.x-ui .onboard-toggle { background: rgb(0 0 0 / 0.2); border-color: rgb(255 255 255 / 0.12); border-radius: var(--radius-sm); }
+.x-ui .onboard-toggle input { accent-color: var(--lg-gold); }
+.x-ui .onboard-location { background: rgb(214 180 122 / 0.07); border-color: rgb(214 180 122 / 0.28); }
+.x-ui .onboard-location h2 { font-family: var(--font-display); font-weight: 500; }
+.x-ui .onboard-location h2 .icon { color: var(--lg-gold-ink); }
+.x-ui .onboard-location ul { color: var(--lg-ink-2); }
+.x-ui .onboard-location strong { color: var(--lg-ink); }

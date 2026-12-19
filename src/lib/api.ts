@@ -1,6 +1,7 @@
 import { generateClient } from 'aws-amplify/data'
 import type { Schema } from '../../amplify/data/resource'
 import type { Bbox, CheckInInput, CheckInResult, GameMap, PositionInput, PublicProfile, Stamp } from '../../shared/types'
+import { normalizeMap } from './gameMap'
 
 // The only module that talks to the backend. Owned by Developer 1. Screens import these
 // functions; they never call generateClient themselves.
@@ -44,8 +45,6 @@ export interface PlayerData {
   achievementIds: string[]
 }
 
-const EMPTY_MAP: GameMap = { mysteries: [], discovered: [], achievements: [], revealRadiusM: 0, stateTotals: [], scoped: false }
-
 /**
  * Everything about the signed-in user, in two parallel reads. profile is null before onboarding.
  * Pass a bbox to receive only the "?" markers around it (stateTotals still cover everything).
@@ -64,7 +63,7 @@ export async function loadPlayer(userId: string, opts: { bbox?: Bbox } = {}): Pr
         showcaseIds: (p.data.showcaseIds ?? []).filter((id): id is string => !!id),
       }
     : null
-  const map = (m.data ?? EMPTY_MAP) as GameMap
+  const map = normalizeMap(m.data)
   const stamps: Stamp[] = map.discovered.map((d) => ({
     destinationId: d.id, stateCode: d.stateCode, category: d.category, rarity: d.rarity,
     visitedAt: d.visitedAt, xpAwarded: d.xpAwarded, source: d.source,

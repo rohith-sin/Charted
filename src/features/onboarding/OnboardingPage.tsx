@@ -4,6 +4,7 @@ import { STATES } from '../../../shared/catalogue/states'
 import { Button, Card, Icon } from '../../components'
 import { saveProfile, type SaveProfileError } from '../../lib/api'
 import { usePlayer } from '../../lib/usePlayer'
+import { WelcomeBackdrop } from '../welcome/WelcomeBackdrop'
 import './onboarding.css'
 
 // Owned by Developer 2 (Sachin). Two steps:
@@ -72,6 +73,7 @@ export default function OnboardingPage() {
 
   return (
     <main className="onboard x-ui">
+      <WelcomeBackdrop quiet />
       <p className="onboard-progress">
         <span className="visually-hidden">Step {step} of 2</span>
         <span className="onboard-dots" aria-hidden="true">
@@ -128,7 +130,7 @@ export default function OnboardingPage() {
           <Card variant="featured" className="onboard-location">
             <h2><Icon name="locate" size={20} />How location works</h2>
             <ul>
-              <li>Charted only checks your location while you have <strong>Start exploring</strong> on, and only while the app is open.</li>
+              <li>Charted only checks your location after you tap <strong>Explore</strong> and while the app is open.</li>
               <li>Your position is checked against hidden places to see if you're close to one. It's never stored or shown to anyone.</li>
               <li>You can stop exploring any time with one tap.</li>
             </ul>

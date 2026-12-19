@@ -1,4 +1,4 @@
-/* Self-hosted variable fonts (OFL), bundled by Vite into /assets. Only the subsets a page uses
+/* Fallback variable fonts (OFL), bundled by Vite into /assets. Only the subsets a page uses
    are downloaded (unicode-range), and the service worker precaches the Latin ones. */
 @import '@fontsource-variable/source-serif-4/opsz.css';
 @import '@fontsource-variable/inter/wght.css';
@@ -58,9 +58,10 @@
   --marker-mystery: var(--terracotta);
   --you: #2f5d62;
 
-  /* Type: serif headings, sans UI */
-  --font-display: 'Source Serif 4 Variable', 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
-  --font-body: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  /* Type: Tanker headings, RX100 body, Array exploration action */
+  --font-display: 'Tanker', 'Source Serif 4 Variable', 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+  --font-explore: 'Array', monospace;
+  --font-body: 'RX100', 'Inter Variable', 'Inter', system-ui, sans-serif;
   --text-display: 700 34px/40px var(--font-display);
   --text-h2: 600 26px/32px var(--font-display);
   --text-h3: 600 20px/26px var(--font-display);

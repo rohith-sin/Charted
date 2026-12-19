@@ -314,7 +314,7 @@ Reference: `achievements.jpg`. Route `/achievements`.
   - **Wrapped banner:** a forest-green topo banner, "Charted Wrapped 2026", with a **View Recap** button.
   - **Stats card:** Places · States · Badges, without a state-filled map (see What not to copy).
   - **Achievement Showcase:** up to 3 patches.
-  - **Avatar:** initials, or an unlocked badge the player picks (also shown in the top bar).
+  - **Avatar:** initials, or an unlocked badge the player picks.
   - **Showcase:** up to 3 badges the player pins, in their order; with none pinned, the rarest.
   - **Wrapped banner before the first discovery:** a dashed, locked version ("Unlocks after your first discovery") linking to Explore.
   - **Rows:** Digital Travel Passport · N stamps; Passport Visibility (a one-tap switch that saves at once); Share Explorer Profile (the system share sheet on phones, copy link on desktop; while private it offers to make the passport public); Preview Public Passport. Sign out is a quiet text link below the rows.
