@@ -2,18 +2,34 @@ import { expect, test } from '@playwright/test'
 
 // Signed-out app shell: works against a build with stub Amplify outputs (no backend calls).
 
-test('a signed-out visitor lands on the welcome screen, and its links lead to sign up and sign in', async ({ page }) => {
+test('a signed-out visitor sees the four welcome slides, then sign up and sign in', async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveURL(/\/welcome$/)
-  // The landing screen is a mountain backdrop, the star, "Explore" and two ways in; no buttons.
   await expect(page.locator('main.welcome')).toBeVisible()
+  // Slides 1–3 introduce the app; Next (or the arrow keys) steps through them.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/explore the world/i)
+  await page.getByRole('button', { name: /next slide/i }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/discover the unknown/i)
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/your journey, collected/i)
+  await page.getByRole('button', { name: /next slide/i }).click()
+  // Slide 4 is the mountain, the star, "Explore" and the two ways in.
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Explore')
-  await expect(page.getByRole('button')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /next slide/i })).toHaveCount(0)
   await expect(page.getByRole('link')).toHaveCount(2)
   await expect(page.getByRole('link', { name: /get started/i })).toHaveAttribute('href', '/signin?mode=signup')
   await page.getByRole('link', { name: /log in/i }).click()
   await expect(page).toHaveURL(/\/signin$/)
   await expect(page.getByText(/welcome back, explorer/i)).toBeVisible()
+})
+
+test('Skip goes straight to sign-up, and a returning visitor starts on the last slide', async ({ page }) => {
+  await page.goto('/welcome')
+  await page.getByRole('button', { name: /^skip$/i }).click()
+  await expect(page.getByRole('link', { name: /get started/i })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('link', { name: /get started/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^skip$/i })).toHaveCount(0)
 })
 
 test('unknown routes show the 404 screen', async ({ page }) => {
