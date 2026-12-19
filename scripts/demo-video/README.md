@@ -3,7 +3,7 @@
 `record-demo.mjs` drives the **real app** in a 390 × 844 mobile browser (Chromium, touch, 2× pixels),
 records it, tests each feature as it goes, and writes:
 
-- `charted-demo-highlight.mp4`: about 2:30–2:50, the submission cut
+- `charted-demo-highlight.mp4`: under 3 minutes, the submission cut (narrate it with `VOICEOVER.md`)
 - `charted-full-walkthrough.mp4`: everything, uncut
 - `clips/NN-feature.mp4`: one clip per feature
 - `checklist.md`: PASS / FAIL / UNTESTED per feature, plus console errors and failed requests

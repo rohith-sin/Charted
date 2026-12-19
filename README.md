@@ -5,6 +5,7 @@
 Charted is a travel game across India. Pick a place on the globe, explore on foot and collect a passport stamp when you arrive. You can plan a trip around a named attraction or follow a search circle to find a place whose identity is still hidden.
 
 [Open Charted](https://main.d3pw425ybb5a2q.amplifyapp.com) &middot; [View the demo passport without signing in](https://main.d3pw425ybb5a2q.amplifyapp.com/u/charted_demo) &middot; [Run locally](#getting-started)
+<!-- Demo video: add " &middot; [Watch the demo](https://youtu.be/...)" to the line above once it's uploaded. -->
 
 Built on AWS for **WeMakeDevs AWS Winter Hacks 2026**.
 
@@ -49,6 +50,17 @@ The [district pilot](docs/DISTRICT-ATLAS.md) covers **six listed attractions in 
 ## Try the demo
 
 The [public demo passport](https://main.d3pw425ybb5a2q.amplifyapp.com/u/charted_demo) works without an account. Judges can also log in as `charted-demo@example.com` with the password in the submission form. Its 12 stamps are simulated. The server blocks new discoveries on this shared account.
+
+### Demo Simulation Mode
+
+Signed in as the demo account, tap **Simulate Discovery** on Explore to see the full discovery experience without travelling:
+
+1. Pick one of three fictional places, described only by a hint so the reveal isn't spoiled.
+2. A simulated position walks about 850 m to the place while the distance counts down.
+3. The real celebration plays: the fog clears, the place is revealed, the stamp is inked, XP counts up and a badge unlocks. Passport, Achievements and the map update.
+4. Tap **Reset** to put the account back exactly as it was.
+
+Every step is labelled **Demo Mode — Simulated Discovery**. It runs only for the demo account and only on your device: the mock places are fictional and far from every real destination, nothing is sent to the server or saved, and real GPS verification is unchanged. Other accounts never see or download it.
 
 ### Test a discovery from a laptop
 
@@ -97,6 +109,7 @@ flowchart LR
 | API and data | AWS AppSync (GraphQL), Amazon DynamoDB, and two AWS Lambda functions (`check-in`, `profile`) |
 | Maps | Amazon Location Service maps, through a referer-restricted API key |
 | Infrastructure and hosting | AWS Amplify Gen 2 (CDK), Amplify Hosting, CloudWatch Logs |
+| AWS open source | Amplify Gen 2 (`@aws-amplify/backend`, `ampx`), AWS CDK, Amplify JS (`aws-amplify`), Amplify UI React (`@aws-amplify/ui-react`), AWS SDK for JavaScript v3 |
 | Testing | Vitest, Playwright, a backend smoke test, GitHub Actions |
 | Region | `ap-southeast-2` (Sydney), the only Region our account allows ([why](docs/SETUP.md#region)) |
 
@@ -107,7 +120,7 @@ amplify/     backend definition (auth, data, functions)
 src/         React frontend
 public/      static assets
 shared/      types, game rules and public atlas data and the server-side catalogue
-scripts/     dev tooling (environment check, smoke test, demo seed, log retention)
+scripts/     dev tooling (environment check, smoke test, demo seed, log retention, demo video recorder)
 docs/        setup, design, hosting, testing, screenshots and per-developer prompts
 ```
 
@@ -161,6 +174,14 @@ Four developers, four days, and one shared AWS account with $100 in credits.
 | 3 | **Jeevan** ([@jeevant08](https://github.com/jeevant08)) | Interactive MapLibre map, Amazon Location integration, attraction markers, search areas and regional progress, live GPS visualization, destination catalogue and photographs, destination details |
 | 4 | **Devesh** ([@DEVOZZE](https://github.com/DEVOZZE)) | Digital travel passport, collectible destination stamps, achievements and badges, XP and level visualization, explorer profiles, state-wise exploration statistics, Charted Wrapped |
 
+## What's next
+
+- Friends, leaderboards and passport comparisons
+- Seasonal and weather-based challenges
+- District atlases beyond Coimbatore, and more destinations across India
+- Community-suggested places and personalised recommendations
+- Serving place photos from Amazon S3 ([plan](docs/PHOTOS-S3-PLAN.md))
+
 ## Documentation
 
 | Document | What it covers |
@@ -171,7 +192,5 @@ Four developers, four days, and one shared AWS account with $100 in credits.
 | [docs/HOSTING.md](docs/HOSTING.md) | Amplify Hosting for `main`: build, environment variables, setup, errors and costs |
 | [docs/DISTRICT-ATLAS.md](docs/DISTRICT-ATLAS.md) | Coimbatore pilot, coverage and coordinate sources |
 | [docs/TESTING.md](docs/TESTING.md) | Unit tests, CI, Playwright end-to-end tests and the backend smoke test |
+| [scripts/demo-video/](scripts/demo-video/README.md) | Recording and testing the demo walkthrough, with a [voiceover script](scripts/demo-video/VOICEOVER.md) |
 | [docs/prompts/](docs/prompts/README.md) | Claude Code prompts: [Rohith](docs/prompts/rohith-backend.md), [Sachin](docs/prompts/sachin-design.md), [Jeevan](docs/prompts/jeevan-maps.md), [Devesh](docs/prompts/devesh-progression.md) |
-
-<!-- -->
-<!-- -->

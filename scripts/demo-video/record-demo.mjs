@@ -260,7 +260,7 @@ async function demoAccount(h) {
       await page.keyboard.press('Escape')
     }
     await pause(1200)
-  }, 9)
+  }) // full walkthrough only: left out of the highlight to keep it under 3 minutes
 
   await h.scene('09-explore', 'Start Exploration with an emulated location', ['Start Exploration and location consent', 'Nearby exploration and mystery markers'], async () => {
     await h.caption('Emulated location (Bhopal) · nothing nearby, no discovery possible')
