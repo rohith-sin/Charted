@@ -23,7 +23,7 @@ const map: GameMap = {
 
 const data: PlayerData = {
   profile: {
-    userId: 'u', handle: 'h', displayName: 'H', homeState: null, bio: null, isPublic: true, isDemo: false,
+    userId: 'u', handle: 'h', displayName: 'H', homeState: null, bio: null, isPublic: true, isDemo: false, avatarBadgeId: null, showcaseIds: [],
     xp: 0, level: 1, stampCount: 0, stateCount: 0, createdAt: '2026-12-01T00:00:00Z',
   },
   map,

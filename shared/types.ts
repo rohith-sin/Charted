@@ -215,5 +215,23 @@ export interface PublicProfile {
   stateCount: number
   stamps: PublicStamp[]
   achievementIds: string[]
+  /** Every unlocked badge with its name, rarest first (the badge catalogue is server-only). */
+  badges: PublicBadge[]
+  /** Badges the owner pinned to their showcase (at most 3); empty means "rarest first". */
+  showcaseIds: string[]
+  /** The unlocked badge the owner uses as their avatar; null means initials. */
+  avatarBadgeId: string | null
+  /** True when the signed-in viewer owns this profile. */
+  isOwner: boolean
   joinedAt: string
 }
+
+/** An unlocked badge as a public profile shows it. */
+export interface PublicBadge {
+  id: string
+  name: string
+  rarity: Rarity
+}
+
+/** At most this many badges can be pinned to a profile showcase. */
+export const SHOWCASE_MAX = 3

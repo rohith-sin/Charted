@@ -10,7 +10,7 @@ import type { PlayerData } from './api'
 const DB_NAME = 'charted'
 const STORE = 'player'
 /** Bump when PlayerData's shape changes: older entries are then ignored. */
-const VERSION = 2
+const VERSION = 3
 
 interface Entry {
   v: number

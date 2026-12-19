@@ -17,6 +17,7 @@ const ERRORS: Record<SaveProfileError, string> = {
   INVALID_HANDLE: 'Handles are 3–20 characters: lowercase letters, numbers and underscores.',
   HANDLE_TAKEN: 'That handle is taken. Try another.',
   INVALID_INPUT: 'Check your name (up to 40 characters) and bio (up to 160).',
+  INVALID_BADGE: 'Something went wrong. Please try again.',
 }
 
 type Step = 1 | 2

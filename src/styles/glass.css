@@ -571,10 +571,37 @@ body:has(.x-ui)::before, body:has(.x-ui)::after { display: none; }
 .x-ui .c4-action-row { background: transparent; color: var(--lg-ink); border-color: var(--line); }
 .x-ui .c4-action-row:hover { background: rgb(255 255 255 / 0.04); }
 .x-ui .c4-action-row__right { color: var(--lg-ink-3); }
-.x-ui .c4-edit-card { border-radius: var(--radius); background: rgb(255 255 255 / 0.04); border: 1px solid var(--line); }
 .x-ui .c4-wrapped-banner { border-radius: var(--radius-lg); overflow: hidden; }
 .x-ui .c4-wrapped-banner h2 { font: 400 clamp(24px, 3.4vw, 34px)/1.1 var(--font-display); }
 .x-ui .c4-wrapped-banner__cta { border-radius: var(--pill); }
+/* Profile additions: badge avatar, locked recap, visibility, pickers, public passport */
+.x-ui .c4-avatar--patch { padding: 0; background: radial-gradient(circle at 30% 25%, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.02) 60%), #1b1c1e; }
+.x-ui .c4-profile-title h1 { overflow-wrap: anywhere; hyphens: auto; }
+.x-ui .c4-profile-title h1.c4-name--long { font-size: clamp(28px, 4.2vw, 44px); }
+.x-ui .c4-profile-title h1.c4-name--xl { font-size: clamp(24px, 3.4vw, 36px); }
+.x-ui .c4-meta-pill.is-public { border-color: rgb(214 180 122 / 0.45); color: var(--lg-gold-ink); }
+.x-ui .c4-wrapped-banner--locked { background: rgb(255 255 255 / 0.03); color: var(--lg-ink); border: 1px dashed var(--lg-edge-strong); box-shadow: none; }
+.x-ui .c4-wrapped-banner--locked .c4-wrapped-banner__topo { color: var(--lg-ink); opacity: 0.07; }
+.x-ui .c4-wrapped-banner--locked .c4-wrapped-banner__cta { background: rgb(255 255 255 / 0.06); color: var(--lg-ink); border: 1px solid var(--lg-edge); }
+.x-ui .c4-action-row:disabled { opacity: 0.55; cursor: progress; }
+.x-ui .c4-action-row[role='switch'][aria-checked='true'] .c4-action-row__right { color: var(--lg-gold-ink); }
+.x-ui .c4-row-note { color: var(--lg-ink-2); }
+.x-ui .c4-signout-link { color: var(--lg-ink-3); }
+.x-ui .c4-signout-link:hover, .x-ui .c4-signout-link:focus-visible { color: var(--lg-copper-ink); }
+.x-ui .c4-edit-sheet .c4-counter { color: var(--lg-ink-3); }
+.x-ui .c4-edit-sheet .c4-counter.is-full { color: var(--lg-copper-ink); }
+.x-ui .c4-toggle-row input[type='checkbox'] { accent-color: var(--lg-gold); }
+.x-ui .c4-pick-item { border-radius: var(--radius); border-color: var(--line); background: rgb(255 255 255 / 0.03); transition: border-color 0.3s, background-color 0.3s; }
+.x-ui .c4-pick-item:hover { border-color: var(--lg-edge); }
+.x-ui .c4-pick-item:has(input:checked) { border-color: rgb(214 180 122 / 0.7); background: rgb(214 180 122 / 0.1); }
+.x-ui .c4-pick-item:has(input:focus-visible) { outline-color: var(--lg-gold); }
+.x-ui .c4-pick-art--initials { color: var(--lg-gold-ink); }
+.x-ui .c4-pick-order { background: var(--lg-gold); color: var(--lg-charcoal); }
+.x-ui .c4-owner-strip { border-radius: var(--radius); border: 1px solid rgb(214 180 122 / 0.4); background: rgb(214 180 122 / 0.07); color: var(--lg-ink-2); }
+.x-ui .c4-owner-strip a { color: var(--lg-gold-ink); }
+.x-ui .c4-section-count { color: var(--lg-ink-3); }
+.x-ui .c4-state-chip { border-radius: var(--pill); background: rgb(255 255 255 / 0.05); border-color: var(--line); color: var(--lg-ink); }
+.x-ui .c4-state-chip__count { color: var(--lg-gold-ink); }
 
 /* ======================================================================= Wrapped: cinematic */
 .x-ui.c4-wrapped-screen {

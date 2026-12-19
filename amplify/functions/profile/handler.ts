@@ -1,7 +1,8 @@
 import { GetCommand, QueryCommand, TransactWriteCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb'
 import type { AppSyncResolverEvent } from 'aws-lambda'
 import { STATE_BY_CODE } from '../../../shared/catalogue/states'
-import type { PublicProfile, PublicStamp } from '../../../shared/types'
+import { ACHIEVEMENT_BY_ID } from '../../../shared/game/achievements'
+import { SHOWCASE_MAX, type PublicBadge, type PublicProfile, type PublicStamp, type Rarity } from '../../../shared/types'
 import { loadCatalogue } from '../_shared/catalogue'
 import { callerSub, db, isConditionalFailure, modelItem, tables } from '../_shared/db'
 
@@ -10,8 +11,57 @@ import { callerSub, db, isConditionalFailure, modelItem, tables } from '../_shar
 export const HANDLE_RE = /^[a-z0-9_]{3,20}$/
 const RESERVED = new Set(['admin', 'charted', 'demo', 'me', 'support', 'settings', 'api', 'null', 'undefined'])
 
-type SaveArgs = { handle?: string | null; displayName: string; homeState?: string | null; bio?: string | null; isPublic: boolean }
+type SaveArgs = {
+  handle?: string | null
+  displayName: string
+  homeState?: string | null
+  bio?: string | null
+  isPublic: boolean
+  /** undefined keeps the stored value; null clears it. */
+  avatarBadgeId?: string | null
+  /** undefined (or null) keeps the stored value. */
+  showcaseIds?: string[] | null
+}
 type SaveResult = { ok: boolean; error?: string | null }
+
+const RARITY_RANK: Record<Rarity, number> = { LEGENDARY: 5, EPIC: 4, RARE: 3, UNCOMMON: 2, COMMON: 1 }
+
+/**
+ * Checks the avatar and showcase picks against the badges this user has unlocked. Returns the
+ * cleaned showcase (duplicates removed, order kept) or null when a pick is not allowed.
+ */
+export function checkBadgeChoice(
+  unlocked: ReadonlySet<string>,
+  avatarBadgeId: string | null | undefined,
+  showcaseIds: readonly string[] | null | undefined,
+): { showcase: string[] | undefined } | null {
+  if (avatarBadgeId != null && !unlocked.has(avatarBadgeId)) return null
+  if (showcaseIds == null) return { showcase: undefined }
+  const showcase = [...new Set(showcaseIds)]
+  if (showcase.length > SHOWCASE_MAX || showcase.some((id) => !unlocked.has(id))) return null
+  return { showcase }
+}
+
+/** Unlocked badges with their names, rarest first, newest first within a rarity. */
+export function publicBadges(unlocked: readonly { achievementId: string; unlockedAt?: string }[]): PublicBadge[] {
+  return unlocked
+    .flatMap((u) => {
+      const a = ACHIEVEMENT_BY_ID.get(u.achievementId)
+      return a ? [{ badge: { id: a.id, name: a.name, rarity: a.rarity }, at: u.unlockedAt ?? '' }] : []
+    })
+    .sort((x, y) => RARITY_RANK[y.badge.rarity] - RARITY_RANK[x.badge.rarity] || y.at.localeCompare(x.at))
+    .map((x) => x.badge)
+}
+
+async function unlockedIds(userId: string): Promise<Set<string>> {
+  const res = await db.send(new QueryCommand({
+    TableName: tables.achievement,
+    KeyConditionExpression: 'userId = :u',
+    ExpressionAttributeValues: { ':u': userId },
+    ProjectionExpression: 'achievementId',
+  }))
+  return new Set((res.Items ?? []).map((a) => a.achievementId as string))
+}
 
 async function saveProfile(userId: string, args: SaveArgs): Promise<SaveResult> {
   const displayName = args.displayName.trim()
@@ -24,12 +74,26 @@ async function saveProfile(userId: string, args: SaveArgs): Promise<SaveResult> 
   const nowIso = new Date().toISOString()
   const existing = await db.send(new GetCommand({ TableName: tables.profile, Key: { userId }, ProjectionExpression: 'userId' }))
   if (existing.Item) {
+    const sets = ['displayName = :n', 'homeState = :h', 'bio = :b', 'isPublic = :p', 'updatedAt = :now']
+    const values: Record<string, unknown> = { ':n': displayName, ':h': homeState, ':b': bio, ':p': args.isPublic, ':now': nowIso }
+    if (args.avatarBadgeId !== undefined || args.showcaseIds != null) {
+      const choice = checkBadgeChoice(await unlockedIds(userId), args.avatarBadgeId, args.showcaseIds)
+      if (!choice) return { ok: false, error: 'INVALID_BADGE' }
+      if (args.avatarBadgeId !== undefined) {
+        sets.push('avatarBadgeId = :av')
+        values[':av'] = args.avatarBadgeId
+      }
+      if (choice.showcase) {
+        sets.push('showcaseIds = :sc')
+        values[':sc'] = choice.showcase
+      }
+    }
     // The handle can't change after onboarding: share links depend on it.
     await db.send(new UpdateCommand({
       TableName: tables.profile,
       Key: { userId },
-      UpdateExpression: 'SET displayName = :n, homeState = :h, bio = :b, isPublic = :p, updatedAt = :now',
-      ExpressionAttributeValues: { ':n': displayName, ':h': homeState, ':b': bio, ':p': args.isPublic, ':now': nowIso },
+      UpdateExpression: 'SET ' + sets.join(', '),
+      ExpressionAttributeValues: values,
     }))
     return { ok: true }
   }
@@ -94,10 +158,17 @@ async function getPublicProfile(viewer: string | null, rawHandle: string): Promi
   })
   stamps.sort((a, b) => a.visitedAt.localeCompare(b.visitedAt))
 
+  const unlocked = (achievements.Items ?? []) as { achievementId: string; unlockedAt?: string }[]
+  const unlockedSet = new Set(unlocked.map((a) => a.achievementId))
+  // A stored pick is only shown while it is still an unlocked badge.
+  const avatarBadgeId = typeof p.avatarBadgeId === 'string' && unlockedSet.has(p.avatarBadgeId) ? p.avatarBadgeId : null
+  const showcaseIds = (Array.isArray(p.showcaseIds) ? (p.showcaseIds as string[]) : []).filter((id) => unlockedSet.has(id))
+
   return {
     handle: p.handle, displayName: p.displayName, homeState: p.homeState ?? null, bio: p.bio ?? null,
     isDemo: !!p.isDemo, xp: p.xp, level: p.level, stampCount: p.stampCount, stateCount: p.stateCount,
-    joinedAt: p.createdAt, stamps, achievementIds: (achievements.Items ?? []).map((a) => a.achievementId),
+    joinedAt: p.createdAt, stamps, achievementIds: unlocked.map((a) => a.achievementId),
+    badges: publicBadges(unlocked), showcaseIds, avatarBadgeId, isOwner: viewer === userId,
   }
 }
 
