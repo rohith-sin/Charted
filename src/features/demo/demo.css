@@ -1,0 +1,45 @@
+/* Demo Simulation Mode (demo account only). Sits in the Explore top bar under the demo banner. */
+
+
+.explore:has(.ex-top .demo-sim) { --ex-demo: 86px; }
+.demo-sim { display: flex; align-items: center; gap: 8px; justify-self: start; max-width: 100%; }
+.explore .demo-sim-btn, .demo-sim-card .demo-sim-btn {
+  min-height: 34px; padding: 6px 14px; border-radius: var(--pill); cursor: pointer;
+  font: 600 13px/1 var(--font-body); color: #1b1408;
+  background: #f3c76b; border: 1px solid rgb(255 236 190 / 0.6);
+}
+.explore .demo-sim-btn:disabled { opacity: 0.55; cursor: default; }
+.explore .demo-sim-btn.is-quiet { color: #f3e3c2; background: rgb(15 16 20 / 0.7); border-color: rgb(255 255 255 / 0.18); }
+.explore .demo-sim-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.demo-sim-card {
+  position: absolute; top: calc(100% + 10px); left: 0; width: min(340px, 100%);
+  display: grid; gap: 8px; padding: 12px 14px; border-radius: 16px;
+  color: #f3ecdd; background: rgb(15 16 20 / 0.86); border: 1px solid rgb(243 199 107 / 0.45);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+}
+.demo-sim-card-tag { font: 700 12px/1.3 var(--font-body); color: #f3c76b; text-transform: uppercase; letter-spacing: 0.04em; }
+.demo-sim-card-line { margin: 0; font: 500 15px/1.35 var(--font-body); }
+.demo-sim-card .demo-sim-btn { justify-self: start; }
+.demo-sim-meter { display: block; height: 6px; border-radius: 3px; background: rgb(255 255 255 / 0.14); overflow: hidden; }
+.demo-sim-meter i { display: block; height: 100%; background: #f3c76b; transition: width 100ms linear; }
+
+.demo-sim-sheet { display: grid; gap: 14px; }
+.demo-sim-note { margin: 0; font: var(--text-small); }
+.demo-sim-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.demo-sim-list button {
+  width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center;
+  text-align: left; padding: 12px 14px; min-height: 56px; border-radius: 14px; cursor: pointer;
+  color: inherit; background: var(--surface-2, rgb(127 127 127 / 0.12)); border: 1px solid rgb(127 127 127 / 0.25);
+  font: var(--text-body);
+}
+.demo-sim-list button:disabled { opacity: 0.6; cursor: default; }
+.demo-sim-hint { font-weight: 600; }
+.demo-sim-meta { grid-column: 1; font: var(--text-small); display: inline-flex; gap: 6px; align-items: center; }
+.demo-sim-go { grid-column: 2; grid-row: 1 / span 2; font: 600 13px/1 var(--font-body); color: var(--terracotta); }
+
+/* In the discovery overlay: a simulated discovery is always labelled as one. */
+.discovery-demo-tag {
+  display: block; margin: 0 auto 10px; width: fit-content; padding: 6px 12px; border-radius: var(--pill);
+  font: 700 12px/1.3 var(--font-body); color: #fff3d6; background: rgb(150 60 25 / 0.92);
+}

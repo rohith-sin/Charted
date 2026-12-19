@@ -5,7 +5,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { MysteryMarker } from '../../../shared/types'
 import { distanceM } from '../../../shared/game/geo'
 import { formatDistance } from '../../lib/checkInMessages'
-import { useExploration } from '../../lib/useExploration'
+import { useExploration, type LivePosition } from '../../lib/useExploration'
 import { LOCATION_API_KEY, mapStyleUrl } from '../../lib/config'
 import { useReadyPlayer } from '../../lib/usePlayer'
 import { DemoBanner, ExploreButton, Icon, RarityBadge, Snowfall, Starfield, categoryIcon } from '../../components'
@@ -37,6 +37,8 @@ if (LOCATION_API_KEY && typeof document !== 'undefined') {
 }
 
 const MapCanvas = lazy(() => import('./MapCanvas'))
+// Demo Simulation Mode: downloaded only by the demo account (profile.isDemo), never by players.
+const DemoSimulator = lazy(() => import('../demo/DemoSimulator'))
 
 /** True while a media query matches (the Explore layout changes at 900 px). */
 function useMedia(query: string) {
@@ -96,7 +98,9 @@ export default function MapPage({ active = true }: { active?: boolean }) {
   const [state, setState] = useState('')
   const [region, setRegion] = useState('')
   const [camera, setCamera] = useState<Camera>({ state: '' })
-  const position = ex.position
+  // Demo Simulation Mode moves a simulated dot instead of the GPS one; drawn only, never sent.
+  const [simPosition, setSimPosition] = useState<LivePosition | null>(null)
+  const position = simPosition ?? ex.position
   const [list, setList] = useState(false)
   const [failed, setFailed] = useState(false)
   const [selected, setSelected] = useState<string>()
@@ -223,6 +227,11 @@ export default function MapPage({ active = true }: { active?: boolean }) {
     <main className={'explore' + (showList ? ' is-list' : '')} data-sheet={snap} data-quality={quality.level}>
       <div className="ex-top">
         {player.profile.isDemo && <DemoBanner />}
+        {player.profile.isDemo && (
+          <Suspense fallback={null}>
+            <DemoSimulator onPosition={setSimPosition} />
+          </Suspense>
+        )}
         <div className="ex-bar">
           <img className="ex-brand" src="/brand/star-192.webp" alt="Charted" width={34} height={34} />
           <div className="ex-search">

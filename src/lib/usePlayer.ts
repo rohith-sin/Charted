@@ -15,9 +15,16 @@ export type PlayerState = (
   refresh: () => Promise<void>
   /** Puts a verified discovery into the data at once (the exploration session calls this). */
   applyDiscovery: (result: CheckInResult) => void
+  /** Demo Simulation Mode: applies a simulated result on this device only (demo account only). */
+  simulateDiscovery: (result: CheckInResult) => void
+  /** Removes every simulated discovery, back to the demo account's real data. */
+  resetSimulation: () => void
+  simulatedCount: number
 }
 
-export const PlayerContext = createContext<PlayerState>({ status: 'loading', refresh: async () => {}, applyDiscovery: () => {} })
+export const PlayerContext = createContext<PlayerState>({ status: 'loading', refresh: async () => {}, applyDiscovery: () => {},
+  simulateDiscovery: () => {}, resetSimulation: () => {}, simulatedCount: 0,
+})
 
 export function usePlayer(): PlayerState {
   return useContext(PlayerContext)

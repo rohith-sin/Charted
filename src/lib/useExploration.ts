@@ -16,6 +16,8 @@ export type ExplorationStatus = 'idle' | 'starting' | 'tracking'
 export interface Discovery {
   place: DiscoveredPlace
   preview?: boolean
+  /** Demo Simulation Mode: played from mock data, never verified or stored. */
+  simulated?: boolean
   result: Pick<CheckInResult, 'xpGained' | 'totalXp' | 'level' | 'leveledUp' | 'unlockedAchievementIds'>
 }
 
@@ -50,6 +52,8 @@ export interface ExplorationState {
   /** Unseen discoveries, oldest first. */
   discoveries: Discovery[]
   dismissDiscovery: () => void
+  /** Queues a reveal without a server call. Demo Simulation Mode only (demo account). */
+  showDiscovery: (d: Discovery) => void
   /** Non-fatal, user-facing message (weak GPS, rate limit, ...). */
   notice: string | null
   /** Why tracking stopped, if it stopped on its own (permission denied, time limit, ...). */
@@ -60,7 +64,7 @@ const noop = () => {}
 
 export const ExplorationContext = createContext<ExplorationState>({
   consented: false, giveConsent: noop, withdrawConsent: noop, status: 'idle', start: noop, stop: noop,
-  previewDiscovery: noop, position: null, nearestMysteryM: null, inSearchArea: false, verifying: false, discoveries: [], dismissDiscovery: noop, notice: null, error: null,
+  previewDiscovery: noop, position: null, nearestMysteryM: null, inSearchArea: false, verifying: false, discoveries: [], dismissDiscovery: noop, showDiscovery: noop, notice: null, error: null,
 })
 
 export function useExploration(): ExplorationState {

@@ -122,6 +122,12 @@ function MapCanvas({
     }
     const timeout = window.setTimeout(() => fail(), 18000)
     map.addControl(new NavigationControl({ showZoom: false }), 'top-right')
+    // On phones MapLibre opens the compact attribution at start and folds it only after the user
+    // drags; our camera moves are fly-tos, so it stayed open under the Explore button. Fold it as
+    // soon as the map loads; the (i) button still shows the credits.
+    const foldCredits = () => root.current?.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show')
+    map.once('load', foldCredits)
+    map.once('moveend', foldCredits)
     map.on('style.load', () => {
       clearTimeout(timeout)
       map.setProjection({ type: quality.current.globe ? 'globe' : 'mercator' })

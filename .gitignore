@@ -44,3 +44,7 @@ test-results/
 
 # Licensed Fontshare webfonts for local builds
 /src/styles/fontshare/*.woff2
+
+# Demo video recordings and saved sign-in sessions (scripts/demo-video)
+.demo-video/
+demo-video-output/
