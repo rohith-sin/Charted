@@ -22,7 +22,7 @@ For example, you can find **Marudhamalai Temple** on the map before travelling t
 
 1. Open the app on your phone. Choose **Get started**, verify your email and set up your passport, or **Log in** to an existing account.
 2. On **Explore**, search by destination, town or state. Use **Filters** to narrow the list, or open the places panel to browse nearby stops.
-3. Tap **Start Exploration**. On first use, choose **Allow and start** and grant browser location access. Keep Charted open while you walk.
+3. Tap **Explore**. On first use, choose **Allow and start** and grant browser location access. Keep Charted open while you walk.
 4. When you get close enough, the server checks your location. A verified visit automatically adds a stamp, awards XP and unlocks any badges you earned. There's no manual check-in.
 5. Watch the reveal or skip to the reward. Open **Passport** to see the stamp, or continue exploring. Tap **Stop exploring** when you're done.
 

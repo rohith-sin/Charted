@@ -41,3 +41,6 @@ amplifyconfiguration*
 # Playwright
 playwright-report/
 test-results/
+
+# Licensed Fontshare webfonts for local builds
+/src/styles/fontshare/*.woff2

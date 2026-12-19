@@ -1,6 +1,6 @@
 /* "Liquid Glass": Charted's design system. Owned by Developer 2 (Sachin).
-   Cinematic travel photography under translucent, light-catching glass; an elegant serif for names
-   and headings, a clean sans for everything you operate; deep charcoal, warm off-white, champagne
+   Cinematic travel photography under translucent, light-catching glass; Tanker for names
+   and headings, RX100 for everything you operate; deep charcoal, warm off-white, champagne
    gold and natural greens and browns.
 
    SCOPE. Everything hangs off .x-ui, which the app's own screens carry (AppShell, welcome, sign-in,
@@ -55,8 +55,6 @@
   --lg-rim: linear-gradient(150deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.1) 28%, rgb(255 255 255 / 0.04) 62%, rgb(255 255 255 / 0.3));
 
   /* Type */
-  --font-display: 'Source Serif 4 Variable', 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
-  --font-body: 'Inter Variable', 'Inter', system-ui, sans-serif;
   --text-display: 400 clamp(38px, 5.4vw, 64px)/1.04 var(--font-display);
   --text-h2: 500 clamp(24px, 2.6vw, 30px)/1.15 var(--font-display);
   --text-h3: 500 20px/1.25 var(--font-display);
@@ -246,7 +244,7 @@ body:has(.x-ui)::before, body:has(.x-ui)::after { display: none; }
 .x-ui .btn .icon { transition: transform var(--dur) var(--ease); }
 .x-ui .btn:hover .icon-trail { transform: translateX(3px); }
 .x-ui .btn-icon-end { flex-direction: row-reverse; }
-/* The champagne call to action: Start Exploration and the welcome screen's first button. */
+/* The champagne call to action: Explore and the welcome screen's first button. */
 .x-ui .btn-gold:not(.btn-secondary, .btn-ghost) {
   background-color: rgb(196 160 104 / 0.34);
   background-image: linear-gradient(180deg, rgb(255 236 200 / 0.38), rgb(214 180 122 / 0.12) 55%, rgb(255 230 190 / 0.18));
@@ -396,7 +394,7 @@ body:has(.x-ui)::before, body:has(.x-ui)::after { display: none; }
 
 /* The Charted star (the supplied logo, its black background turned into transparency). */
 .lg-logo { display: block; pointer-events: none; user-select: none; }
-.lg-wordmark { font: italic 400 30px/1 var(--font-display); letter-spacing: -0.01em; color: var(--lg-ink, #f4efe6); }
+.lg-wordmark { font: 400 30px/1 var(--font-display); letter-spacing: -0.01em; color: var(--lg-ink, #f4efe6); }
 
 /* ======================================================================= navigation */
 /* Phones and tablets: a floating glass bar at the foot of the screen. */
@@ -650,7 +648,7 @@ body:has(.x-ui)::before, body:has(.x-ui)::after { display: none; }
 .x-ui .discovery-fog-mark { color: rgb(244 239 230 / 0.55); font: 400 64px/1 var(--font-display); }
 .x-ui .discovery-credit { color: var(--lg-ink-3); margin: 10px 0 0; }
 .x-ui .discovery-kicker { margin: 18px 0 0; color: var(--lg-gold-ink); letter-spacing: 0.32em; text-indent: 0.32em; }
-.x-ui .discovery-name { font: italic 400 clamp(40px, 11vw, 56px)/1.02 var(--font-display); letter-spacing: -0.01em; margin: 6px 0 6px; color: #fbf6ec; }
+.x-ui .discovery-name { font: 400 clamp(40px, 11vw, 56px)/1.02 var(--font-display); letter-spacing: -0.01em; margin: 6px 0 6px; color: #fbf6ec; }
 @keyframes reveal-name { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } }
 .x-ui .discovery-where { color: var(--lg-ink-2); margin: 0 0 12px; }
 .x-ui .discovery-unesco { background: rgb(214 180 122 / 0.14); border: 1px solid rgb(214 180 122 / 0.35); color: var(--lg-gold-ink); }

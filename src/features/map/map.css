@@ -187,10 +187,12 @@
 .explore .maplibregl-ctrl-attrib a { color: var(--ink); }
 .explore .maplibregl-ctrl-attrib-button { filter: invert(0.85); }
 
-/* ---------- Start Exploration ---------- */
+/* ---------- Explore ---------- */
 
 .explore .ex-go .btn { min-height: 54px; padding: 0 28px; border-radius: var(--pill); font-size: 16px; box-shadow: 0 14px 34px -14px rgb(0 0 0 / 0.95); }
 .explore .ex-go .btn.btn-primary {
+  font: 400 26px/1.1 var(--font-explore);
+  letter-spacing: 0.035em;
   background: linear-gradient(180deg, #f0d9a8, #cfa865) padding-box; border: 1px solid rgb(255 240 210 / 0.65);
   color: #1d170c; -webkit-backdrop-filter: none; backdrop-filter: none;
 }
@@ -237,7 +239,7 @@
 .ex-sheet-body > .ex-go { display: flex; justify-content: center; margin: 4px 0 8px; }
 
 /* Sheet contents */
-.explore .ex-h { margin: 18px 4px 6px; font: 600 11px/1.2 var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2); }
+.explore .ex-h { margin: 18px 4px 6px; font: 400 16px/1.2 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
 .explore .ex-h:first-of-type { margin-top: 6px; }
 .ex-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .ex-row {
