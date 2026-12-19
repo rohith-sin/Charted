@@ -157,7 +157,7 @@ Four developers, four days, and one shared AWS account with $100 in credits.
 | | Developer | Responsibilities |
 |---|---|---|
 | 1 | **Rohith Singothu**, team lead ([@rohith-sin](https://github.com/rohith-sin)) | AWS infrastructure and deployment, backend architecture and database, authentication and authorization, GPS discovery verification, security and integration testing |
-| 2 | **Sachin** | Frontend development and UI/UX, shared design system and components, application layout and navigation, authentication and onboarding screens, GPS consent and tracking controls, discovery celebration animations |
+| 2 | **Sachin** ([@SachinS66](https://github.com/SachinS66)) | Frontend development and UI/UX, shared design system and components, application layout and navigation, authentication and onboarding screens, GPS consent and tracking controls, discovery celebration animations |
 | 3 | **Jeevan** ([@jeevant08](https://github.com/jeevant08)) | Interactive MapLibre map, Amazon Location integration, attraction markers, search areas and regional progress, live GPS visualization, destination catalogue and photographs, destination details |
 | 4 | **Devesh** ([@DEVOZZE](https://github.com/DEVOZZE)) | Digital travel passport, collectible destination stamps, achievements and badges, XP and level visualization, explorer profiles, state-wise exploration statistics, Charted Wrapped |
 
