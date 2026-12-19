@@ -72,7 +72,9 @@ async function saveProfile(userId: string, args: SaveArgs): Promise<SaveResult> 
   }
 
   const nowIso = new Date().toISOString()
-  const existing = await db.send(new GetCommand({ TableName: tables.profile, Key: { userId }, ProjectionExpression: 'userId' }))
+  const existing = await db.send(new GetCommand({ TableName: tables.profile, Key: { userId }, ProjectionExpression: 'userId, isDemo', ConsistentRead: true }))
+  // The shared demo cannot accept profile edits, including privacy and badge choices.
+  if (existing.Item?.isDemo) return { ok: false, error: 'INVALID_INPUT' }
   if (existing.Item) {
     const sets = ['displayName = :n', 'homeState = :h', 'bio = :b', 'isPublic = :p', 'updatedAt = :now']
     const values: Record<string, unknown> = { ':n': displayName, ':h': homeState, ':b': bio, ':p': args.isPublic, ':now': nowIso }

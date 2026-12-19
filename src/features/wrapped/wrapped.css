@@ -265,3 +265,20 @@
   display: grid;
   gap: 12px;
 }
+
+.c4-wrapped-bar select {
+  min-height: 44px;
+  background: var(--forest);
+  color: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0 10px;
+}
+.c4-wrapped-container, .c4-wrapped-stage, .c4-wrapped-capture-wrap {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.c4-wrapped-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.c4-wrapped-print { max-width: 100%; }
+.c4-wrapped-prints { min-width: 0; }

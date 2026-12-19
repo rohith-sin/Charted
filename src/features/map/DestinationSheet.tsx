@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+﻿import { formatFullDate, indiaYear } from '../../lib/visitDates'
+import { useState } from 'react'
 import { CATEGORY_LABEL, Icon, RarityBadge, Sheet, categoryIcon } from '../../components'
 import { formatDistance } from '../../lib/checkInMessages'
 import { stateName, type Place } from './progress'
@@ -33,11 +34,11 @@ export function DestinationSheet({ place, close, distance }: {
           <div className="destination-meta">
             <div>
               <strong>{place.locality}, {stateName(place.stateCode)}</strong>
-              <p>Discovered {new Date(place.visitedAt).toLocaleDateString('en-GB', { dateStyle: 'medium' })}</p>
+              <p>Discovered {formatFullDate(place.visitedAt)}</p>
             </div>
             <span className="destination-seal" aria-hidden="true">
               <Icon name={categoryIcon(place.category)} />
-              {place.stateCode} · {new Date(place.visitedAt).getFullYear()}
+              {place.stateCode} · {indiaYear(place.visitedAt)}
             </span>
           </div>
           <AdventureBadges tags={adventureBadges(place)} />

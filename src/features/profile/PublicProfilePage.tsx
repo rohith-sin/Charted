@@ -1,3 +1,4 @@
+import { formatFullDate } from '../../lib/visitDates'
 import { useAuthenticator } from '@aws-amplify/ui-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -5,7 +6,7 @@ import { STATE_BY_CODE } from '../../../shared/catalogue/states'
 import type { PublicProfile } from '../../../shared/types'
 import { DemoBanner } from '../../components/RarityBadge'
 import { getPublicProfile } from '../../lib/api'
-import { StaticStampTile, formatFullDate } from '../passport/StampArt'
+import { StaticStampTile } from '../passport/StampArt'
 import '../passport/passport.css'
 import { XpProgressBar } from '../rewards/XpLevel'
 import { BadgeShowcase, ProfileHeader, ProfileStats } from './ProfileParts'
@@ -81,7 +82,7 @@ export default function PublicProfilePage() {
         <ProfileHeader displayName={p.displayName} handle={p.handle} level={p.level} avatarBadge={avatarBadge} />
 
         <div className="c4-profile-about">
-          {p.bio && <p className="c4-profile-bio">{p.bio}</p>}
+          {!p.isDemo && p.bio && <p className="c4-profile-bio">{p.bio}</p>}
           <div className="c4-profile-meta-chips">
             {homeStateName && <span className="c4-meta-pill">Home: {homeStateName}</span>}
             <span className="c4-meta-pill">Joined {formatFullDate(p.joinedAt)}</span>

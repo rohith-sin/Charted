@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { STATES } from '../../../shared/catalogue/states'
-import { CATEGORIES, RARITIES, type DiscoveredPlace, type MysteryMarker } from '../../../shared/types'
+import { CATEGORIES, RARITIES, type MysteryMarker } from '../../../shared/types'
 import { DemoBanner } from '../../components/RarityBadge'
 import { useReadyPlayer } from '../../lib/usePlayer'
 import { RARITY_LABEL } from '../achievements/PatchArt'
 import { XpBadge } from '../rewards/XpLevel'
 import { CATEGORY_LABEL, DiscoveredStampTile, MysteryStampTile } from './StampArt'
+import { matches, type Place } from '../map/progress'
 import { DestinationSheet } from '../map/DestinationSheet'
 import './passport.css'
 
@@ -17,14 +18,14 @@ export default function PassportPage() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<FilterMode>('ALL')
   const [showBreakdown, setShowBreakdown] = useState(false)
-  const [selected, setSelected] = useState<DiscoveredPlace | null>(null)
+  const [selected, setSelected] = useState<Place | null>(null)
 
   const totalPlaces = map.discovered.length + map.mysteries.length
   const totalPct = totalPlaces > 0 ? Math.round((map.discovered.length / totalPlaces) * 100) : 0
   const normalizedQuery = query.trim().toLowerCase()
 
   const stateGroups = useMemo(() => {
-    const discoveredByState = new Map<string, DiscoveredPlace[]>()
+    const discoveredByState = new Map<string, typeof map.discovered>()
     for (const d of map.discovered) {
       const list = discoveredByState.get(d.stateCode) ?? []
       list.push(d)
@@ -43,21 +44,10 @@ export default function PassportPage() {
       const total = allDiscovered.length + allMysteries.length
       if (total === 0) return null
 
-      const filteredDiscovered = allDiscovered.filter((d) => {
-        if (filter === 'UNDISCOVERED') return false
-        if (!normalizedQuery) return true
-        return (
-          d.name.toLowerCase().includes(normalizedQuery) ||
-          d.locality.toLowerCase().includes(normalizedQuery) ||
-          state.name.toLowerCase().includes(normalizedQuery)
-        )
-      })
-
-      // Undiscovered places never have names; when searching by name, hide mysteries unless state name matches
-      const showMysteries =
-        filter !== 'DISCOVERED' &&
-        (!normalizedQuery || state.name.toLowerCase().includes(normalizedQuery))
-      const filteredMysteries = showMysteries ? allMysteries : []
+      const visibility = filter === 'ALL' ? 'All' : filter === 'DISCOVERED' ? 'Visited' : 'Undiscovered'
+      const include = (place: Place) => matches(place, normalizedQuery, '', visibility)
+      const filteredDiscovered = allDiscovered.filter(include)
+      const filteredMysteries = allMysteries.filter(include)
 
       return {
         state,
@@ -117,8 +107,8 @@ export default function PassportPage() {
             <input
               type="search"
               className="c4-search-input"
-              placeholder="Search your discovered stamps or states"
-              aria-label="Search your discovered stamps or states"
+              placeholder="Search places or states"
+              aria-label="Search places or states"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -187,7 +177,7 @@ export default function PassportPage() {
         {map.discovered.length === 0 && (
           <section className="c4-empty-state" aria-label="No stamps yet">
             <h2>Your passport is blank</h2>
-            <p>Start an exploration session on the map and walk near any mystery marker to collect your first stamp.</p>
+            <p>Tap Explore on the map, then visit a named attraction or look for a hidden place inside a search circle.</p>
             <Link className="btn" to="/">Explore the map</Link>
           </section>
         )}
@@ -214,7 +204,11 @@ export default function PassportPage() {
                   <DiscoveredStampTile key={place.id} place={place} onSelect={setSelected} />
                 ))}
                 {mysteries.map((m) => (
-                  <MysteryStampTile key={m.markerId} stateName={state.name} />
+                  <button type="button" key={m.markerId} className="passport-unvisited"
+                    aria-label={`${m.label ?? 'Search area'}, ${state.name}, not yet collected`}
+                    onClick={() => setSelected(m)}>
+                    <MysteryStampTile stateName={state.name} label={m.label} />
+                  </button>
                 ))}
               </div>
             </section>

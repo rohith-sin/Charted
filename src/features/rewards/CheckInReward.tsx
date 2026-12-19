@@ -1,10 +1,12 @@
+import { stampDate } from '../../lib/visitDates'
 import { PatchSvg } from '../achievements/PatchArt'
 import { useEffect, useId, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { STATES } from '../../../shared/catalogue/states'
 import { levelProgress, titleForLevel } from '../../../shared/game/xp'
-import type { AchievementView, CheckInResult, DiscoveredPlace, Rarity } from '../../../shared/types'
+import type { AchievementView, DiscoveredPlace, Rarity } from '../../../shared/types'
 import { Icon, ProgressBar, RarityBadge, categoryIcon } from '../../components'
 import { DISCOVERY_TIMELINE } from '../../lib/discoveryTimeline'
+import type { Discovery } from '../../lib/useExploration'
 import { useReadyPlayer } from '../../lib/usePlayer'
 import './reward.css'
 
@@ -23,7 +25,7 @@ import './reward.css'
 
 export interface CheckInRewardProps {
   place: DiscoveredPlace
-  result: CheckInResult
+  result: Discovery['result']
   /** Part of the contract; the overlay owns closing, so this component never calls it. */
   onClose: () => void
 }
@@ -143,14 +145,6 @@ function prefersReducedMotion(): boolean {
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
 const easeOut = (x: number) => 1 - (1 - x) ** 3
-
-/** "18 DEC 2026", the way a border officer's dater prints it. */
-function stampDate(iso: string): string {
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime())
-    ? ''
-    : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()
-}
 
 /** Fits text to an arc: squeezes it only when it would run past `max` user units. */
 const fitArc = (text: string, perChar: number, max: number) =>

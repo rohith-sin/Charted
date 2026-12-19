@@ -1,3 +1,4 @@
+import { formatFullDate, indiaYear } from '../../lib/visitDates'
 import { useAuthenticator } from '@aws-amplify/ui-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
@@ -8,9 +9,10 @@ import { Icon, Sheet, type IconName } from '../../components'
 import { DemoBanner, RarityBadge } from '../../components/RarityBadge'
 import { saveProfile, type SaveProfileError } from '../../lib/api'
 import { useReadyPlayer } from '../../lib/usePlayer'
+import { recapYears } from '../wrapped/recap'
 import { PatchSvg } from '../achievements/PatchArt'
 import '../passport/passport.css'
-import { CategoryGlyph, formatFullDate } from '../passport/StampArt'
+import { CategoryGlyph } from '../passport/StampArt'
 import { XpBadge } from '../rewards/XpLevel'
 import { BadgeShowcase, ProfileAvatar } from './ProfileParts'
 import { nameSizeClass, pickShowcase, sortBadges } from './profileLogic'
@@ -18,8 +20,6 @@ import './profile.css'
 
 const NAME_MAX = 40
 const BIO_MAX = 160
-/** The recap's year: the one the app was opened in. */
-const YEAR = new Date().getFullYear()
 
 const SAVE_ERRORS: Record<SaveProfileError, string> = {
   INVALID_INPUT: 'The server rejected these details. Check the name, bio and home state and try again.',
@@ -53,6 +53,8 @@ export default function MePage() {
   const { profile, map, achievementIds, refresh } = useReadyPlayer()
   const { signOut } = useAuthenticator((ctx) => [ctx.user])
 
+  const [currentYear] = useState(() => indiaYear(new Date()))
+  const recapYear = recapYears(map.discovered)[0]
   const badges = sortBadges(map.achievements.filter((a) => a.unlocked))
   const showcase = pickShowcase(badges, profile.showcaseIds)
   const avatarBadge = badges.find((b) => b.id === profile.avatarBadgeId) ?? null
@@ -201,17 +203,19 @@ export default function MePage() {
             <span>{titleForLevel(lp.level)}</span>
           </p>
           <XpBadge level={lp.level} compact />
-          {profile.bio && <p className="pf-bio">{profile.bio}</p>}
+          {!profile.isDemo && profile.bio && <p className="pf-bio">{profile.bio}</p>}
           <p className="pf-meta">
             {homeStateName && <span>Home: {homeStateName}</span>}
             <span className={profile.isPublic ? 'is-public' : undefined}>{profile.isPublic ? 'Public passport' : 'Private passport'}</span>
           </p>
-          <button type="button" className="pf-edit" onClick={openEditor} aria-haspopup="dialog" aria-label="Edit profile">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 20h9" />
-              <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-            </svg>
-          </button>
+          {!profile.isDemo && (
+            <button type="button" className="pf-edit" onClick={openEditor} aria-haspopup="dialog" aria-label="Edit profile">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              </svg>
+            </button>
+          )}
         </header>
 
         <nav className="pf-quick" aria-label="Your collection">
@@ -243,9 +247,9 @@ export default function MePage() {
           </div>
         </section>
 
-        {profile.stampCount > 0 ? (
+        {recapYear ? (
           <section className="pf-wrapped pf-card" aria-label="Charted Wrapped">
-            <h2>Charted Wrapped {YEAR}</h2>
+            <h2>Charted Wrapped {recapYear}</h2>
             <p>Your field recap across India is ready</p>
             <Link className="pf-wrapped-cta" to="/wrapped">
               View Recap <Icon name="arrow" size={16} />
@@ -253,7 +257,7 @@ export default function MePage() {
           </section>
         ) : (
           <section className="pf-wrapped pf-card is-locked" aria-label="Charted Wrapped (locked)">
-            <h2>Charted Wrapped {YEAR}</h2>
+            <h2>Charted Wrapped {currentYear}</h2>
             <p>Unlocks after your first discovery</p>
             <Link className="pf-wrapped-cta" to="/">
               Start exploring <Icon name="arrow" size={16} />
@@ -322,20 +326,22 @@ export default function MePage() {
             <span className="pf-action-detail">{profile.stampCount} stamps ›</span>
           </Link>
 
-          <button
-            type="button"
-            className="pf-action"
-            role="switch"
-            aria-checked={profile.isPublic}
-            onClick={() => setPublic(!profile.isPublic)}
-            disabled={privacyBusy}
-          >
-            <Icon name="lock" size={22} />
-            <span className="pf-action-label">Passport Visibility</span>
-            <span className="pf-action-detail">
-              {privacyBusy ? 'Saving…' : profile.isPublic ? 'Public · make private ›' : 'Private · make public ›'}
-            </span>
-          </button>
+          {!profile.isDemo && (
+            <button
+              type="button"
+              className="pf-action"
+              role="switch"
+              aria-checked={profile.isPublic}
+              onClick={() => setPublic(!profile.isPublic)}
+              disabled={privacyBusy}
+            >
+              <Icon name="lock" size={22} />
+              <span className="pf-action-label">Passport Visibility</span>
+              <span className="pf-action-detail">
+                {privacyBusy ? 'Saving…' : profile.isPublic ? 'Public · make private ›' : 'Private · make public ›'}
+              </span>
+            </button>
+          )}
 
           {profile.isPublic ? (
             <button type="button" className="pf-action" onClick={shareProfile}>
@@ -343,7 +349,7 @@ export default function MePage() {
               <span className="pf-action-label">Share Explorer Profile</span>
               <span className="pf-action-detail">Share link ›</span>
             </button>
-          ) : (
+          ) : !profile.isDemo && (
             <button type="button" className="pf-action" onClick={() => setPublic(true)} disabled={privacyBusy}>
               <Icon name="share" size={22} />
               <span className="pf-action-label">Share Explorer Profile</span>

@@ -404,3 +404,13 @@
   .c4-stamp-date, .c4-stamp-locality, .c4-stamp-locked-label { font-size: 12px; }
   .c4-stamp-glyph svg { width: 32px; height: 32px; }
 }
+
+.passport-unvisited {
+  background: transparent;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  cursor: pointer;
+}
+.passport-unvisited .c4-stamp-tile { cursor: inherit; height: 100%; width: 100%; }
+.passport-unvisited .c4-stamp-locked-label { overflow-wrap: anywhere; }

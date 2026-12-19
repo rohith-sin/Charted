@@ -15,7 +15,8 @@ export type ExplorationStatus = 'idle' | 'starting' | 'tracking'
 
 export interface Discovery {
   place: DiscoveredPlace
-  result: CheckInResult
+  preview?: boolean
+  result: Pick<CheckInResult, 'xpGained' | 'totalXp' | 'level' | 'leveledUp' | 'unlockedAchievementIds'>
 }
 
 export interface LivePosition {
@@ -32,6 +33,7 @@ export interface ExplorationState {
   /** Also stops tracking. */
   withdrawConsent: () => void
   status: ExplorationStatus
+  previewDiscovery: () => void
   start: () => void
   stop: () => void
   /** Latest GPS fix while tracking; null otherwise. */
@@ -58,7 +60,7 @@ const noop = () => {}
 
 export const ExplorationContext = createContext<ExplorationState>({
   consented: false, giveConsent: noop, withdrawConsent: noop, status: 'idle', start: noop, stop: noop,
-  position: null, nearestMysteryM: null, inSearchArea: false, verifying: false, discoveries: [], dismissDiscovery: noop, notice: null, error: null,
+  previewDiscovery: noop, position: null, nearestMysteryM: null, inSearchArea: false, verifying: false, discoveries: [], dismissDiscovery: noop, notice: null, error: null,
 })
 
 export function useExploration(): ExplorationState {
