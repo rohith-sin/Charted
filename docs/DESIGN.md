@@ -314,8 +314,14 @@ Reference: `achievements.jpg`. Route `/achievements`.
   - **Wrapped banner:** a forest-green topo banner, "Charted Wrapped 2026", with a **View Recap** button.
   - **Stats card:** Places · States · Badges, without a state-filled map (see What not to copy).
   - **Achievement Showcase:** up to 3 patches.
-  - **Rows:** Digital Travel Passport · N stamps; Share Explorer Profile; privacy; sign out.
-  - **Public `/u/:handle`:** the same look, read-only, with `DemoBanner` when `isDemo`.
+  - **Avatar:** initials, or an unlocked badge the player picks (also shown in the top bar).
+  - **Showcase:** up to 3 badges the player pins, in their order; with none pinned, the rarest.
+  - **Wrapped banner before the first discovery:** a dashed, locked version ("Unlocks after your first discovery") linking to Explore.
+  - **Rows:** Digital Travel Passport · N stamps; Passport Visibility (a one-tap switch that saves at once); Share Explorer Profile (the system share sheet on phones, copy link on desktop; while private it offers to make the passport public); Preview Public Passport. Sign out is a quiet text link below the rows.
+  - **Visibility tag:** "Public passport" or "Private passport" is always shown under the name.
+  - **Editing:** a side panel (a bottom sheet on phones) built on `Sheet`, with character counters, specific error messages, the avatar and showcase pickers, and a warning before unsaved changes are discarded.
+  - **Long names:** the giant name steps down a size when a word is longer than 9 characters, and again past 14.
+  - **Public `/u/:handle`:** the same header, stats and showcase (shared from `ProfileParts.tsx`), read-only, with `DemoBanner` when `isDemo`. Stamps use the passport's stamp art, states are a hairline grid, and the owner sees a "This is how other explorers see your passport · Edit profile" strip.
 - **Wrapped `/wrapped`** (`wrapped.jpg`):
   - a forest-green, topo-patterned background with segmented progress bars at the top and "CHARTED · 2026" in small caps;
   - **cards:** destinations discovered, states explored, favourite category, rarest discovery, rarest badge, XP milestone, and a final share card;

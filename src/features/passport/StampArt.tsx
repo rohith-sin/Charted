@@ -1,4 +1,4 @@
-import type { Category, DiscoveredPlace } from '../../../shared/types'
+import type { Category, DiscoveredPlace, PublicStamp } from '../../../shared/types'
 
 export const CATEGORY_LABEL: Record<Category, string> = {
   HERITAGE: 'Heritage',
@@ -109,6 +109,26 @@ export function DiscoveredStampTile({
         </span>
       )}
     </button>
+  )
+}
+
+/** A stamp on someone's public passport: the same art as the owner's passport, not clickable. */
+export function PublicStampTile({ stamp }: { stamp: PublicStamp }) {
+  const shape = shapeForPlace(stamp.destinationId)
+  return (
+    <article
+      className={`c4-stamp-tile c4-stamp-tile--${shape} c4-stamp--${stamp.rarity.toLowerCase()} c4-stamp-tile--static`}
+      aria-label={`${stamp.name}, ${stamp.locality}. ${stamp.rarity.toLowerCase()} stamp, discovered ${formatFullDate(stamp.visitedAt)}`}
+    >
+      <div className="c4-stamp-frame">
+        <span className="c4-stamp-date">{formatStampMonth(stamp.visitedAt)}</span>
+        <span className="c4-stamp-glyph">
+          <CategoryGlyph category={stamp.category} size={24} />
+        </span>
+        <span className="c4-stamp-name">{stamp.name}</span>
+        <span className="c4-stamp-locality">{stamp.locality}</span>
+      </div>
+    </article>
   )
 }
 

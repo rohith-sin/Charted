@@ -26,6 +26,10 @@ const schema = a.schema({
       bio: a.string(),
       isPublic: a.boolean().required(),
       isDemo: a.boolean().required(),
+      /** An unlocked badge shown instead of initials. */
+      avatarBadgeId: a.string(),
+      /** Up to 3 unlocked badges pinned to the profile showcase. */
+      showcaseIds: a.string().array(),
       xp: a.integer().required(),
       level: a.integer().required(),
       stampCount: a.integer().required(),
@@ -162,7 +166,7 @@ const schema = a.schema({
 
   SaveProfileResult: a.customType({
     ok: a.boolean().required(),
-    /** INVALID_HANDLE, HANDLE_TAKEN, INVALID_INPUT */
+    /** INVALID_HANDLE, HANDLE_TAKEN, INVALID_INPUT, INVALID_BADGE */
     error: a.string(),
   }),
 
@@ -178,6 +182,12 @@ const schema = a.schema({
     locality: a.string().required(),
   }),
 
+  PublicBadge: a.customType({
+    id: a.string().required(),
+    name: a.string().required(),
+    rarity: a.string().required(),
+  }),
+
   PublicProfile: a.customType({
     handle: a.string().required(),
     displayName: a.string().required(),
@@ -191,6 +201,10 @@ const schema = a.schema({
     joinedAt: a.string().required(),
     stamps: a.ref('PublicStamp').required().array().required(),
     achievementIds: a.string().required().array().required(),
+    badges: a.ref('PublicBadge').required().array().required(),
+    showcaseIds: a.string().required().array().required(),
+    avatarBadgeId: a.string(),
+    isOwner: a.boolean().required(),
   }),
 
   checkIn: a
@@ -239,6 +253,10 @@ const schema = a.schema({
       homeState: a.string(),
       bio: a.string(),
       isPublic: a.boolean().required(),
+      /** Omit to keep the current value; null clears it. Must be an unlocked badge. */
+      avatarBadgeId: a.string(),
+      /** Omit to keep the current value. Up to 3 unlocked badges, in display order. */
+      showcaseIds: a.string().array(),
     })
     .returns(a.ref('SaveProfileResult'))
     .authorization((allow) => [allow.authenticated()])

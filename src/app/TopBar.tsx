@@ -3,6 +3,8 @@ import { NavLink, useLocation } from 'react-router'
 import { FlipLabel, Icon, XpBadge, type IconName } from '../components'
 import { levelProgress, titleForLevel } from '../../shared/game/xp'
 import { useReadyPlayer } from '../lib/usePlayer'
+import { initials } from '../lib/initials'
+import { PatchSvg } from '../features/achievements/PatchArt'
 
 // The top navigation bar (Developer 2's shell, restyled). A floating bar inset from the edges:
 // the wordmark on the left, the main sections in the middle, the player's level and profile on
@@ -13,14 +15,11 @@ import { useReadyPlayer } from '../lib/usePlayer'
 
 export interface NavTab { to: string; label: string; icon: IconName; end?: boolean }
 
-const initials = (name: string) => {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (!parts.length) return '?'
-  return (parts.length === 1 ? parts[0].slice(0, 2) : parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-}
-
 export function TopBar({ tabs }: { tabs: NavTab[] }) {
-  const { profile } = useReadyPlayer()
+  const { profile, map } = useReadyPlayer()
+  const avatarBadge = profile.avatarBadgeId
+    ? map.achievements.find((a) => a.id === profile.avatarBadgeId && a.unlocked)
+    : undefined
   const { pathname } = useLocation()
   const main = tabs.filter((t) => t.to !== '/me')
   const profileTab = tabs.find((t) => t.to === '/me')
@@ -73,7 +72,9 @@ export function TopBar({ tabs }: { tabs: NavTab[] }) {
           </div>
           {profileTab && (
             <NavLink to={profileTab.to} className="x-profile flip-host" aria-label={profileTab.label}>
-              <span className="x-avatar" aria-hidden="true">{initials(profile.displayName)}</span>
+              <span className={'x-avatar' + (avatarBadge ? ' x-avatar--patch' : '')} aria-hidden="true">
+                {avatarBadge ? <PatchSvg id={avatarBadge.id} rarity={avatarBadge.rarity} unlocked size={26} /> : initials(profile.displayName)}
+              </span>
               <FlipLabel className="x-profile-label">{profileTab.label}</FlipLabel>
             </NavLink>
           )}

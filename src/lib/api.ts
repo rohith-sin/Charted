@@ -27,6 +27,10 @@ export interface MyProfile {
   level: number
   stampCount: number
   stateCount: number
+  /** An unlocked badge shown instead of initials; null means initials. */
+  avatarBadgeId: string | null
+  /** Badges pinned to the showcase (at most 3); empty means "rarest first". */
+  showcaseIds: string[]
   createdAt: string
 }
 
@@ -56,6 +60,8 @@ export async function loadPlayer(userId: string, opts: { bbox?: Bbox } = {}): Pr
         homeState: p.data.homeState ?? null, bio: p.data.bio ?? null, isPublic: p.data.isPublic,
         isDemo: p.data.isDemo, xp: p.data.xp, level: p.data.level, stampCount: p.data.stampCount,
         stateCount: p.data.stateCount, createdAt: p.data.createdAt,
+        avatarBadgeId: p.data.avatarBadgeId ?? null,
+        showcaseIds: (p.data.showcaseIds ?? []).filter((id): id is string => !!id),
       }
     : null
   const map = (m.data ?? EMPTY_MAP) as GameMap
@@ -77,7 +83,7 @@ export async function checkIn(input: CheckInInput): Promise<CheckInResult> {
   return unwrap(await client.mutations.checkIn(input)) as CheckInResult
 }
 
-export type SaveProfileError = 'INVALID_HANDLE' | 'HANDLE_TAKEN' | 'INVALID_INPUT'
+export type SaveProfileError = 'INVALID_HANDLE' | 'HANDLE_TAKEN' | 'INVALID_INPUT' | 'INVALID_BADGE'
 
 /** First call creates the profile (handle required); later calls update it (handle ignored). */
 export async function saveProfile(input: {
@@ -86,6 +92,10 @@ export async function saveProfile(input: {
   homeState?: string | null
   bio?: string | null
   isPublic: boolean
+  /** Omit to keep the current avatar; null switches back to initials. */
+  avatarBadgeId?: string | null
+  /** Omit to keep the current showcase. */
+  showcaseIds?: string[]
 }): Promise<{ ok: true } | { ok: false; error: SaveProfileError }> {
   const r = unwrap(await client.mutations.saveProfile(input))
   return r.ok ? { ok: true } : { ok: false, error: (r.error ?? 'INVALID_INPUT') as SaveProfileError }

@@ -258,6 +258,8 @@ body:has(.x-ui)::before, body:has(.x-ui)::after { display: none; }
   transition: background-color 0.3s var(--x-ease), color 0.3s var(--x-ease), border-color 0.3s;
 }
 .x-profile:hover .x-avatar, .x-profile.active .x-avatar { background: var(--x-cyan); border-color: var(--x-cyan); color: var(--x-black); }
+.x-avatar--patch { border-color: var(--x-orange); overflow: hidden; }
+.x-profile:hover .x-avatar--patch, .x-profile.active .x-avatar--patch { background: transparent; border-color: var(--x-cyan); }
 
 /* The notched "Menu" box (phones). */
 .x-menu-btn {
@@ -676,13 +678,30 @@ html .x-ui .winter-banner {
 /* ======================================================================= Profile */
 .x-ui .c4-profile-page { gap: clamp(22px, 3vw, 36px); }
 .x-ui .c4-profile-header { align-items: flex-end; border-bottom: 1px solid var(--x-line); padding-bottom: 22px; }
-.x-ui .c4-profile-title h1 { font: 900 clamp(42px, 8vw, 112px)/0.84 var(--x-display); font-stretch: 116%; letter-spacing: -0.05em; text-transform: uppercase; margin: 0; }
+.x-ui .c4-profile-title h1 { font: 900 clamp(42px, 8vw, 112px)/0.84 var(--x-display); font-stretch: 116%; letter-spacing: -0.05em; text-transform: uppercase; margin: 0; overflow-wrap: anywhere; hyphens: auto; }
+/* Long names step down so an unbroken word fits a 360 px phone. */
+.x-ui .c4-profile-title h1.c4-name--long { font-size: clamp(32px, 6vw, 84px); line-height: 0.88; }
+.x-ui .c4-profile-title h1.c4-name--xl { font-size: clamp(24px, 4.6vw, 60px); line-height: 0.92; font-stretch: 104%; }
+.x-ui .c4-avatar--patch { border-color: var(--x-orange); background: transparent; }
 .x-ui .c4-profile-subtitle { font: 500 12px/1.4 var(--x-mono); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 12px; }
 .x-ui .c4-avatar { border-color: var(--x-cyan); background: transparent; color: var(--x-cyan); font-family: var(--x-mono); font-weight: 600; }
 .x-ui .c4-icon-btn { border-radius: 5px; border-color: var(--x-line-2); background: transparent; }
 .x-ui .c4-icon-btn:hover { border-color: var(--x-cyan); color: var(--x-cyan); }
 .x-ui .c4-meta-pill { border-radius: 4px; font: 500 11px/1 var(--x-mono); text-transform: uppercase; letter-spacing: 0.04em; background: transparent; border: 1px solid var(--x-line-2); }
-.x-ui .c4-edit-card { border-radius: 4px; background: transparent; border: 1px solid var(--x-line); box-shadow: none; }
+.x-ui .c4-meta-pill.is-public { border-color: var(--x-cyan); color: var(--x-cyan); }
+/* Edit sheet: mono labels, hairline pickers, cyan for the current choice */
+.x-ui .c4-edit-sheet :is(.c4-field label, .c4-pick legend) { font: 500 11px/1 var(--x-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--x-ink-2); }
+.x-ui .c4-edit-sheet .c4-counter { font-family: var(--x-mono); font-size: 11px; color: var(--x-ink-3); }
+.x-ui .c4-edit-sheet .c4-counter.is-full { color: var(--x-orange); }
+.x-ui .c4-edit-sheet :is(.c4-pick-hint, .c4-toggle-row small) { color: var(--x-ink-3); }
+.x-ui .c4-toggle-row input[type='checkbox'] { accent-color: var(--x-cyan); }
+.x-ui .c4-pick-item { border-radius: 4px; border-color: var(--x-line); transition: border-color 0.3s, background-color 0.3s; }
+.x-ui .c4-pick-item:hover { border-color: var(--x-line-2); }
+.x-ui .c4-pick-item:has(input:checked) { border-color: var(--x-cyan); background: rgb(65 227 255 / 0.06); }
+.x-ui .c4-pick-item:has(input:focus-visible) { outline-color: var(--x-cyan); }
+.x-ui .c4-pick-art--initials { border-radius: 4px; color: var(--x-cyan); font-family: var(--x-mono); }
+.x-ui .c4-pick-order { border-radius: 3px; background: var(--x-cyan); color: var(--x-black); font-family: var(--x-mono); }
+.x-ui .c4-pick-name { font: 700 11px/1.05 var(--x-display); text-transform: uppercase; letter-spacing: -0.005em; }
 /* Recap banner: the reward colour, giant type. */
 .x-ui .c4-wrapped-banner { border-radius: 6px; background: var(--x-orange); color: var(--x-black); border: 0; box-shadow: none; overflow: hidden; }
 .x-ui .c4-wrapped-banner__topo { color: var(--x-black); opacity: 0.18; }
@@ -693,6 +712,11 @@ html .x-ui .winter-banner {
   font: 800 13px/1 var(--x-display); text-transform: uppercase; transition: background-color 0.3s, color 0.3s;
 }
 .x-ui .c4-wrapped-banner__cta:hover { background: var(--x-ink); color: var(--x-black); }
+/* Before the first discovery the recap is a dashed outline, not the reward colour. */
+.x-ui .c4-wrapped-banner--locked { background: transparent; color: var(--x-ink); border: 1px dashed var(--x-line-2); }
+.x-ui .c4-wrapped-banner--locked .c4-wrapped-banner__topo { color: var(--x-ink); opacity: 0.08; }
+.x-ui .c4-wrapped-banner--locked .c4-wrapped-banner__cta { background: transparent; color: var(--x-cyan); border: 1px solid var(--x-cyan); }
+.x-ui .c4-wrapped-banner--locked .c4-wrapped-banner__cta:hover { background: var(--x-cyan); color: var(--x-black); }
 /* Stats: giant numbers in a hairline row */
 .x-ui .c4-stats-card { border-radius: 0; background: transparent; border: 0; border-block: 1px solid var(--x-line); box-shadow: none; padding: 0; }
 .x-ui .c4-stat-block { padding: 18px 8px; }
@@ -717,8 +741,26 @@ html .x-ui .winter-banner {
 .x-ui .c4-action-row__right { font: 500 12px/1 var(--x-mono); text-transform: uppercase; letter-spacing: 0.03em; color: var(--x-cyan); }
 .x-ui .c4-xp-bar__meta { font-family: var(--x-mono); text-transform: uppercase; font-size: 12px; letter-spacing: 0.03em; }
 .x-ui .c4-xp-badge { border-radius: 4px; font-family: var(--x-mono); text-transform: uppercase; }
-.x-ui .c4-signout-btn { justify-self: start; }
-.x-ui .c4-public-stamp, .x-ui .c4-state-chip { border-radius: 4px; }
+.x-ui .c4-action-row:disabled { opacity: 0.55; cursor: progress; }
+.x-ui .c4-action-row[role='switch'][aria-checked='true'] .c4-action-row__right { color: var(--x-cyan); }
+.x-ui .c4-action-row[role='switch'][aria-checked='false'] .c4-action-row__right { color: var(--x-ink-2); }
+.x-ui .c4-row-note { font: 500 12px/1.4 var(--x-mono); text-transform: uppercase; letter-spacing: 0.03em; color: var(--x-ink-2); }
+.x-ui .c4-signout-link { font: 500 12px/1 var(--x-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--x-ink-3); text-decoration: none; }
+.x-ui .c4-signout-link:hover, .x-ui .c4-signout-link:focus-visible { color: var(--x-orange); }
+
+/* Public passport: same editorial language as the signed-in pages */
+.x-ui .c4-owner-strip { border-radius: 4px; border: 1px solid var(--x-cyan); background: rgb(65 227 255 / 0.05); font: 500 11px/1.4 var(--x-mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--x-ink-2); }
+.x-ui .c4-owner-strip a { color: var(--x-cyan); font-weight: 600; }
+.x-ui .c4-section-head h2 { font: 900 clamp(24px, 3.4vw, 40px)/0.9 var(--x-display); font-stretch: 112%; letter-spacing: -0.04em; text-transform: uppercase; }
+.x-ui .c4-section-count { font: 500 12px/1 var(--x-mono); letter-spacing: 0.04em; color: var(--x-cyan); }
+.x-ui .c4-public-states { gap: 0; border-top: 1px solid var(--x-line); border-left: 1px solid var(--x-line); }
+.x-ui .c4-state-chip {
+  border: 0; border-radius: 0; background: transparent; box-shadow: inset -1px -1px 0 var(--x-line);
+  padding: 12px 14px; font: 800 14px/1 var(--x-display); text-transform: uppercase; letter-spacing: -0.01em; color: var(--x-ink);
+}
+.x-ui .c4-state-chip__count { font: 500 11px/1 var(--x-mono); color: var(--x-cyan); }
+.x-ui .c4-stamp-tile--static:hover { translate: 0 -4px; rotate: -2deg; }
+.x-ui .c4-public-missing { color: var(--x-ink-2); }
 
 /* ======================================================================= Discovery moment */
 /* Same sequence and timing (DISCOVERY_TIMELINE); only its type and colours speak Expedition. */
