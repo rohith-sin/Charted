@@ -21,7 +21,8 @@ Passwords are **never** typed by the script or recorded: you sign in by hand in 
 - **Start Exploration** uses an *emulated* location in Bhopal, more than 40 km from every discovery
   radius, so it can't discover or store anything. A caption on screen says so.
 - The shared demo account is never edited (the editor opens and closes without saving) and never
-  made private. Profile editing and the privacy toggle run only on the optional test account.
+  made private. Exploring, profile editing and the privacy toggle run only on the optional test account
+  (the demo account shows "Preview discovery" instead of Explore).
 
 ## One-time setup (Windows, PowerShell, in the Charted folder)
 

@@ -33,7 +33,7 @@ const FEATURES = [
   'Welcome screen and branding', 'Registration (sign-up form)', 'Login screen', 'Onboarding',
   'Interactive 3D globe', 'Zoom into India and states', 'District view (Coimbatore atlas)',
   'Destination search', 'Status and category filters', 'Start Exploration and location consent',
-  'Nearby exploration and mystery markers', 'Demo simulation: discovery and fog clearing',
+  'Nearby exploration and mystery markers', 'Demo replay (Preview discovery)', 'Demo simulation: discovery and fog clearing',
   'Destination reveal and celebration', 'XP rewards and level progression', 'Discoveries list',
   'Destination details', 'Digital Travel Passport', 'State-wise travel progress',
   'Locked and unlocked achievements', 'Badge rarity filters', 'User profile', 'Profile editing',
@@ -262,18 +262,15 @@ async function demoAccount(h) {
     await pause(1200)
   }) // full walkthrough only: left out of the highlight to keep it under 3 minutes
 
-  await h.scene('09-explore', 'Start Exploration with an emulated location', ['Start Exploration and location consent', 'Nearby exploration and mystery markers'], async () => {
-    await h.caption('Emulated location (Bhopal) · nothing nearby, no discovery possible')
-    await h.tap(page.getByRole('button', { name: /^Explore$/ }), 1500)
-    const allow = page.getByRole('button', { name: /allow and start/i })
-    await allow.waitFor({ timeout: 8000 })
-    await pause(2500) // the consent sheet: how location is used
-    await h.tap(allow, 7000)
-    const live = page.locator('.ex-session-live, .ex-session-note').first()
-    await live.waitFor({ timeout: 15_000 })
-    await pause(2500)
-    await h.tap(page.getByRole('button', { name: /stop exploring/i }), 1500)
-  }, 14)
+  await h.scene('09-preview', 'Demo replay: Preview discovery', ['Demo replay (Preview discovery)'], async () => {
+    // The shared demo account can't explore (the server refuses its discoveries); it replays its
+    // latest stamp instead, with no GPS and no rewards.
+    await h.tap(page.getByRole('button', { name: 'Preview discovery' }), 1500)
+    const replay = page.getByRole('dialog', { name: /demo replay/i })
+    await replay.waitFor({ timeout: 10_000 })
+    await pause(5500)
+    await h.tap(replay.getByRole('button', { name: /^Continue/ }), 1500)
+  }, 10)
 
   await h.scene('10-simulate', 'Demo simulation: walk, discovery, celebration', ['Demo simulation: discovery and fog clearing', 'Destination reveal and celebration', 'XP rewards and level progression'], async () => {
     const sim = page.getByRole('button', { name: 'Simulate Discovery' })
@@ -378,7 +375,21 @@ async function testAccount(h) {
     mark('Onboarding', 'UNTESTED', 'The test account had already finished onboarding')
   }
 
-  await h.scene('18-profile-edit', 'Profile editing and privacy (test account)', ['Profile editing', 'Privacy controls (public passport toggle)'], async () => {
+  await h.scene('18-explore', 'Start Exploration with an emulated location', ['Start Exploration and location consent', 'Nearby exploration and mystery markers'], async () => {
+    await h.nav('Explore')
+    await h.caption('Emulated location (Bhopal) · nothing nearby, no discovery possible')
+    await h.tap(page.getByRole('button', { name: /^Explore$/ }), 1500)
+    const allow = page.getByRole('button', { name: /allow and start/i })
+    await allow.waitFor({ timeout: 8000 })
+    await pause(2500) // the consent sheet: how location is used
+    await h.tap(allow, 7000)
+    const live = page.locator('.ex-session-live, .ex-session-note').first()
+    await live.waitFor({ timeout: 15_000 })
+    await pause(2500)
+    await h.tap(page.getByRole('button', { name: /stop exploring/i }), 1500)
+  }, 14)
+
+  await h.scene('19-profile-edit', 'Profile editing and privacy (test account)', ['Profile editing', 'Privacy controls (public passport toggle)'], async () => {
     await h.nav('Profile')
     await pause(1200)
     await h.tap(page.getByRole('button', { name: 'Edit profile' }), 1500)
@@ -467,9 +478,9 @@ if (mode === 'login') {
   // ONLY=1,2 records just those sessions (1 signed out, 2 demo account, 3 test account).
   const only = (n) => !process.env.ONLY || process.env.ONLY.split(',').includes(String(n))
   if (only(1)) await session('1-signed-out', {}, signedOut)
-  if (only(2)) await session('2-demo-account', { auth: demoAuth, geolocation: EMULATED }, demoAccount)
-  if (!only(3)) { /* skipped */ } else if (existsSync(testAuth)) await session('3-test-account', { auth: testAuth }, testAccount)
-  else for (const f of ['Onboarding', 'Profile editing', 'Privacy controls (public passport toggle)']) mark(f, 'UNTESTED', 'No test account session (run "login test")')
+  if (only(2)) await session('2-demo-account', { auth: demoAuth }, demoAccount)
+  if (!only(3)) { /* skipped */ } else if (existsSync(testAuth)) await session('3-test-account', { auth: testAuth, geolocation: EMULATED }, testAccount)
+  else for (const f of ['Onboarding', 'Profile editing', 'Privacy controls (public passport toggle)', 'Start Exploration and location consent', 'Nearby exploration and mystery markers']) mark(f, 'UNTESTED', 'No test account session (run "login test")')
 
   let summary = 'ffmpeg not found: the raw .webm recordings are in raw/. Install ffmpeg (or set FFMPEG) and re-run to get MP4s.'
   const bin = findFfmpeg()
