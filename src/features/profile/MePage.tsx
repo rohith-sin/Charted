@@ -4,10 +4,11 @@ import { Link } from 'react-router'
 import { STATES, STATE_BY_CODE } from '../../../shared/catalogue/states'
 import { levelProgress, titleForLevel } from '../../../shared/game/xp'
 import type { Rarity } from '../../../shared/types'
-import { DemoBanner } from '../../components/RarityBadge'
+import { DemoBanner, RarityBadge } from '../../components/RarityBadge'
 import { saveProfile } from '../../lib/api'
 import { useReadyPlayer } from '../../lib/usePlayer'
 import { PatchSvg } from '../achievements/PatchArt'
+import { formatFullDate } from '../passport/StampArt'
 import { XpBadge, XpProgressBar } from '../rewards/XpLevel'
 import './profile.css'
 
@@ -44,6 +45,12 @@ export default function MePage() {
     .filter((a) => a.unlocked)
     .sort((a, b) => RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity] || (b.unlockedAt ?? '').localeCompare(a.unlockedAt ?? ''))
     .slice(0, 3)
+
+  const recent = [...map.discovered].sort((a, b) => b.visitedAt.localeCompare(a.visitedAt)).slice(0, 3)
+
+  const stateCounts = new Map<string, number>()
+  for (const d of map.discovered) stateCounts.set(d.stateCode, (stateCounts.get(d.stateCode) ?? 0) + 1)
+  const visitedStates = [...stateCounts.entries()].sort((a, b) => b[1] - a[1])
 
   const homeStateName = profile.homeState ? STATE_BY_CODE.get(profile.homeState)?.name ?? profile.homeState : null
 
@@ -85,8 +92,19 @@ export default function MePage() {
     }
   }
 
-  const copyProfileLink = async () => {
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+
+  const shareProfile = async () => {
     const url = `${window.location.origin}/u/${profile.handle}`
+    if (canShare) {
+      try {
+        await navigator.share({ title: `${profile.displayName} on Charted`, text: 'See my travel passport on Charted', url })
+        return
+      } catch (err) {
+        // Closing the share sheet is not an error; anything else falls back to copying.
+        if (err instanceof DOMException && err.name === 'AbortError') return
+      }
+    }
     try {
       await navigator.clipboard.writeText(url)
       setCopied(true)
@@ -130,15 +148,13 @@ export default function MePage() {
           </button>
         </header>
 
-        {(profile.bio || homeStateName) && (
-          <div style={{ display: 'grid', gap: 8 }}>
-            {profile.bio && <p className="c4-profile-bio">{profile.bio}</p>}
-            <div className="c4-profile-meta-chips">
-              {homeStateName && <span className="c4-meta-pill">Home: {homeStateName}</span>}
-              <span className="c4-meta-pill">{profile.isPublic ? 'Public passport' : 'Private passport'}</span>
-            </div>
+        <div className="c4-profile-about">
+          {profile.bio && <p className="c4-profile-bio">{profile.bio}</p>}
+          <div className="c4-profile-meta-chips">
+            {homeStateName && <span className="c4-meta-pill">Home: {homeStateName}</span>}
+            <span className="c4-meta-pill">{profile.isPublic ? 'Public passport' : 'Private passport'}</span>
           </div>
-        )}
+        </div>
 
         <XpProgressBar xp={profile.xp} />
 
@@ -215,10 +231,14 @@ export default function MePage() {
           </svg>
           <div className="c4-wrapped-banner__copy">
             <h2>Charted Wrapped 2026</h2>
-            <p>Your field recap across India is ready</p>
+            <p>
+              {profile.stampCount > 0
+                ? 'Your field recap across India is ready'
+                : 'Discover your first place to start your recap'}
+            </p>
           </div>
           <Link className="c4-wrapped-banner__cta" to="/wrapped">
-            View Recap →
+            {profile.stampCount > 0 ? 'View Recap →' : 'Preview →'}
           </Link>
         </section>
 
@@ -258,6 +278,43 @@ export default function MePage() {
           )}
         </section>
 
+        {visitedStates.length > 0 && (
+          <section aria-label="States and union territories explored">
+            <div className="c4-section-head">
+              <h2>States &amp; UTs Explored ({visitedStates.length} / {STATES.length})</h2>
+            </div>
+            <div className="c4-public-states">
+              {visitedStates.map(([code, count]) => (
+                <span key={code} className="c4-state-chip">
+                  {STATE_BY_CODE.get(code)?.name ?? code} · {count}
+                </span>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {recent.length > 0 && (
+          <section aria-label="Recent discoveries">
+            <div className="c4-section-head">
+              <h2>Recent Discoveries</h2>
+              <Link className="c4-section-link" to="/passport">All stamps</Link>
+            </div>
+            <div className="c4-public-stamps">
+              {recent.map((place) => (
+                <article key={place.id} className="c4-public-stamp">
+                  <div className="c4-public-stamp__top">
+                    <span className="c4-public-stamp__name">{place.name}</span>
+                    <RarityBadge rarity={place.rarity} />
+                  </div>
+                  <div className="c4-public-stamp__meta">
+                    {place.locality}, {STATE_BY_CODE.get(place.stateCode)?.name ?? place.stateCode} · {formatFullDate(place.visitedAt)}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
         <nav className="c4-action-list" aria-label="Profile actions">
           <Link className="c4-action-row" to="/passport">
             <span className="c4-action-row__left">
@@ -268,11 +325,11 @@ export default function MePage() {
 
           {profile.isPublic && (
             <>
-              <button type="button" className="c4-action-row" onClick={copyProfileLink}>
+              <button type="button" className="c4-action-row" onClick={shareProfile}>
                 <span className="c4-action-row__left">
                   <span>Share Explorer Profile</span>
                 </span>
-                <span className="c4-action-row__right">{copied ? 'Link copied!' : 'Copy link ›'}</span>
+                <span className="c4-action-row__right">{copied ? 'Link copied!' : canShare ? 'Share ›' : 'Copy link ›'}</span>
               </button>
 
               <Link className="c4-action-row" to={`/u/${profile.handle}`}>

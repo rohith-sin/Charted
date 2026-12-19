@@ -89,15 +89,13 @@ export default function PublicProfilePage() {
           </div>
         </header>
 
-        {(p.bio || homeStateName) && (
-          <div style={{ display: 'grid', gap: 8 }}>
-            {p.bio && <p className="c4-profile-bio">{p.bio}</p>}
-            <div className="c4-profile-meta-chips">
-              {homeStateName && <span className="c4-meta-pill">Home: {homeStateName}</span>}
-              <span className="c4-meta-pill">Joined {formatFullDate(p.joinedAt)}</span>
-            </div>
+        <div className="c4-profile-about">
+          {p.bio && <p className="c4-profile-bio">{p.bio}</p>}
+          <div className="c4-profile-meta-chips">
+            {homeStateName && <span className="c4-meta-pill">Home: {homeStateName}</span>}
+            <span className="c4-meta-pill">Joined {formatFullDate(p.joinedAt)}</span>
           </div>
-        )}
+        </div>
 
         <XpProgressBar xp={p.xp} />
 
