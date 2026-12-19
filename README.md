@@ -4,8 +4,7 @@
 
 Charted is a travel game across India. Pick a place on the globe, explore on foot and collect a passport stamp when you arrive. You can plan a trip around a named attraction or follow a search circle to find a place whose identity is still hidden.
 
-[Open Charted](https://main.d3pw425ybb5a2q.amplifyapp.com) &middot; [View the demo passport without signing in](https://main.d3pw425ybb5a2q.amplifyapp.com/u/charted_demo) &middot; [Run locally](#getting-started)
-<!-- Demo video: add " &middot; [Watch the demo](https://youtu.be/...)" to the line above once it's uploaded. -->
+[Open Charted](https://main.d3pw425ybb5a2q.amplifyapp.com) &middot; [View the demo passport without signing in](https://main.d3pw425ybb5a2q.amplifyapp.com/u/charted_demo) &middot; [Run locally](#getting-started) &middot; [Watch the demo video](https://youtube.com/shorts/KIRRC2SsexM)
 
 Built on AWS for **WeMakeDevs AWS Winter Hacks 2026**.
 
