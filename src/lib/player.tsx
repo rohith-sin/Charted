@@ -25,6 +25,7 @@ type Loaded =
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const LOADING: Loaded = { status: 'loading' }
+const NO_RESULTS: CheckInResult[] = []
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const { user } = useAuthenticator((ctx) => [ctx.user])
@@ -121,9 +122,28 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       live = false
     }
   }, [loaded, userId])
-  const value = useMemo(
-    () => ({ ...loaded, ...(preview?.base === loaded ? preview.data : {}), refresh, applyDiscovery }),
-    [loaded, preview, refresh, applyDiscovery],
+  // Demo Simulation Mode: simulated discoveries live in memory only, layered over the real data
+  // at read time. They are never cached, never sent to the server, and vanish on reset or reload.
+  // Accepted only for the shared demo account (profile.isDemo).
+  const [simulated, setSimulated] = useState<{ userId?: string; results: CheckInResult[] }>({ results: [] })
+  const isDemo = loaded.status === 'ready' && loaded.profile?.isDemo === true
+  const simResults = isDemo && simulated.userId === userId ? simulated.results : NO_RESULTS
+  const simulateDiscovery = useCallback(
+    (result: CheckInResult) => {
+      if (!isDemo) return
+      setSimulated((s) => ({ userId, results: [...(s.userId === userId ? s.results : []), result] }))
+    },
+    [isDemo, userId],
   )
+  const resetSimulation = useCallback(() => setSimulated({ results: [] }), [])
+
+  const value = useMemo(() => {
+    let data = { ...loaded, ...(preview?.base === loaded ? preview.data : {}) }
+    if (data.status === 'ready' && simResults.length) {
+      const { status: _s, stale: _st, ...base } = data
+      data = { ...data, ...simResults.reduce(applyToData, base) }
+    }
+    return { ...data, refresh, applyDiscovery, simulateDiscovery, resetSimulation, simulatedCount: simResults.length }
+  }, [loaded, preview, refresh, applyDiscovery, simResults, simulateDiscovery, resetSimulation])
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>
 }

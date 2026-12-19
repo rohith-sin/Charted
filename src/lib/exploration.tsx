@@ -214,11 +214,18 @@ export function ExplorationProvider({ children }: { children: ReactNode }) {
   }, [stopTracking])
 
   const dismissDiscovery = useCallback(() => setDiscoveries((d) => d.slice(1)), [])
+  // Demo Simulation Mode: plays the reveal for a simulated discovery. Only ever marked simulated,
+  // and only for the demo account; it never reaches the server.
+  const isDemo = player.profile.isDemo
+  const showDiscovery = useCallback(
+    (d: Discovery) => { if (isDemo) setDiscoveries((q) => [...q, { ...d, simulated: true }]) },
+    [isDemo],
+  )
 
   const value = useMemo<ExplorationState>(() => ({
     consented, giveConsent, withdrawConsent, status, start, stop, position, nearestMysteryM, inSearchArea, verifying,
-    discoveries, dismissDiscovery, notice, error,
-  }), [consented, giveConsent, withdrawConsent, status, start, stop, position, nearestMysteryM, inSearchArea, verifying, discoveries, dismissDiscovery, notice, error])
+    discoveries, dismissDiscovery, showDiscovery, notice, error,
+  }), [consented, giveConsent, withdrawConsent, status, start, stop, position, nearestMysteryM, inSearchArea, verifying, discoveries, dismissDiscovery, showDiscovery, notice, error])
 
   return <ExplorationContext.Provider value={value}>{children}</ExplorationContext.Provider>
 }

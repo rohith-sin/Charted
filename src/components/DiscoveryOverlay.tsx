@@ -71,7 +71,7 @@ function DiscoveryDialog({ discovery, remaining, onDone }: { discovery: Discover
   }, [done])
 
   const badgeCount = result.unlockedAchievementIds.length
-  const label = `New discovery unlocked: ${place.name}, ${RARITY_LABEL[place.rarity]}, plus ${result.xpGained} XP`
+  const label = `${discovery.simulated ? 'Demo Mode — Simulated Discovery. ' : ''}New discovery unlocked: ${place.name}, ${RARITY_LABEL[place.rarity]}, plus ${result.xpGained} XP`
   const showPhoto = !!place.image && !photoFailed
 
   return (
@@ -101,6 +101,7 @@ function DiscoveryDialog({ discovery, remaining, onDone }: { discovery: Discover
         </div>
 
         <article className="discovery-card">
+          {discovery.simulated && <p className="discovery-demo-tag">Demo Mode — Simulated Discovery</p>}
           {/* 1–2. The fog clears, then the landmark is revealed. */}
           <figure className="discovery-print">
             <div className="discovery-photo">
