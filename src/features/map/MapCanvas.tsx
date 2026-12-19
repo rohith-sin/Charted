@@ -386,8 +386,14 @@ function MapCanvas({
     onStateProgress(progress)
   }, [ready, boundaries, game.discovered, onStateProgress])
   useEffect(() => {
-    if (ready) highlightStates(ready, game.stateTotals)
-  }, [ready, game.stateTotals])
+    if (!ready) return
+    // Purely decorative: a style hiccup must never take the whole map (and route) down with it.
+    try {
+      highlightStates(ready, game.stateTotals, game.discovered)
+    } catch (e) {
+      console.warn('Could not highlight explored states', e)
+    }
+  }, [ready, game.stateTotals, game.discovered])
   useEffect(() => {
     if (!ready) return
     const visited = new Set(game.discovered.map((d) => d.id))
