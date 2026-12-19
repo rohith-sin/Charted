@@ -172,3 +172,6 @@ Four developers, four days, and one shared AWS account with $100 in credits.
 | [docs/DISTRICT-ATLAS.md](docs/DISTRICT-ATLAS.md) | Coimbatore pilot, coverage and coordinate sources |
 | [docs/TESTING.md](docs/TESTING.md) | Unit tests, CI, Playwright end-to-end tests and the backend smoke test |
 | [docs/prompts/](docs/prompts/README.md) | Claude Code prompts: [Rohith](docs/prompts/rohith-backend.md), [Sachin](docs/prompts/sachin-design.md), [Jeevan](docs/prompts/jeevan-maps.md), [Devesh](docs/prompts/devesh-progression.md) |
+
+<!-- -->
+<!-- -->
