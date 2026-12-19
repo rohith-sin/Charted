@@ -4,7 +4,7 @@ import { ACHIEVEMENT_XP } from '../../../shared/game/xp'
 import { RARITIES, type Rarity } from '../../../shared/types'
 import { Chip, DemoBanner, ProgressBar, RarityBadge } from '../../components'
 import { useReadyPlayer } from '../../lib/usePlayer'
-import { formatFullDate } from '../passport/StampArt'
+import { formatFullDate } from '../../lib/visitDates'
 import { PatchSvg, RARITY_LABEL } from './PatchArt'
 import './achievements.css'
 

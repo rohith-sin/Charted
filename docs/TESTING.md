@@ -34,6 +34,8 @@ npx playwright test e2e/discovery.e2e.ts
 
 The user must have finished onboarding. The test is idempotent (a place discovered on an earlier run still passes), but every new discovery counts toward the 15-a-day cap.
 
+The same command also checks **Preview discovery** when `E2E_DEMO_EMAIL` and `E2E_DEMO_PASSWORD` are set for the seeded demo account. The replay test checks that location stays unused and profile editing stays unavailable. The two tests skip independently when their credentials are absent.
+
 ## CI (`.github/workflows/ci.yml`)
 
 - **check** runs on every push to `main` and every pull request. It needs no secrets.

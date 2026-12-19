@@ -1,3 +1,4 @@
+import { formatFullDate, formatStampMonth } from '../../lib/visitDates'
 import type { Category, DiscoveredPlace, PublicStamp } from '../../../shared/types'
 
 export const CATEGORY_LABEL: Record<Category, string> = {
@@ -56,18 +57,6 @@ export function CategoryGlyph({ category, size = 22 }: { category: Category; siz
   )
 }
 
-export function formatStampMonth(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }).toUpperCase()
-}
-
-export function formatFullDate(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
 type StampShape = 'round' | 'rect' | 'square'
 
 function shapeForPlace(id: string): StampShape {
@@ -105,7 +94,7 @@ export function DiscoveredStampTile({
 
       {place.image && (
         <span className="c4-stamp-photo" aria-hidden="true">
-          <img src={place.image.url} alt="" loading="lazy" />
+          <img src={place.image.url} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true }} />
         </span>
       )}
     </button>
@@ -134,17 +123,17 @@ export function StaticStampTile({ stamp }: { stamp: StaticStamp }) {
   )
 }
 
-export function MysteryStampTile({ stateName }: { stateName: string }) {
+export function MysteryStampTile({ stateName, label }: { stateName: string; label?: string }) {
   return (
-    <div className="c4-stamp-tile c4-stamp-tile--locked" aria-label={`Undiscovered destination in ${stateName}`}>
-      <div className="c4-stamp-locked-box">
+    <span className="c4-stamp-tile c4-stamp-tile--locked" aria-label={`Undiscovered destination in ${stateName}`}>
+      <span className="c4-stamp-locked-box">
         <svg className="c4-stamp-lock-icon" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
           <rect x="4" y="9" width="12" height="8" rx="1.5" />
           <path d="M7 9V6.5a3 3 0 0 1 6 0V9" />
         </svg>
-        <span className="c4-stamp-q" aria-hidden="true">?</span>
-        <span className="c4-stamp-locked-label">Explore to unlock</span>
-      </div>
-    </div>
+        {!label && <span className="c4-stamp-q" aria-hidden="true">?</span>}
+        <span className="c4-stamp-locked-label">{label ?? 'Search area'}</span>
+      </span>
+    </span>
   )
 }

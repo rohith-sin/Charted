@@ -131,7 +131,7 @@ export default function OnboardingPage() {
             <h2><Icon name="locate" size={20} />How location works</h2>
             <ul>
               <li>Charted only checks your location after you tap <strong>Explore</strong> and while the app is open.</li>
-              <li>Your position is checked against hidden places to see if you're close to one. It's never stored or shown to anyone.</li>
+              <li>Your position is checked against nearby attractions and hidden places to see if you're close to one. It's never stored or shown to anyone.</li>
               <li>You can stop exploring any time with one tap.</li>
             </ul>
           </Card>

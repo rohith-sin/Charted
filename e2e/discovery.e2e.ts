@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { DESTINATIONS } from '../shared/catalogue/destinations'
 
 // The core loop with emulated GPS, against a real deployed environment (sandbox or demo):
@@ -12,27 +12,30 @@ import { DESTINATIONS } from '../shared/catalogue/destinations'
 // earlier run, the passport check still passes. E2E_DESTINATION picks the place (default India Gate).
 // This drives the real server-side verification; there is no bypass.
 
-const { E2E_BASE_URL, E2E_EMAIL, E2E_PASSWORD } = process.env
+const { E2E_BASE_URL, E2E_EMAIL, E2E_PASSWORD, E2E_DEMO_EMAIL, E2E_DEMO_PASSWORD } = process.env
 const dest = DESTINATIONS.find((d) => d.id === (process.env.E2E_DESTINATION ?? 'india-gate'))!
-
-test.skip(!E2E_BASE_URL || !E2E_EMAIL || !E2E_PASSWORD, 'Set E2E_BASE_URL, E2E_EMAIL and E2E_PASSWORD to run against a backend')
 
 test.use({
   permissions: ['geolocation'],
   geolocation: { latitude: dest.lat, longitude: dest.lng, accuracy: 10 },
 })
 
-test(`walking to ${dest.name} discovers it`, async ({ page }) => {
-  test.setTimeout(90_000)
+async function signIn(page: Page, email: string, password: string) {
   await page.goto('/signin')
-  await page.getByLabel(/email/i).first().fill(E2E_EMAIL!)
-  await page.getByLabel(/^password/i).first().fill(E2E_PASSWORD!)
+  await page.getByLabel(/email/i).first().fill(email)
+  await page.getByLabel(/^password/i).first().fill(password)
   await page.getByRole('button', { name: /^sign in$/i }).click()
   await expect(page).toHaveURL(/\/$/, { timeout: 20_000 })
+}
 
+test(`walking to ${dest.name} discovers it`, async ({ page }) => {
+  test.skip(!E2E_BASE_URL || !E2E_EMAIL || !E2E_PASSWORD, 'Set E2E_BASE_URL, E2E_EMAIL and E2E_PASSWORD')
+  test.setTimeout(90_000)
+  await signIn(page, E2E_EMAIL!, E2E_PASSWORD!)
   await page.getByRole('button', { name: /^Explore$/i }).first().click()
   const allow = page.getByRole('button', { name: /allow and start/i })
-  if (await allow.isVisible({ timeout: 3_000 }).catch(() => false)) await allow.click()
+  // Each Playwright test starts with a fresh browser context.
+  await allow.click()
 
   // Either the reveal plays now, or the place was already discovered on an earlier run.
   const overlay = page.getByRole('dialog', { name: /new discovery unlocked/i })
@@ -43,5 +46,33 @@ test(`walking to ${dest.name} discovers it`, async ({ page }) => {
   }
 
   await page.getByRole('link', { name: /discoveries/i }).first().click()
-  await expect(page.getByText(dest.name).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: `${dest.name}, ${dest.locality}` }).first()).toBeVisible()
+  await page.getByRole('link', { name: /passport/i }).first().click()
+  await expect(page.getByRole('button', { name: `${dest.name}, ` }).first()).toBeVisible()
+  await page.getByRole('link', { name: /achievements/i }).first().click()
+  const firstBadge = page.getByRole('region', { name: 'Badges', exact: true })
+    .getByRole('article').filter({ hasText: 'First Steps' })
+  await expect(firstBadge).toHaveClass(/is-unlocked/)
+  await page.getByRole('link', { name: /^Explore$/i }).first().click()
+  await page.getByRole('button', { name: /Stop exploring/i }).first().click()
+})
+
+test('the shared demo replays a stamp without location access or profile edits', async ({ page }) => {
+  test.skip(!E2E_BASE_URL || !E2E_DEMO_EMAIL || !E2E_DEMO_PASSWORD, 'Set the demo login to test replay')
+  await page.addInitScript(() => {
+    const unexpected = () => { document.documentElement.dataset.gpsRequested = 'yes'; return 0 }
+    navigator.geolocation.watchPosition = unexpected
+    navigator.geolocation.getCurrentPosition = unexpected
+  })
+  await signIn(page, E2E_DEMO_EMAIL!, E2E_DEMO_PASSWORD!)
+  await page.getByRole('button', { name: 'Preview discovery' }).first().click()
+  const replay = page.getByRole('dialog', { name: /Demo replay/i })
+  await expect(replay).toBeVisible()
+  await replay.getByRole('button', { name: /view in passport/i }).click()
+  await expect(page.getByRole('heading', { name: 'Travel Passport' })).toBeVisible()
+  await page.getByRole('link', { name: 'Profile', exact: true }).click()
+  await expect(page.getByRole('link', { name: /View Recap/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Edit profile' })).toHaveCount(0)
+  await expect(page.getByRole('switch', { name: /passport visibility/i })).toHaveCount(0)
+  await expect(page.locator('html')).not.toHaveAttribute('data-gps-requested', 'yes')
 })

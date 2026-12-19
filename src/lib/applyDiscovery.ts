@@ -45,3 +45,12 @@ export function applyDiscovery(data: PlayerData, result: CheckInResult): PlayerD
     achievementIds: achievements.filter((a) => a.unlocked).map((a) => a.id),
   }
 }
+
+// Only accept a refresh once both server reads reflect every locally verified visit.
+export function confirmsVisits(data: PlayerData, pending: readonly CheckInResult[]) {
+  return pending.every(result =>
+    data.profile && data.profile.xp >= result.totalXp &&
+    data.map.discovered.some(p => p.id === result.place?.id) &&
+    result.unlockedAchievementIds.every(id => data.achievementIds.includes(id)),
+  )
+}

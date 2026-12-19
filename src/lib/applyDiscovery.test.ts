@@ -1,7 +1,8 @@
+import { demoReplay } from './demoReplay'
 import { describe, expect, it } from 'vitest'
 import type { CheckInResult, DiscoveredPlace, GameMap } from '../../shared/types'
 import type { PlayerData } from './api'
-import { applyDiscovery } from './applyDiscovery'
+import { applyDiscovery, confirmsVisits } from './applyDiscovery'
 
 const place: DiscoveredPlace = {
   markerId: 'm1', id: 'p1', name: 'Somewhere', stateCode: 'DL', locality: 'Delhi', lat: 28.6, lng: 77.2, radiusM: 300,
@@ -53,4 +54,28 @@ describe('applyDiscovery', () => {
     const once = applyDiscovery(data, verified)
     expect(applyDiscovery(once, verified)).toBe(once)
   })
+})
+
+it('does not accept a delayed map, badge or profile read after verification', () => {
+  const next = applyDiscovery(data, verified)
+  expect(confirmsVisits(next, [verified])).toBe(true)
+  expect(confirmsVisits({ ...next, map }, [verified])).toBe(false)
+  expect(confirmsVisits({ ...next, achievementIds: [] }, [verified])).toBe(false)
+  expect(confirmsVisits({ ...next, profile: data.profile }, [verified])).toBe(false)
+})
+
+it('only replays seeded records on the demo account and leaves progress untouched', () => {
+  const next = applyDiscovery(data, verified)
+  const demo = { isDemo: true, xp: verified.totalXp }
+  expect(demoReplay(demo, next.map)).toBeNull()
+  const seeded = { ...next.map, discovered: [{ ...place, source: 'DEMO_SEED' as const }] }
+  const before = structuredClone(seeded)
+  expect(demoReplay({ ...demo, isDemo: false }, seeded)).toBeNull()
+  expect(demoReplay(demo, map)).toBeNull()
+  const replay = demoReplay(demo, seeded)
+  expect(replay).toMatchObject({ preview: true, result: {
+    xpGained: 250, totalXp: 250, unlockedAchievementIds: ['first-stamp'],
+  } })
+  expect(replay?.result).not.toHaveProperty('status')
+  expect(seeded).toEqual(before)
 })

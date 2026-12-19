@@ -55,3 +55,10 @@ it('reports the share of destinations discovered, not area', () => {
   expect(explorationPercent(3, 0)).toBe('0.0')
   expect(explorationPercent(50, 46)).toBe('100.0')
 })
+
+it('allows search for listed attractions without revealing an unlisted marker', () => {
+  const listed = { ...mystery, label: 'Hill Garden', kind: 'CITY' as const }
+  expect(matches(listed, 'garden', '', 'Undiscovered')).toBe(true)
+  expect(matches(listed, 'garden', '', 'Visited')).toBe(false)
+  expect(matches(mystery, 'garden', '', 'Undiscovered')).toBe(false)
+})

@@ -1,22 +1,14 @@
+import { formatFullDate, formatStampMonth, indiaYear } from '../../lib/visitDates'
 import { toPng } from 'html-to-image'
 import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { Link } from 'react-router'
 import { STATE_BY_CODE } from '../../../shared/catalogue/states'
-import { titleForLevel } from '../../../shared/game/xp'
-import type { Category, Rarity } from '../../../shared/types'
+import { recap, recapYears } from './recap'
 import { DemoBanner, RarityBadge } from '../../components/RarityBadge'
 import { useReadyPlayer } from '../../lib/usePlayer'
 import { PatchSvg, RARITY_LABEL } from '../achievements/PatchArt'
-import { CATEGORY_LABEL, formatFullDate, formatStampMonth } from '../passport/StampArt'
+import { CATEGORY_LABEL } from '../passport/StampArt'
 import './wrapped.css'
-
-const RARITY_RANK: Record<Rarity, number> = {
-  LEGENDARY: 5,
-  EPIC: 4,
-  RARE: 3,
-  UNCOMMON: 2,
-  COMMON: 1,
-}
 
 const TOTAL_SLIDES = 5
 
@@ -53,59 +45,40 @@ export default function WrappedPage() {
   const { profile, map } = useReadyPlayer()
   const [slide, setSlide] = useState(0)
   const [sharing, setSharing] = useState(false)
+  const [failedPhotos, setFailedPhotos] = useState<Set<string>>(() => new Set())
   const [shareNote, setShareNote] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const touchStartX = useRef<number | null>(null)
   const shareCardRef = useRef<HTMLDivElement>(null)
 
-  const stats = useMemo(() => {
-    const places = map.discovered
-    const catCounts = new Map<Category, number>()
-    for (const p of places) catCounts.set(p.category, (catCounts.get(p.category) ?? 0) + 1)
-    const topCategory = [...catCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
-
-    const rarestPlace = [...places].sort(
-      (a, b) => RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity] || b.xpAwarded - a.xpAwarded,
-    )[0] ?? null
-
-    const unlockedBadges = map.achievements.filter((a) => a.unlocked)
-    const rarestBadge = [...unlockedBadges].sort(
-      (a, b) => RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity] || (b.unlockedAt ?? '').localeCompare(a.unlockedAt ?? ''),
-    )[0] ?? null
-
-    const photos = places.filter((p) => p.image?.url).slice(-2)
-    const latestDate = places.length ? places[places.length - 1].visitedAt : profile.createdAt
-
-    return {
-      places,
-      topCategory,
-      catCounts: [...catCounts.entries()].sort((a, b) => b[1] - a[1]),
-      rarestPlace,
-      unlockedBadges,
-      rarestBadge,
-      photos,
-      latestDate,
-    }
-  }, [map.discovered, map.achievements, profile.createdAt])
+  const years = useMemo(() => recapYears(map.discovered), [map.discovered])
+  const [currentYear] = useState(() => indiaYear(new Date()))
+  const [selectedYear, setSelectedYear] = useState('')
+  const year = years.includes(selectedYear) ? selectedYear : years[0] ?? currentYear
+  const stats = useMemo(() => recap(map, year), [map, year])
+  const photos = stats.photos.filter(p => p.image && !failedPhotos.has(p.image.url))
+  const photoFailed = (url: string) => setFailedPhotos(previous => new Set(previous).add(url))
+  const fileName = `charted-wrapped-${year}.png`
 
   const next = useCallback(() => setSlide((s) => Math.min(TOTAL_SLIDES - 1, s + 1)), [])
   const prev = useCallback(() => setSlide((s) => Math.max(0, s - 1)), [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLSelectElement || sharing) return
       if (e.key === 'ArrowRight') next()
       if (e.key === 'ArrowLeft') prev()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [next, prev])
+  }, [next, prev, sharing])
 
   const onTouchStart = (e: TouchEvent) => {
     touchStartX.current = e.touches[0]?.clientX ?? null
   }
 
   const onTouchEnd = (e: TouchEvent) => {
-    if (touchStartX.current === null) return
+    if (sharing || touchStartX.current === null) return
     const dx = (e.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current
     touchStartX.current = null
     if (dx < -45) next()
@@ -129,21 +102,27 @@ export default function WrappedPage() {
         restorePaint()
       }
       const blob = await (await fetch(dataUrl)).blob()
-      const file = new File([blob], 'charted-wrapped-2026.png', { type: 'image/png' })
+      const file = new File([blob], fileName, { type: 'image/png' })
 
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({
-          title: 'My Charted Wrapped 2026',
-          text: `I discovered ${profile.stampCount} places across ${profile.stateCount} Indian states on Charted!`,
-          files: [file],
-        })
-      } else {
-        const link = document.createElement('a')
-        link.download = 'charted-wrapped-2026.png'
-        link.href = dataUrl
-        link.click()
-        setShareNote('Summary card downloaded as PNG.')
+        try {
+          await navigator.share({
+            title: `My Charted Wrapped ${year}`,
+            text: `${profile.isDemo ? 'Simulated demo' : 'My travels'} in ${year}: ${stats.places.length} destinations across ${stats.stateCount} states and UTs on Charted.`,
+            files: [file],
+          })
+          return
+        } catch (error) {
+          if (error instanceof Error && error.name === 'AbortError') return
+          // Some browsers lose transient sharing permission while the PNG is rendered.
+        }
       }
+
+      const link = document.createElement('a')
+      link.download = fileName
+      link.href = dataUrl
+      link.click()
+      setShareNote('Summary card downloaded as PNG.')
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') return
       setShareNote("Couldn't export image on this browser. Please try again.")
@@ -170,12 +149,12 @@ export default function WrappedPage() {
         {profile.isDemo && <DemoBanner />}
         <div className="c4-wrapped-container">
           <div className="c4-wrapped-bar">
-            <span className="c4-wrapped-eyebrow">Charted · 2026</span>
+            <span className="c4-wrapped-eyebrow">Charted · {year}</span>
             <Link className="c4-wrapped-close" to="/me" aria-label="Close Wrapped">×</Link>
           </div>
           <div className="c4-wrapped-stage">
             <div className="c4-wrapped-hero">
-              <h1>Your 2026, Charted</h1>
+              <h1>Your {year}, Charted</h1>
               <p>{profile.displayName} · India Field Recap</p>
             </div>
             <div className="c4-wrapped-paper" style={{ textAlign: 'center', justifyItems: 'center' }}>
@@ -209,6 +188,7 @@ export default function WrappedPage() {
               <button
                 key={i}
                 type="button"
+                disabled={sharing}
                 role="tab"
                 aria-selected={slide === i}
                 aria-label={`Slide ${i + 1} of ${TOTAL_SLIDES}`}
@@ -218,7 +198,16 @@ export default function WrappedPage() {
             ))}
           </div>
           <div className="c4-wrapped-bar">
-            <span className="c4-wrapped-eyebrow">Charted · 2026</span>
+            <span className="c4-wrapped-eyebrow">Charted</span>
+            {years.length > 1 ? (
+              <select value={year} aria-label="Recap year" disabled={sharing} onChange={event => {
+                setSelectedYear(event.target.value)
+                setSlide(0)
+                setShareNote(null)
+              }}>
+                {years.map(y => <option key={y}>{y}</option>)}
+              </select>
+            ) : <span>{year}</span>}
             <Link className="c4-wrapped-close" to="/me" aria-label="Close Wrapped">×</Link>
           </div>
         </header>
@@ -227,7 +216,7 @@ export default function WrappedPage() {
           {slide === 0 && (
             <>
               <div className="c4-wrapped-hero">
-                <h1>Your 2026, Charted</h1>
+                <h1>Your {year}, Charted</h1>
                 <p>{profile.displayName} · India Field Recap</p>
               </div>
               <section className="c4-wrapped-paper">
@@ -237,15 +226,15 @@ export default function WrappedPage() {
                 </div>
                 <div className="c4-wrapped-divider" />
                 <div>
-                  <div className="c4-wrapped-big-num">{profile.stateCount}</div>
+                  <div className="c4-wrapped-big-num">{stats.stateCount}</div>
                   <div className="c4-wrapped-cap">States &amp; UTs Explored (of 36)</div>
                 </div>
                 <div className="c4-wrapped-divider" />
                 <div>
                   <div style={{ font: '700 22px/1.2 var(--font-display)' }}>
-                    Level {profile.level} · {titleForLevel(profile.level)}
+                    Stamp XP in {year}
                   </div>
-                  <div className="c4-wrapped-cap">{profile.xp.toLocaleString()} Total XP</div>
+                  <div className="c4-wrapped-cap">{stats.stampXp.toLocaleString('en-IN')} XP</div>
                 </div>
               </section>
             </>
@@ -286,11 +275,12 @@ export default function WrappedPage() {
                 <p>Your standout find</p>
               </div>
               <section className="c4-wrapped-paper">
-                {stats.rarestPlace.image && (
+                {stats.rarestPlace.image && !failedPhotos.has(stats.rarestPlace.image.url) && (
                   <img
                     className="c4-wrapped-single-photo"
                     src={stats.rarestPlace.image.url}
                     alt={stats.rarestPlace.name}
+                    onError={event => photoFailed(event.currentTarget.getAttribute('src')!)}
                   />
                 )}
                 <div>
@@ -327,10 +317,10 @@ export default function WrappedPage() {
                   </>
                 ) : (
                   <>
-                    <div className="c4-wrapped-cap">XP Milestone</div>
-                    <div className="c4-wrapped-big-num">{profile.xp.toLocaleString()}</div>
+                    <div className="c4-wrapped-cap">Stamp XP</div>
+                    <div className="c4-wrapped-big-num">{stats.stampXp.toLocaleString('en-IN')}</div>
                     <span style={{ fontSize: 14, color: '#6f6a5d' }}>
-                      Level {profile.level} · {titleForLevel(profile.level)}
+                      Stamp XP in {year}
                     </span>
                   </>
                 )}
@@ -343,24 +333,19 @@ export default function WrappedPage() {
               <div ref={shareCardRef} className="c4-wrapped-capture-wrap">
                 {profile.isDemo && <strong>Demo account &middot; Simulated discoveries</strong>}
                 <div className="c4-wrapped-hero">
-                  <h1>Your 2026, Charted</h1>
+                  <h1>Your {year}, Charted</h1>
                   <p>{profile.displayName} · @{profile.handle}</p>
                 </div>
 
                 <div className="c4-wrapped-paper">
-                  <div className={stats.photos.length > 0 ? 'c4-wrapped-summary-grid' : ''}>
-                    {stats.photos.length > 0 && (
+                  <div className={photos.length > 0 ? 'c4-wrapped-summary-grid' : ''}>
+                    {photos.length > 0 && (
                       <div className="c4-wrapped-prints" aria-hidden="true">
-                        {stats.photos[0]?.image && (
-                          <div className="c4-wrapped-print c4-wrapped-print--a">
-                            <img src={stats.photos[0].image.url} alt="" crossOrigin="anonymous" />
+                        {photos.map((place, index) => (
+                          <div key={place.id} className={`c4-wrapped-print c4-wrapped-print--${index ? 'b' : 'a'}`}>
+                            <img src={place.image!.url} alt="" crossOrigin="anonymous" onError={() => photoFailed(place.image!.url)} />
                           </div>
-                        )}
-                        {stats.photos[1]?.image && (
-                          <div className="c4-wrapped-print c4-wrapped-print--b">
-                            <img src={stats.photos[1].image.url} alt="" crossOrigin="anonymous" />
-                          </div>
-                        )}
+                        ))}
                       </div>
                     )}
 
@@ -371,7 +356,7 @@ export default function WrappedPage() {
                       </div>
                       <div className="c4-wrapped-divider" />
                       <div>
-                        <div className="c4-wrapped-big-num" style={{ fontSize: 40 }}>{profile.stateCount}</div>
+                        <div className="c4-wrapped-big-num" style={{ fontSize: 40 }}>{stats.stateCount}</div>
                         <div className="c4-wrapped-cap">States Explored</div>
                       </div>
                       {stats.topCategory && (
@@ -396,7 +381,7 @@ export default function WrappedPage() {
                 )}
 
                 <div style={{ textAlign: 'center', fontSize: 12, color: 'rgb(251 247 236 / 0.85)' }}>
-                  ✦ {profile.xp.toLocaleString()} XP · {formatStampMonth(stats.latestDate)} ✦
+                  ✦ {stats.stampXp.toLocaleString('en-IN')} stamp XP · {stats.latestDate && formatStampMonth(stats.latestDate)} ✦
                 </div>
               </div>
 
@@ -410,7 +395,7 @@ export default function WrappedPage() {
                   </button>
                 )}
                 {shareNote && (
-                  <p style={{ margin: 0, textAlign: 'center', fontSize: 13, color: 'rgb(251 247 236 / 0.9)' }}>
+                  <p role="status" style={{ margin: 0, textAlign: 'center', fontSize: 13, color: 'rgb(251 247 236 / 0.9)' }}>
                     {shareNote}
                   </p>
                 )}
@@ -420,10 +405,10 @@ export default function WrappedPage() {
         </main>
 
         <footer className="c4-wrapped-nav">
-          <button type="button" className="c4-wrapped-nav-btn" onClick={prev} disabled={slide === 0}>
+          <button type="button" className="c4-wrapped-nav-btn" onClick={prev} disabled={sharing || slide === 0}>
             ← Back
           </button>
-          <button type="button" className="c4-wrapped-nav-btn" onClick={next} disabled={slide === TOTAL_SLIDES - 1}>
+          <button type="button" className="c4-wrapped-nav-btn" onClick={next} disabled={sharing || slide === TOTAL_SLIDES - 1}>
             Next →
           </button>
         </footer>

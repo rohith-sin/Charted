@@ -44,11 +44,15 @@ The [district pilot](docs/DISTRICT-ATLAS.md) covers **six listed attractions in 
 - **Passport** groups collectible stamps by state and union territory. Tap a stamp to revisit its story.
 - **Achievements** shows unlocked patches, rarity filters and progress towards the next badge. Secret badge requirements stay hidden until earned.
 - **Profile** shows your level, XP and travel stats. Choose whether to publish a read-only passport at `/u/<handle>`.
-- **Charted Wrapped** turns your trips into a swipeable recap with a summary image you can share or download.
+- **Charted Wrapped** groups stamps, stamp XP and badges by calendar year in India. Pick a year with visits and share or download the summary card.
 
 ## Try the demo
 
-The [public demo passport](https://main.d3pw425ybb5a2q.amplifyapp.com/u/charted_demo) works without an account. Judges can also log in as `charted-demo@example.com` with the password in the submission form. Its 12 stamps are simulated. The server blocks new discoveries on this shared account.
+The [public demo passport](https://main.d3pw425ybb5a2q.amplifyapp.com/u/charted_demo) works without an account. Judges can also log in as `charted-demo@example.com` with the password in the submission form. Its 12 stamps are simulated. This shared account is read-only.
+
+1. On **Explore**, choose **Preview discovery**. This replays the latest simulated stamp without requesting GPS, awarding XP or changing the passport.
+2. Select **View in passport**. Open a collected stamp, then search for a named attraction. An unlisted search area keeps its destination and directions hidden.
+3. Open **Achievements** to see badges. Go to **Profile → Charted Wrapped**, move to the last slide and select **Share Summary Card**. The image is marked as a demo.
 
 ### Test a discovery from a laptop
 
