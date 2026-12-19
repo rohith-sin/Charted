@@ -441,3 +441,6 @@
   padding: 6px;
 }
 
+
+.explore .ex-go .btn.btn-primary { max-width: 100%; }
+.explore .ex-go .btn.btn-primary.preview-discovery { font-size: 21px; padding-inline: 18px; }

@@ -9,7 +9,7 @@ import { useExploration, type LivePosition } from '../../lib/useExploration'
 import { LOCATION_API_KEY, mapStyleUrl } from '../../lib/config'
 import { useReadyPlayer } from '../../lib/usePlayer'
 import { DemoBanner, ExploreButton, Icon, RarityBadge, Snowfall, Starfield, categoryIcon } from '../../components'
-import { formatFullDate } from '../passport/StampArt'
+import { formatFullDate, formatShortDate } from '../../lib/visitDates'
 import { CATEGORY_LABEL, explorationPercent, matches, progress, stateName, type Filter, type Place } from './progress'
 import { DestinationSheet } from './DestinationSheet'
 import { WinterBanner } from './WinterBanner'
@@ -39,8 +39,6 @@ if (LOCATION_API_KEY && typeof document !== 'undefined') {
 const MapCanvas = lazy(() => import('./MapCanvas'))
 // Demo Simulation Mode: downloaded only by the demo account (profile.isDemo), never by players.
 const DemoSimulator = lazy(() => import('../demo/DemoSimulator'))
-const shortDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' })
-const formatShortDate = (iso: string) => shortDate.format(new Date(iso))
 
 /** True while a media query matches (the Explore layout changes at 900 px). */
 function useMedia(query: string) {
@@ -115,7 +113,17 @@ export default function MapPage({ active = true }: { active?: boolean }) {
   // No place sheet over a discovery, or while the tab is hidden.
   if ((discovery || !active) && selected) setSelected(undefined)
   const place = places.find((d) => d.markerId === selected)
-  const canMap = Boolean(LOCATION_API_KEY) && !failed && navigator.onLine
+  const [online, setOnline] = useState(navigator.onLine)
+  useEffect(() => {
+    const sync = () => setOnline(navigator.onLine)
+    window.addEventListener('online', sync)
+    window.addEventListener('offline', sync)
+    return () => {
+      window.removeEventListener('online', sync)
+      window.removeEventListener('offline', sync)
+    }
+  }, [])
+  const canMap = Boolean(LOCATION_API_KEY) && !failed && online
   const showList = list || !canMap
   const scope = state || (!query && !showList ? region : '')
   // Leaving the Explore tab, or switching to the list, leaves fullscreen too.
@@ -192,7 +200,10 @@ export default function MapPage({ active = true }: { active?: boolean }) {
   const stamps = results.filter((d): d is Extract<Place, { name: string }> => 'name' in d)
   const recent = [...stamps].sort((a, b) => b.visitedAt.localeCompare(a.visitedAt)).slice(0, 3)
   const nearby = position
-    ? [...results].map((d) => ({ d, m: distanceM(position.lat, position.lng, d.lat, d.lng) })).sort((a, b) => a.m - b.m).slice(0, 5)
+    ? results.map(d => {
+        const metres = distanceM(position.lat, position.lng, d.lat, d.lng)
+        return { d, m: 'name' in d || d.label ? metres : Math.max(0, metres - d.radiusM) }
+      }).sort((a, b) => a.m - b.m).slice(0, 5)
     : results.filter((d) => !('name' in d)).slice(0, 4).map((d) => ({ d, m: undefined as number | undefined }))
   const session = (ex.status !== 'idle' || ex.error || ex.notice) && (
     <div className="ex-session" role="status">
@@ -363,7 +374,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
           {nearby.length ? (
             <ul className="ex-list">{nearby.map(({ d, m }) => row(d, m === undefined ? undefined : formatDistance(m)))}</ul>
           ) : noMatch}
-          {!position && <p className="ex-hint">Tap Explore to sort places by distance from you.</p>}
+          {!position && <p className="ex-hint">{player.profile.isDemo ? 'Replay a saved stamp without GPS. Sign in with your own account to collect stamps.' : 'Tap Explore to sort places by distance from you.'}</p>}
           <h2 className="ex-h">Recent discoveries</h2>
           {recent.length ? (
             <ul className="ex-list">{recent.map((d) => row(d, formatShortDate(d.visitedAt)))}</ul>
@@ -381,7 +392,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
         <section className="ex-page" aria-label="All places">
           {!canMap && (
             <p className="ex-notice" role="status">
-              {!navigator.onLine
+              {!online
                 ? 'Offline. Showing saved progress.'
                 : failed
                   ? 'Map unavailable. Explore the list or '
@@ -404,7 +415,10 @@ export default function MapPage({ active = true }: { active?: boolean }) {
               </button>
             )}
           </div>
-          {!canMap && go}
+          {go}
+          {player.stale && online && (
+            <button className="ex-link" onClick={() => void player.refresh()}>Refresh saved progress</button>
+          )}
           <WinterBanner charted={adventures} />
           {results.length ? (
             <ul className="ex-grid">
@@ -473,7 +487,7 @@ export default function MapPage({ active = true }: { active?: boolean }) {
                   >
                     Navigate
                   </a>
-                  {import.meta.env.DEV && !visited.has(a.id) && (
+                  {import.meta.env.DEV && !player.profile.isDemo && !visited.has(a.id) && (
                     <button
                       onClick={() =>
                         void import('./simulate')

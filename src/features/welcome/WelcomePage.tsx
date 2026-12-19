@@ -30,7 +30,7 @@ const SLIDES: Slide[] = [
   },
   {
     title: 'Discover the unknown',
-    body: 'Places stay hidden until you get there. Walk into one and the fog clears: its name, photo and story are yours.',
+    body: 'Choose a named attraction or search inside a circle. Tap Explore and get close to collect a stamp automatically.',
     visual: () => <DiscoveryPreview />,
   },
   {

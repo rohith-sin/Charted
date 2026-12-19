@@ -35,7 +35,7 @@ export function DiscoveryOverlay() {
 }
 
 function DiscoveryDialog({ discovery, remaining, onDone }: { discovery: Discovery; remaining: number; onDone: () => void }) {
-  const { place, result } = discovery
+  const { place, result, preview } = discovery
   const ref = useRef<HTMLDialogElement>(null)
   const continueRef = useRef<HTMLButtonElement>(null)
   const navigate = useNavigate()
@@ -71,7 +71,7 @@ function DiscoveryDialog({ discovery, remaining, onDone }: { discovery: Discover
   }, [done])
 
   const badgeCount = result.unlockedAchievementIds.length
-  const label = `${discovery.simulated ? 'Demo Mode — Simulated Discovery. ' : ''}New discovery unlocked: ${place.name}, ${RARITY_LABEL[place.rarity]}, plus ${result.xpGained} XP`
+  const label = `${discovery.simulated ? 'Demo Mode — Simulated Discovery. ' : ''}${preview ? 'Demo replay' : 'New discovery unlocked'}: ${place.name}, ${RARITY_LABEL[place.rarity]}, plus ${result.xpGained} XP`
   const showPhoto = !!place.image && !photoFailed
 
   return (
@@ -92,7 +92,7 @@ function DiscoveryDialog({ discovery, remaining, onDone }: { discovery: Discover
             {Array.from({ length: 8 }, (_, i) => <i key={i} style={{ '--a': `${i * 45}deg` } as CSSProperties} />)}
           </span>
           <span className="discovery-toast-text">
-            <strong>Destination discovered!</strong>
+            <strong>{preview ? 'Demo replay · No changes saved' : 'Destination discovered!'}</strong>
             <span>
               {place.name} · <span className="num">+{result.xpGained.toLocaleString('en-IN')} XP</span>
               {badgeCount > 0 && <> · {badgeCount === 1 ? '1 badge' : `${badgeCount} badges`} unlocked</>}
@@ -102,6 +102,7 @@ function DiscoveryDialog({ discovery, remaining, onDone }: { discovery: Discover
 
         <article className="discovery-card">
           {discovery.simulated && <p className="discovery-demo-tag">Demo Mode — Simulated Discovery</p>}
+          {preview && <p className="demo-banner">Demo replay · No GPS or new rewards</p>}
           {/* 1–2. The fog clears, then the landmark is revealed. */}
           <figure className="discovery-print">
             <div className="discovery-photo">
@@ -123,7 +124,7 @@ function DiscoveryDialog({ discovery, remaining, onDone }: { discovery: Discover
               </a>{' · '}{place.image!.license}
             </p>
           )}
-          <p className="discovery-kicker caps">Discovery unlocked</p>
+          <p className="discovery-kicker caps">{preview ? 'Simulated discovery' : 'Discovery unlocked'}</p>
           <h2 className="discovery-name">{place.name}</h2>
           <p className="discovery-where"><Icon name="pin" size={15} />{place.locality}, {stateName(place.stateCode)}</p>
           <div className="discovery-chips">

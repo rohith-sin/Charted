@@ -3,7 +3,7 @@ import { Hub } from 'aws-amplify/utils'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { CheckInResult } from '../../shared/types'
 import { loadPlayer, type PlayerData } from './api'
-import { applyDiscovery as applyToData } from './applyDiscovery'
+import { applyDiscovery as applyToData, confirmsVisits } from './applyDiscovery'
 import { clearCachedPlayers, readCachedPlayer, writeCachedPlayer } from './cache'
 import { PlayerContext } from './usePlayer'
 
@@ -45,11 +45,22 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   // Whether the network has answered for this user yet (so a late cache read can't overwrite it).
   const fresh = useRef(false)
 
+  // A slower request must not overwrite a newer verification, profile edit or sign-out.
+  const revision = useRef(0)
+  const pending = useRef<CheckInResult[]>([])
+  const cancelRefresh = useCallback(() => { revision.current++ }, [])
+
   const onData = useCallback(
     (data: PlayerData) => {
+      if (pending.current.length) {
+        // Profile and map are separate reads and can briefly disagree after a write.
+        if (!confirmsVisits(data, pending.current)) return false
+        pending.current = []
+      }
       fresh.current = true
       setLoaded({ status: 'ready', stale: false, ...data })
       if (userId) void writeCachedPlayer(userId, data)
+      return true
     },
     [userId, setLoaded],
   )
@@ -64,6 +75,22 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [setLoaded],
   )
 
+  const refresh = useCallback(async () => {
+    if (!userId) return
+    const request = ++revision.current
+    try {
+      for (const delay of [0, 600, 1800]) {
+        if (delay) await new Promise(resolve => window.setTimeout(resolve, delay))
+        if (request !== revision.current) return
+        const data = await loadPlayer(userId)
+        if (request !== revision.current || onData(data)) return
+      }
+      onFailure(new Error('Waiting for saved discoveries'))
+    } catch (error) {
+      if (request === revision.current) onFailure(error)
+    }
+  }, [userId, onData, onFailure])
+
   useEffect(() => {
     if (!userId) return
     let live = true
@@ -72,14 +99,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (live && cached && !fresh.current)
         setLoaded((prev) => (prev.status === 'ready' ? prev : { status: 'ready', stale: true, ...cached }))
     })
-    loadPlayer(userId).then(
-      (d) => live && onData(d),
-      (e: unknown) => live && onFailure(e),
-    )
+    // Avoid a duplicate fetch if StrictMode immediately cleans up the first mount.
+    queueMicrotask(() => { if (live) void refresh() })
+    window.addEventListener('online', refresh)
     return () => {
       live = false
+      cancelRefresh()
+      pending.current = []
+      window.removeEventListener('online', refresh)
     }
-  }, [userId, onData, onFailure, setLoaded])
+  }, [userId, refresh, setLoaded, cancelRefresh])
 
   // Signing out forgets this device's cached passports.
   useEffect(
@@ -90,12 +119,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [],
   )
 
-  const refresh = useCallback(async () => {
-    if (userId) await loadPlayer(userId).then(onData, onFailure)
-  }, [userId, onData, onFailure])
-
   const applyDiscovery = useCallback(
     (result: CheckInResult) => {
+      if (result.status !== 'VERIFIED' || !result.place) return
+      cancelRefresh()
+      pending.current.push(result)
       setLoaded((prev) => {
         if (prev.status !== 'ready') return prev
         const { status: _s, stale, ...data } = prev
@@ -105,12 +133,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         return { status: 'ready', stale, ...next }
       })
     },
-    [userId, setLoaded],
+    [userId, setLoaded, cancelRefresh],
   )
 
   const [preview, setPreview] = useState<{ base: Loaded; data: PlayerData }>()
   useEffect(() => {
-    if (!import.meta.env.DEV || !userId || loaded.status !== 'ready') return
+    if (!import.meta.env.DEV || !userId || loaded.status !== 'ready' || loaded.profile?.isDemo) return
     let live = true
     void import('../features/map/simulate').then((m) => {
       if (live) {

@@ -34,7 +34,7 @@ export function ConsentSheet({ open, onClose }: { open: boolean; onClose: () => 
       }>
       <p className="consent-lede">
         To discover a place you have to really be there. While you explore, Charted checks your location
-        against the hidden places nearby.
+        against nearby attractions and hidden places.
       </p>
       <ul className="consent-list">
         <li><Icon name="locate" size={22} /><span><strong>Only while exploring.</strong> Location is used only after you tap Explore, and only while Charted is open on your screen.</span></li>

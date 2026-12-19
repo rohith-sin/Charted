@@ -1,24 +1,20 @@
+import { formatFullDate } from '../../lib/visitDates'
 import { useMemo, useState } from 'react'
 import { STATE_BY_CODE } from '../../../shared/catalogue/states'
 import type { Category, DiscoveredPlace } from '../../../shared/types'
-import { CATEGORY_LABEL, Chip, EmptyState, Icon, LinkButton, RarityBadge, categoryIcon } from '../../components'
+import { DemoBanner, CATEGORY_LABEL, Chip, EmptyState, Icon, LinkButton, RarityBadge, categoryIcon } from '../../components'
 import { useReadyPlayer } from '../../lib/usePlayer'
 import { DestinationSheet } from '../map/DestinationSheet'
 import './discoveries.css'
 
 // Owned by Developer 2 (Sachin). The Discoveries section: a photographic gallery of every place
-// the player has discovered, newest first. Only map.discovered is shown (undiscovered places are
-// never named here: the app doesn't know them), plus a count of how many are still hidden.
+// the player has discovered, newest first. Only earned stamps appear in this gallery.
 // Tapping a discovery opens the same place sheet as the map and the passport.
 
 const stateName = (code: string) => STATE_BY_CODE.get(code)?.name ?? code
-const formatDate = (iso: string) => {
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-}
 
 export default function DiscoveriesPage() {
-  const { map } = useReadyPlayer()
+  const { map, profile } = useReadyPlayer()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<Category | null>(null)
   const [selected, setSelected] = useState<DiscoveredPlace | null>(null)
@@ -27,7 +23,7 @@ export default function DiscoveriesPage() {
   const categories = useMemo(() => [...new Set(places.map((p) => p.category))], [places])
   const states = new Set(places.map((p) => p.stateCode)).size
   const totals = map.stateTotals ?? []
-  const hidden = totals.length
+  const remaining = totals.length
     ? totals.reduce((n, t) => n + Math.max(0, t.total - t.discovered), 0)
     : map.mysteries.length
 
@@ -40,6 +36,7 @@ export default function DiscoveriesPage() {
 
   return (
     <div className="page lg-discoveries">
+      {profile.isDemo && <DemoBanner />}
       <header className="lg-discoveries-head">
         <p className="lg-caps">Your journey</p>
         <h1>Discoveries</h1>
@@ -52,7 +49,7 @@ export default function DiscoveriesPage() {
 
       {places.length === 0 ? (
         <EmptyState art="map" title="Nothing discovered yet"
-          body="Start exploring and walk up to a ? on the map. When you arrive, the place unlocks here with its photograph and story."
+          body="Tap Explore on the map. Visit a listed attraction or find a place inside a search circle to collect your first stamp."
           action={<LinkButton to="/" icon="map" className="btn-gold">Go to the map</LinkButton>} />
       ) : (
         <>
@@ -95,12 +92,12 @@ export default function DiscoveriesPage() {
             </p>
           )}
 
-          {hidden > 0 && (
+          {remaining > 0 && (
             <section className="lg-discoveries-hidden lg-card" aria-label="Still undiscovered">
               <span className="lg-discoveries-q" aria-hidden="true">?</span>
               <div>
-                <h2><span className="num">{hidden}</span> {hidden === 1 ? 'place is' : 'places are'} still hidden</h2>
-                <p>Their names stay secret until you stand there.</p>
+                <h2><span className="num">{remaining}</span> {remaining === 1 ? 'place is' : 'places are'} left to discover</h2>
+                <p>Plan a visit to a named attraction or explore a search circle to reveal a hidden place.</p>
               </div>
               <LinkButton to="/" variant="secondary" icon="map">Explore</LinkButton>
             </section>
@@ -118,7 +115,7 @@ function DiscoveryCard({ place, hero, onOpen }: { place: DiscoveredPlace; hero?:
   const photo = place.image && !failed ? place.image.url : null
   return (
     <button type="button" className={hero ? 'lg-discovery lg-discovery-hero' : 'lg-discovery'} onClick={() => onOpen(place)}
-      aria-label={`${place.name}, ${place.locality}, ${stateName(place.stateCode)}. Discovered ${formatDate(place.visitedAt)}`}>
+      aria-label={`${place.name}, ${place.locality}, ${stateName(place.stateCode)}. Discovered ${formatFullDate(place.visitedAt)}`}>
       <span className="lg-discovery-photo">
         <Icon name={categoryIcon(place.category)} size={hero ? 44 : 32} />
         {photo && <img src={photo} alt="" loading={hero ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} />}
@@ -129,7 +126,7 @@ function DiscoveryCard({ place, hero, onOpen }: { place: DiscoveredPlace; hero?:
         <span className="lg-discovery-where">{place.locality}, {stateName(place.stateCode)}</span>
         <span className="lg-discovery-meta">
           <RarityBadge rarity={place.rarity} variant="pill" />
-          <time dateTime={place.visitedAt}>{formatDate(place.visitedAt)}</time>
+          <time dateTime={place.visitedAt}>{formatFullDate(place.visitedAt)}</time>
         </span>
       </span>
     </button>

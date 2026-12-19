@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useReadyPlayer } from '../lib/usePlayer'
 import { useExploration } from '../lib/useExploration'
 import { Button } from './Button'
 import { ConsentSheet } from './ConsentSheet'
@@ -10,8 +11,17 @@ import { ConsentSheet } from './ConsentSheet'
 
 export function ExploreButton({ block }: { block?: boolean }) {
   const ex = useExploration()
+  const { profile, map } = useReadyPlayer()
   const [asking, setAsking] = useState(false)
 
+  if (profile.isDemo) {
+    const available = map.discovered.at(-1)?.source === 'DEMO_SEED'
+    return (
+      <Button className="preview-discovery" size="lg" block={block} disabled={!available} onClick={ex.previewDiscovery}>
+        {available ? 'Preview discovery' : 'Demo unavailable'}
+      </Button>
+    )
+  }
   if (ex.status !== 'idle') {
     return <Button variant="secondary" size="lg" block={block} onClick={ex.stop}>Stop exploring</Button>
   }
