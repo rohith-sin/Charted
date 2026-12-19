@@ -69,6 +69,11 @@
   background: var(--surface-2);
 }
 
+.c4-profile-about {
+  display: grid;
+  gap: 8px;
+}
+
 .c4-profile-bio {
   margin: 0;
   font-size: 15px;
