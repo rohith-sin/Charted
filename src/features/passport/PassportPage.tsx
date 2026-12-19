@@ -37,7 +37,7 @@ export default function PassportPage() {
       mysteriesByState.set(m.stateCode, list)
     }
 
-    return STATES.map((state) => {
+    return STATES.map((state, index) => {
       const allDiscovered = discoveredByState.get(state.code) ?? []
       const allMysteries = mysteriesByState.get(state.code) ?? []
       const total = allDiscovered.length + allMysteries.length
@@ -61,6 +61,7 @@ export default function PassportPage() {
 
       return {
         state,
+        page: String(index + 1).padStart(2, '0'),
         got: allDiscovered.length,
         total,
         discovered: filteredDiscovered,
@@ -197,11 +198,16 @@ export default function PassportPage() {
             <p>Try clearing your search or switching the filter.</p>
           </div>
         ) : (
-          visibleGroups.map(({ state, got, total, discovered, mysteries }) => (
+          visibleGroups.map(({ state, page, got, total, discovered, mysteries }) => (
             <section key={state.code} className="c4-state-section" aria-label={state.name}>
+              <div className="passport-folio" aria-hidden="true">
+                <span>IND &middot; {state.code}</span>
+                <span className="passport-rule" />
+                <span>Page {page}</span>
+              </div>
               <h2 className="c4-state-heading">
                 {state.name}
-                <span>{got}/{total}</span>
+                <span>{got} / {total} {total === 1 ? 'stamp' : 'stamps'}</span>
               </h2>
               <div className="c4-stamp-grid">
                 {discovered.map((place) => (
