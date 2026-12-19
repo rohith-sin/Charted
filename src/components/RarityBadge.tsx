@@ -22,7 +22,8 @@ export function RarityBadge({ rarity, variant = 'text' }: { rarity: Rarity; vari
 export function DemoBanner() {
   return (
     <div className="demo-banner" role="note">
-      <strong>Demo account</strong> · simulated discoveries, not GPS-verified
+      {/* Short enough for one line on a 320 px phone. */}
+      <strong>Demo account</strong> · simulated, not GPS-verified
     </div>
   )
 }
