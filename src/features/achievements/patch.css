@@ -1,64 +1,10 @@
-/* Embroidered patch art (PatchSvg). Imported by PatchArt.tsx so patches are styled on every page that uses them. */
-.c4-patch__bg {
-  fill: var(--surface-2);
-  stroke: var(--line);
-  stroke-width: 2;
-}
-.c4-patch__stitch {
-  fill: none;
-  stroke: var(--stitch, var(--ink-2));
-  stroke-width: 1.5;
-  stroke-dasharray: 3 2.5;
-}
-.c4-patch__laurel {
-  fill: none;
-  stroke: var(--gold, #be934c);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-.c4-patch__emblem {
-  color: var(--ink-2);
-}
-.c4-patch__lock-bg {
-  fill: var(--surface);
-  stroke: var(--line);
-  stroke-width: 1.2;
-}
-.c4-patch.is-locked {
-  opacity: 0.72;
-}
-.c4-patch.is-unlocked.c4-patch--common .c4-patch__bg {
-  fill: color-mix(in srgb, var(--r-common) 18%, var(--surface));
-  stroke: var(--r-common);
-}
-.c4-patch.is-unlocked.c4-patch--common .c4-patch__emblem {
-  color: var(--ink);
-}
-.c4-patch.is-unlocked.c4-patch--uncommon .c4-patch__bg {
-  fill: color-mix(in srgb, var(--r-uncommon) 18%, var(--surface));
-  stroke: var(--r-uncommon);
-}
-.c4-patch.is-unlocked.c4-patch--uncommon .c4-patch__emblem {
-  color: var(--r-uncommon);
-}
-.c4-patch.is-unlocked.c4-patch--rare .c4-patch__bg {
-  fill: color-mix(in srgb, var(--r-rare) 18%, var(--surface));
-  stroke: var(--r-rare);
-}
-.c4-patch.is-unlocked.c4-patch--rare .c4-patch__emblem {
-  color: var(--r-rare);
-}
-.c4-patch.is-unlocked.c4-patch--epic .c4-patch__bg {
-  fill: color-mix(in srgb, var(--r-epic) 18%, var(--surface));
-  stroke: var(--r-epic);
-}
-.c4-patch.is-unlocked.c4-patch--epic .c4-patch__emblem {
-  color: var(--r-epic);
-}
-.c4-patch.is-unlocked.c4-patch--legendary .c4-patch__bg {
-  fill: color-mix(in srgb, var(--r-legendary) 22%, var(--surface));
-  stroke: var(--r-legendary);
-}
-.c4-patch.is-unlocked.c4-patch--legendary .c4-patch__emblem {
-  color: var(--gold-ink, #7a6331);
-}
+/* Fixed enamel colours keep each motif legible on glass and on exported recap cards. */
+.c4-patch { flex: none; display: block; }
+.c4-patch--common { --field: #674534; --thread: #ffbd86; }
+.c4-patch--uncommon { --field: #125649; --thread: #8ae3b6; }
+.c4-patch--rare { --field: #184873; --thread: #86dfff; }
+.c4-patch--epic { --field: #58326d; --thread: #e6a7ff; }
+.c4-patch--legendary { --field: #54331e; --thread: #ffce55; }
+
+.c4-patch.is-unlocked { filter: drop-shadow(0 3px 4px rgb(0 0 0 / 25%)); }
+.c4-patch.is-locked .c4-patch__art { filter: saturate(0.48) brightness(0.86); }
